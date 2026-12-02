@@ -74,9 +74,20 @@ test("word list is valid and clean", () => {
   assert.equal(new Set(words.answers).size, words.answers.length);
   const guessSet = new Set(words.guesses);
   for (const w of words.answers) assert.ok(!guessSet.has(w), `${w} in both lists`);
-  const read = (f) => fs.readFileSync(path.join(__dirname, "../scripts", f), "utf8").split(/\s+/).filter((w) => w && !w.startsWith("#"));
+  const read = (f) =>
+    fs.readFileSync(path.join(__dirname, "../scripts", f), "utf8")
+      .split("\n")
+      .flatMap((line) => line.replace(/#.*/, "").trim().split(/\s+/))
+      .filter(Boolean);
   const all = new Set([...words.answers, ...words.guesses]);
   for (const w of read("blocked-words.txt")) assert.ok(!all.has(w), `blocked ${w}`);
   const answers = new Set(words.answers);
   for (const w of read("not-answers.txt")) assert.ok(!answers.has(w), `excluded ${w}`);
+});
+
+test("comment lines in the word filter files don't block real words", () => {
+  const accepted = new Set(words.answers.concat(words.guesses));
+  ["guess", "answer", "never", "daily", "still"].forEach((w) => {
+    if (w.length === 5) assert.ok(accepted.has(w), w + " should be accepted");
+  });
 });

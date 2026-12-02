@@ -61,5 +61,7 @@ settings (no framework, no build command).
 
 ## Fonts
 
-Atkinson Hyperlegible Next (body) and Andika (headings) are self-hosted in
-`assets/fonts` under the SIL Open Font License.
+Atkinson Hyperlegible Next (body) and Andika (headings) are under the SIL Open
+Font License. The font files live in `assets/fonts` and are embedded into
+`css/fonts.css` so they load even when the page is opened from a folder. After
+changing a font file, run `npm run fonts` to regenerate it.

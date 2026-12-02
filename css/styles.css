@@ -1,24 +1,4 @@
 /* ==========================================================================
-   Fonts (self-hosted, SIL Open Font License — see assets/fonts)
-   ========================================================================== */
-
-@font-face {
-  font-family: "Atkinson Hyperlegible Next";
-  src: url("../assets/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2");
-  font-weight: 200 800;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Andika";
-  src: url("../assets/fonts/andika-latin-700-normal.woff2") format("woff2");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
-/* ==========================================================================
    Tokens
    Light theme is a whiteboard; dark theme is a chalkboard.
    ========================================================================== */

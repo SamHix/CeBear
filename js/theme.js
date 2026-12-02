@@ -1,11 +1,10 @@
-// Runs in <head> so the saved theme is applied before the page paints.
+// Runs in <head> so the saved theme and colors apply before the page paints.
 (function () {
-  var theme = null;
+  var s = {};
   try {
-    theme = localStorage.getItem("ff-theme");
+    s = JSON.parse(localStorage.getItem("bb:v1:settings")) || {};
   } catch (e) {}
-  if (theme !== "light" && theme !== "dark") {
-    theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  }
-  document.documentElement.setAttribute("data-theme", theme);
+  var dark = typeof s.dark === "boolean" ? s.dark : !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  document.documentElement.setAttribute("data-contrast", s.highContrast ? "high" : "normal");
 })();

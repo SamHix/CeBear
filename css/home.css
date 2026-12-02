@@ -1,0 +1,126 @@
+/* ==========================================================================
+   Home page
+   ========================================================================== */
+
+.home {
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 48px 24px 64px;
+}
+
+.home__head {
+  margin-bottom: 28px;
+}
+
+.home__title {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.home__date {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 17px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 20px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  transition: box-shadow 180ms ease, transform 180ms ease;
+}
+
+.card:hover {
+  box-shadow: var(--shadow-hover);
+  transform: translateY(-2px);
+}
+
+.card__name {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.card__tagline {
+  margin-top: 6px;
+  color: var(--muted);
+}
+
+.card__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 20px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.card__number {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.card__foot {
+  margin-top: 20px;
+}
+
+.card .btn {
+  min-width: 132px;
+}
+
+.site-footer {
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.site-footer__inner {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 20px 24px 28px;
+}
+
+.page-home {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.page-home main {
+  flex: 1;
+}
+
+@media (max-width: 600px) {
+  .home {
+    padding: 28px 16px 48px;
+  }
+
+  .home__title {
+    font-size: 26px;
+  }
+
+  .topbar__inner {
+    padding: 0 8px 0 12px;
+  }
+}
+
+@media (max-width: 360px) {
+  .brand__name {
+    font-size: 17px;
+  }
+}

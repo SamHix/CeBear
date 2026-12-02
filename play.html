@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <title>Brain Break</title>
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/game.css">
+  <script src="js/theme.js"></script>
+</head>
+<body class="page-game">
+  <header class="topbar topbar--game">
+    <div class="topbar__inner">
+      <div class="topbar__start">
+        <a class="icon-btn" href="index.html" aria-label="All games" data-icon="back"></a>
+      </div>
+      <h1 class="game-title" data-game-title></h1>
+      <nav class="topbar__actions" aria-label="Game tools">
+        <button type="button" class="icon-btn" data-open="help" aria-label="How to play" data-icon="help"></button>
+        <button type="button" class="icon-btn" data-open="stats" aria-label="Statistics" data-icon="stats"></button>
+        <button type="button" class="icon-btn" data-open="settings" aria-label="Settings" data-icon="settings"></button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="game" data-game>
+    <div class="board-wrap">
+      <div class="board" role="group" aria-label="Game board" tabindex="-1" data-board></div>
+    </div>
+    <div class="keyboard" role="group" aria-label="On-screen keyboard" data-keyboard></div>
+    <p class="visually-hidden" aria-live="polite" data-announce></p>
+  </main>
+
+  <script src="js/registry.js"></script>
+  <script src="js/word-core.js"></script>
+  <script src="js/shell.js"></script>
+  <script src="js/word-game.js"></script>
+</body>
+</html>

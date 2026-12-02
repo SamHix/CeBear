@@ -1,0 +1,297 @@
+/* ==========================================================================
+   Game page: everything fits in the viewport, no scrolling while playing.
+   ========================================================================== */
+
+.page-game {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.topbar--game .topbar__inner {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  max-width: none;
+}
+
+.topbar--game .topbar__actions {
+  justify-content: flex-end;
+}
+
+.game-title {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.game {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-height: 0;
+  max-width: 540px;
+  margin: 0 auto;
+  padding: 16px 8px 12px;
+  gap: 16px;
+}
+
+/* The board takes whatever height is left and sizes its tiles to fit. */
+.board-wrap {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  container-type: size;
+}
+
+.board {
+  --gap: 6px;
+  --tile: min(
+    62px,
+    calc((100cqh - (var(--rows) - 1) * var(--gap)) / var(--rows)),
+    calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols))
+  );
+  display: grid;
+  gap: var(--gap);
+  outline: none;
+}
+
+.board-row {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--tile));
+  gap: var(--gap);
+}
+
+.tile {
+  display: grid;
+  place-items: center;
+  width: var(--tile);
+  height: var(--tile);
+  border: 2px solid var(--tile-border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font-size: max(19px, calc(var(--tile) * 0.52));
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+  user-select: none;
+  backface-visibility: hidden;
+}
+
+.tile[data-state="tbd"] {
+  border-color: var(--tile-filled);
+}
+
+.tile[data-state="correct"],
+.tile[data-state="present"],
+.tile[data-state="absent"] {
+  color: var(--on-color);
+}
+
+.tile[data-state="correct"] {
+  border-color: var(--correct);
+  background: var(--correct);
+}
+
+.tile[data-state="present"] {
+  border-color: var(--present);
+  background: var(--present);
+}
+
+.tile[data-state="absent"] {
+  border-color: var(--absent);
+  background: var(--absent);
+}
+
+/* On-screen keyboard */
+
+.keyboard {
+  --key-h: 58px;
+  display: grid;
+  gap: 8px;
+  flex: none;
+  width: 100%;
+  max-width: 500px;
+  user-select: none;
+}
+
+.keyboard-row {
+  display: flex;
+  gap: 6px;
+}
+
+.key-spacer {
+  flex: 0.5;
+}
+
+.key {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-width: 0;
+  height: var(--key-h);
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--key);
+  color: var(--key-text);
+  font-size: 19px;
+  font-weight: 700;
+  text-transform: uppercase;
+  touch-action: manipulation;
+  transition: background-color 120ms ease, filter 120ms ease;
+}
+
+.key:hover {
+  background: var(--key-hover);
+}
+
+.key:active {
+  filter: brightness(0.92);
+}
+
+.key--wide {
+  flex: 1.5;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
+.key--wide .icon {
+  width: 24px;
+  height: 24px;
+}
+
+.key[data-state="correct"],
+.key[data-state="present"],
+.key[data-state="absent"] {
+  color: var(--on-color);
+}
+
+.key[data-state="correct"] {
+  background: var(--correct);
+}
+
+.key[data-state="present"] {
+  background: var(--present);
+}
+
+.key[data-state="absent"] {
+  background: var(--absent);
+}
+
+.key[data-state]:hover {
+  filter: brightness(1.08);
+}
+
+/* Message shown when a game can't load */
+
+.game-message {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+}
+
+.game-message p {
+  max-width: 36ch;
+  font-size: 17px;
+}
+
+/* Shorter screens: smaller keys so the board keeps its room. */
+@media (max-height: 760px) {
+  .keyboard {
+    --key-h: 52px;
+  }
+}
+
+@media (max-height: 640px) {
+  :root {
+    --topbar: 48px;
+  }
+
+  .game {
+    padding-top: 10px;
+    gap: 10px;
+  }
+
+  .keyboard {
+    --key-h: 46px;
+    gap: 6px;
+  }
+}
+
+@media (max-height: 520px) {
+  .keyboard {
+    --key-h: 40px;
+  }
+
+  .board {
+    --gap: 4px;
+  }
+}
+
+@media (max-width: 420px) {
+  .keyboard-row {
+    gap: 5px;
+  }
+
+  .key--wide {
+    font-size: 12px;
+  }
+
+  .topbar--game .topbar__inner {
+    padding: 0 4px;
+    gap: 4px;
+  }
+
+  .topbar--game .topbar__actions {
+    gap: 0;
+  }
+
+  .game-title {
+    font-size: 18px;
+  }
+}
+
+/* Phones turned sideways: board and keyboard side by side. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .game {
+    flex-direction: row;
+    align-items: stretch;
+    max-width: 980px;
+    padding: 8px 16px;
+    gap: 20px;
+  }
+
+  .board-wrap {
+    flex: 1 1 0;
+    height: 100%;
+  }
+
+  .keyboard {
+    flex: 0 1 460px;
+    align-self: center;
+    --key-h: 40px;
+  }
+}
+
+@media (max-width: 360px) {
+  .topbar--game .icon-btn {
+    width: 36px;
+  }
+
+  .key--wide {
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+}

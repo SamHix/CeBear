@@ -1,0 +1,11 @@
+# Never accepted as a guess or answer (exact matches). One per line.
+# naughty-words (LDNOOBW) is applied as well.
+fagot
+faggot
+fagots
+bugger
+buggers
+retard
+retards
+midget
+midgets

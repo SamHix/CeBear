@@ -1,0 +1,10 @@
+{
+  "name": "flashlight-fables",
+  "private": true,
+  "description": "A curated collection of school-friendly games for teachers.",
+  "scripts": {
+    "check": "node scripts/check-games.js",
+    "test": "node --test tests/*.test.js",
+    "serve": "python3 -m http.server 8000"
+  }
+}

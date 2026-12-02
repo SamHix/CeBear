@@ -1,0 +1,1266 @@
+/*
+ * cebear shared utilities. Every page loads this after js/games.js.
+ *
+ *   CB.store     Saved data in localStorage (fails quietly, survives bad data)
+ *   CB.settings  Theme, colorblind colors, sound, reduce motion, hard mode
+ *   CB.profile   The player's optional name
+ *   CB.time      Local dates, daily puzzle numbers, greeting, midnight rollover
+ *   CB.rng       Seeded random numbers for repeatable puzzles
+ *   CB.ui        Icons, elements, dialogs, toasts, confirm, clipboard
+ *   CB.sound     Small synthesized sound effects (no audio files)
+ *   CB.fx        Animations and the win confetti, all respecting reduce motion
+ *   CB.stats     Per-game stats, streaks, and distributions
+ *   CB.shell     Navigation, footer, settings, welcome popup
+ *   CB.game      The shared frame around every game (header, modes, help,
+ *                stats and results, daily status for the home page)
+ *
+ * The game logic itself lives in games/<id>/.
+ */
+(function () {
+  "use strict";
+
+  var REG = window.CB_REGISTRY;
+  var PREFIX = "cebear:v1:";
+  var rootEl = document.documentElement;
+  var BASE = rootEl.getAttribute("data-root") || "";
+
+  // Pure logic (dates, names, random numbers, stats) lives in js/core.js.
+  var core = window.CBCore;
+  var NAME_MAX = core.NAME_MAX;
+  var sanitizeName = core.sanitizeName;
+  var dayNumber = function (date) { return core.dayNumber(date || new Date(), REG.site.launch); };
+  var msUntilMidnight = core.msUntilMidnight;
+  var formatCountdown = core.formatCountdown;
+  var formatClock = core.formatClock;
+  var greetingWord = core.greetingWord;
+  var greeting = core.greeting;
+  var hashString = core.hashString;
+  var mulberry32 = core.mulberry32;
+  var randInt = core.randInt;
+  var shuffle = core.shuffle;
+  var pick = core.pick;
+  var cleanStats = core.cleanStats;
+  var applyResult = core.applyResult;
+  var visibleStreak = core.visibleStreak;
+  var winPercent = core.winPercent;
+
+  // ==========================================================================
+  // Storage
+  // ==========================================================================
+
+  var store = {
+    get: function (key, fallback) {
+      try {
+        var raw = window.localStorage.getItem(PREFIX + key);
+        if (raw === null) return fallback;
+        var value = JSON.parse(raw);
+        return value === null || value === undefined ? fallback : value;
+      } catch (e) {
+        return fallback; // blocked storage or corrupted JSON
+      }
+    },
+    set: function (key, value) {
+      try {
+        window.localStorage.setItem(PREFIX + key, JSON.stringify(value));
+        return true;
+      } catch (e) {
+        return false;
+      }
+    },
+    remove: function (key) {
+      try {
+        window.localStorage.removeItem(PREFIX + key);
+      } catch (e) {}
+    },
+    // Deletes every cebear key and nothing else.
+    clearAll: function () {
+      try {
+        var keys = [];
+        for (var i = 0; i < window.localStorage.length; i++) {
+          var k = window.localStorage.key(i);
+          if (k && k.indexOf(PREFIX) === 0) keys.push(k);
+        }
+        keys.forEach(function (k) { window.localStorage.removeItem(k); });
+      } catch (e) {}
+    }
+  };
+
+  function isObject(v) {
+    return !!v && typeof v === "object" && !Array.isArray(v);
+  }
+
+  // ==========================================================================
+  // Settings
+  // ==========================================================================
+
+  var systemReduce = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+
+  function readSettings() {
+    var raw = store.get("settings", {});
+    if (!isObject(raw)) raw = {};
+    return {
+      theme: raw.theme === "light" ? "light" : "dark",
+      colorblind: raw.colorblind === true,
+      sound: raw.sound !== false,
+      // null means "follow the device setting"
+      reduceMotion: typeof raw.reduceMotion === "boolean" ? raw.reduceMotion : null,
+      hardMode: raw.hardMode === true
+    };
+  }
+
+  function reducedMotion() {
+    var s = readSettings();
+    if (s.reduceMotion !== null) return s.reduceMotion;
+    return !!(systemReduce && systemReduce.matches);
+  }
+
+  function applySettings() {
+    var s = readSettings();
+    rootEl.setAttribute("data-theme", s.theme);
+    rootEl.setAttribute("data-colorblind", s.colorblind ? "on" : "off");
+    rootEl.setAttribute("data-motion", reducedMotion() ? "reduce" : "full");
+  }
+
+  function setSetting(key, value) {
+    var s = readSettings();
+    s[key] = value;
+    store.set("settings", s);
+    applySettings();
+    document.dispatchEvent(new CustomEvent("cb:settings", { detail: { key: key } }));
+  }
+
+  if (systemReduce) {
+    var onSystemMotion = function () {
+      applySettings();
+      document.dispatchEvent(new CustomEvent("cb:settings", { detail: { key: "reduceMotion" } }));
+    };
+    if (systemReduce.addEventListener) systemReduce.addEventListener("change", onSystemMotion);
+    else if (systemReduce.addListener) systemReduce.addListener(onSystemMotion);
+  }
+
+  // ==========================================================================
+  // Profile (player name)
+  // ==========================================================================
+
+  function readProfile() {
+    var raw = store.get("profile", {});
+    if (!isObject(raw)) raw = {};
+    return { name: sanitizeName(raw.name), welcomed: raw.welcomed === true };
+  }
+
+  function saveProfile(next) {
+    var p = readProfile();
+    if (next.name !== undefined) p.name = sanitizeName(next.name);
+    if (next.welcomed !== undefined) p.welcomed = !!next.welcomed;
+    store.set("profile", p);
+    document.dispatchEvent(new CustomEvent("cb:profile"));
+    return p;
+  }
+
+  // ==========================================================================
+  // Time
+  // ==========================================================================
+
+  function dateLabel(date) {
+    return (date || new Date()).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+  }
+
+  // Calls back once whenever the local date changes while the page is open.
+  var dayWatchers = [];
+  var watchedDay = dayNumber(new Date());
+  function checkDayChange() {
+    var now = dayNumber(new Date());
+    if (now === watchedDay) return;
+    watchedDay = now;
+    dayWatchers.forEach(function (fn) {
+      try { fn(now); } catch (e) { setTimeout(function () { throw e; }, 0); }
+    });
+  }
+  window.setInterval(checkDayChange, 20000);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") checkDayChange();
+  });
+  window.addEventListener("focus", checkDayChange);
+
+  // ==========================================================================
+  // Seeded random numbers
+  // ==========================================================================
+
+  // A fresh seed for practice puzzles.
+  function newSeed() {
+    if (window.crypto && window.crypto.getRandomValues) {
+      var a = new Uint32Array(1);
+      window.crypto.getRandomValues(a);
+      return a[0] >>> 0;
+    }
+    return Math.floor(Math.random() * 4294967296) >>> 0;
+  }
+
+  // ==========================================================================
+  // Icons (drawn for cebear; 24x24 stroke icons)
+  // ==========================================================================
+
+  var ICONS = {
+    home: '<path d="M4 11.2 12 4.5l8 6.7"/><path d="M6.2 9.6V19.5h11.6V9.6"/><path d="M10 19.5v-5h4v5"/>',
+    games: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+    settings: '<path d="M4 7h8M16.5 7H20M4 17h3.5M12 17h8"/><circle cx="14.2" cy="7" r="2.3"/><circle cx="9.8" cy="17" r="2.3"/>',
+    about: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.2"/><path d="M12 7.6h.01" stroke-width="2.8"/>',
+    credits: '<path d="M12 19.5s-7.5-4.4-7.5-9.6A4.1 4.1 0 0 1 12 7.6a4.1 4.1 0 0 1 7.5 2.3c0 5.2-7.5 9.6-7.5 9.6z"/>',
+    help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.7"/><path d="M12 16.9h.01" stroke-width="2.8"/>',
+    stats: '<path d="M5 19.5v-6M10 19.5V5.5M15 19.5v-9M20 19.5v-4"/>',
+    close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+    share: '<path d="M12 14.5V3.8M8 7.6l4-3.8 4 3.8"/><path d="M5.5 11.5v6.5a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-6.5"/>',
+    flame: '<path d="M12 3.5c.8 3.3 5 5.4 5 9.9a5 5 0 0 1-10 0c0-2.3 1.1-3.8 2.3-4.9.2 1.5.9 2.5 1.9 2.9.4-2.5-.1-5.2.8-7.9z"/>',
+    check: '<path d="M5 12.6l4.3 4.2L19 7.2"/>',
+    hint: '<path d="M9.3 17.6h5.4M10.3 20.6h3.4"/><path d="M12 3.4a6 6 0 0 0-3.7 10.7c.7.6 1 1.3 1 2.1v1.4h5.4v-1.4c0-.8.3-1.5 1-2.1A6 6 0 0 0 12 3.4z"/>',
+    shuffle: '<path d="M4 7h3.5c4.5 0 4.5 10 9 10H20"/><path d="M4 17h3.5c1.7 0 2.7-1.4 3.5-3M13 10c.8-1.6 1.8-3 3.5-3H20"/><path d="M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5"/>',
+    refresh: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4.3h-4.3"/>',
+    backspace: '<path d="M9 5.5h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9L3.5 12z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    eye: '<path d="M2.8 12S6 5.8 12 5.8 21.2 12 21.2 12 18 18.2 12 18.2 2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.7"/>',
+    flag: '<path d="M5.5 20.5V4"/><path d="M5.5 4.5h11l-2.3 4 2.3 4h-11"/>',
+    pencil: '<path d="M4.5 19.5l1-4.3L15.8 4.9a2.1 2.1 0 0 1 3 3L8.5 18.2z"/><path d="M14 6.7l3 3"/>',
+    undo: '<path d="M8.5 5.5 4.5 9.5l4 4"/><path d="M4.5 9.5h9.5a5.5 5.5 0 0 1 0 11H10"/>',
+    eraser: '<path d="M8.6 19.5h10.9"/><path d="M4.9 15.3 14.6 5.6a2 2 0 0 1 2.8 0l2.3 2.3a2 2 0 0 1 0 2.8L11 19.5H8.6l-3.7-3.7a.4.4 0 0 1 0-.5z"/><path d="M9.4 10.8l5.1 5.1"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4"/>',
+    moon: '<path d="M19.5 14.6A8 8 0 1 1 9.4 4.5a6.4 6.4 0 0 0 10.1 10.1z"/>',
+    enter: '<path d="M19 5.5v5.5a3 3 0 0 1-3 3H5.5"/><path d="M9 10.5 5.5 14 9 17.5"/>',
+    play: '<path d="M8 5.5v13l10.5-6.5z"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.9" fill="currentColor"/>',
+    // Game glyphs
+    "g-hunch": '<rect x="2.8" y="8.5" width="5.4" height="7" rx="1.4"/><rect x="9.3" y="8.5" width="5.4" height="7" rx="1.4"/><rect x="15.8" y="8.5" width="5.4" height="7" rx="1.4"/>',
+    "g-huddle": '<rect x="4" y="4" width="7" height="7" rx="2.2"/><rect x="13" y="4" width="7" height="7" rx="2.2"/><rect x="4" y="13" width="7" height="7" rx="2.2"/><rect x="13" y="13" width="7" height="7" rx="2.2"/>',
+    "g-meander": '<path d="M4 18.5c2.6 0 3.2-5.5 6-5.5s3.2 4 5.8 4c2.8 0 2.4-11 4.2-11.5"/><circle cx="4" cy="18.5" r="1.3"/><circle cx="20" cy="5.5" r="1.3"/>',
+    "g-honeypot": '<path d="M12 3.2l7.6 4.4v8.8L12 20.8l-7.6-4.4V7.6z"/><circle cx="12" cy="12" r="2.4"/>',
+    "g-nibble": '<rect x="4" y="4" width="16" height="16" rx="2.4"/><path d="M4 12h16M12 4v16"/><path d="M4.8 4.8h6.4v6.4H4.8z" fill="currentColor" stroke="none"/>',
+    "g-feast": '<rect x="3.5" y="3.5" width="17" height="17" rx="2.4"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17"/>',
+    "g-ringside": '<rect x="5.5" y="5.5" width="13" height="13" rx="2"/><circle cx="12" cy="3.2" r="1.3"/><circle cx="12" cy="20.8" r="1.3"/><circle cx="3.2" cy="12" r="1.3"/><circle cx="20.8" cy="12" r="1.3"/>',
+    "g-mosaic": '<path d="M12 3l9 9-9 9-9-9z"/><path d="M12 8l4 4-4 4-4-4z"/>',
+    "g-ninefold": '<rect x="3.5" y="3.5" width="17" height="17" rx="2.4"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17" stroke-width="1.2"/><path d="M11 10.6h2.2v3.2" stroke-width="1.6"/>',
+    "g-kindred": '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>'
+  };
+
+  function icon(name) {
+    return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (ICONS[name] || "") + "</svg>";
+  }
+
+  // The cebear mark: a geometric bear head.
+  function brandMark() {
+    return (
+      '<svg class="brand__mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">' +
+      '<circle cx="9.5" cy="10" r="6.2" fill="#FF5C8A"/>' +
+      '<circle cx="30.5" cy="10" r="6.2" fill="#FF5C8A"/>' +
+      '<circle cx="9.5" cy="10" r="2.6" fill="#14102A" opacity=".35"/>' +
+      '<circle cx="30.5" cy="10" r="2.6" fill="#14102A" opacity=".35"/>' +
+      '<rect x="4" y="7.5" width="32" height="29" rx="14.5" fill="#FFB938"/>' +
+      '<ellipse cx="20" cy="27" rx="8.5" ry="6.6" fill="#FFE2A3"/>' +
+      '<circle cx="14" cy="19.5" r="2.1" fill="#14102A"/>' +
+      '<circle cx="26" cy="19.5" r="2.1" fill="#14102A"/>' +
+      '<path d="M17.4 24.4h5.2l-2.6 3.2z" fill="#14102A" stroke="#14102A" stroke-width="1.4" stroke-linejoin="round"/>' +
+      "</svg>"
+    );
+  }
+
+  // ==========================================================================
+  // Small DOM helpers
+  // ==========================================================================
+
+  // el("p", { className: "x", text: "Hi" }, [children])
+  function el(tag, props, children) {
+    var node = document.createElement(tag);
+    if (props) {
+      Object.keys(props).forEach(function (key) {
+        var value = props[key];
+        if (value === undefined || value === null || value === false) return;
+        if (key === "className") node.className = value;
+        else if (key === "text") node.textContent = value;
+        else if (key === "html") node.innerHTML = value; // only ever used with our own icon markup
+        else if (key === "on") {
+          Object.keys(value).forEach(function (evt) { node.addEventListener(evt, value[evt]); });
+        } else if (key === "dataset") {
+          Object.keys(value).forEach(function (d) { node.dataset[d] = value[d]; });
+        } else if (value === true) node.setAttribute(key, "");
+        else node.setAttribute(key, String(value));
+      });
+    }
+    (children || []).forEach(function (child) {
+      if (child === null || child === undefined || child === false) return;
+      node.appendChild(typeof child === "string" ? document.createTextNode(child) : child);
+    });
+    return node;
+  }
+
+  function injectIcons(scope) {
+    Array.prototype.forEach.call((scope || document).querySelectorAll("[data-icon]"), function (node) {
+      node.innerHTML = icon(node.getAttribute("data-icon"));
+    });
+  }
+
+  // ==========================================================================
+  // Pointer vs keyboard (decides where focus returns after a dialog)
+  // ==========================================================================
+
+  var lastInput = "keyboard";
+  document.addEventListener("pointerdown", function () { lastInput = "pointer"; }, true);
+  document.addEventListener("keydown", function () { lastInput = "keyboard"; }, true);
+
+  // ==========================================================================
+  // Dialogs
+  // ==========================================================================
+
+  var dialogs = [];
+  var focusFallback = null; // the game board on game pages
+
+  function createDialog(id, title, options) {
+    var opts = options || {};
+    var dlg = el("dialog", { className: "modal" + (opts.wide ? " modal--wide" : ""), id: id + "-dialog", "aria-labelledby": id + "-title" });
+    var heading = el("h2", { className: "modal__title", id: id + "-title", text: title });
+    var closeBtn = el("button", { type: "button", className: "icon-btn", "aria-label": "Close", html: icon("close") });
+    var body = el("div", { className: "modal__body" });
+    dlg.appendChild(el("div", { className: "modal__head" }, [heading, closeBtn]));
+    dlg.appendChild(body);
+    document.body.appendChild(dlg);
+
+    var api = {
+      el: dlg,
+      body: body,
+      heading: heading,
+      onOpen: null,
+      onClose: null,
+      opener: null,
+      openedBy: "keyboard",
+      returnTo: null,
+      open: function () {
+        if (dlg.open) return;
+        dialogs.forEach(function (d) { if (d !== api && d.el.open) d.close(); });
+        api.opener = document.activeElement;
+        api.openedBy = lastInput;
+        if (api.onOpen) api.onOpen();
+        dlg.showModal();
+        var first = opts.initialFocus ? dlg.querySelector(opts.initialFocus) : null;
+        (first || closeBtn).focus();
+      },
+      close: function () {
+        if (dlg.open) dlg.close();
+      },
+      setTitle: function (text) {
+        heading.textContent = text;
+      }
+    };
+
+    closeBtn.addEventListener("click", api.close);
+    // A click on the dimmed area outside the box closes it.
+    dlg.addEventListener("click", function (event) {
+      if (event.target !== dlg) return;
+      var r = dlg.getBoundingClientRect();
+      var inside = event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom;
+      if (!inside) api.close();
+    });
+    dlg.addEventListener("close", function () {
+      if (api.onClose) api.onClose();
+      var target = api.returnTo;
+      api.returnTo = null;
+      if (target && document.body.contains(target)) {
+        target.focus();
+      } else {
+        // Keyboard users go back to the button they used. Mouse and touch
+        // users go back to the game so typing keeps working.
+        var opener = api.opener;
+        var back = api.openedBy === "keyboard" && opener && opener !== document.body && document.body.contains(opener) && !opener.closest("dialog");
+        if (back) opener.focus();
+        else if (focusFallback && document.body.contains(focusFallback)) focusFallback.focus({ preventScroll: true });
+      }
+      api.opener = null;
+    });
+
+    dialogs.push(api);
+    return api;
+  }
+
+  function anyDialogOpen() {
+    return !!document.querySelector("dialog[open]");
+  }
+
+  // A yes/no question. Resolves true only if the confirm button is used.
+  var confirmDialog = null;
+  function confirmAction(options) {
+    if (!confirmDialog) confirmDialog = createDialog("confirm", "");
+    var d = confirmDialog;
+    return new Promise(function (resolve) {
+      var answered = false;
+      d.setTitle(options.title);
+      d.body.innerHTML = "";
+      d.body.appendChild(el("p", { className: "modal__lead", text: options.text }));
+      var cancel = el("button", { type: "button", className: "btn btn--ghost", text: options.cancelLabel || "Cancel" });
+      var ok = el("button", { type: "button", className: "btn" + (options.danger ? " btn--danger" : ""), text: options.confirmLabel });
+      cancel.addEventListener("click", function () { d.close(); });
+      ok.addEventListener("click", function () {
+        answered = true;
+        d.close();
+      });
+      d.body.appendChild(el("div", { className: "modal__actions" }, [cancel, ok]));
+      d.onClose = function () {
+        d.onClose = null;
+        resolve(answered);
+      };
+      d.open();
+      cancel.focus();
+    });
+  }
+
+  // ==========================================================================
+  // Toasts
+  // ==========================================================================
+
+  var toastBox = null;
+  var live = null;
+
+  function announce(text) {
+    if (!live) {
+      live = el("div", { className: "visually-hidden", "aria-live": "polite", "aria-atomic": "true" });
+      document.body.appendChild(live);
+    }
+    live.textContent = "";
+    window.setTimeout(function () { live.textContent = text; }, 60);
+  }
+
+  function toast(message, duration) {
+    if (!toastBox) toastBox = el("div", { className: "toasts", "aria-hidden": "true" });
+    // An open dialog sits in the top layer, so the toast goes inside it.
+    var host = document.querySelector("dialog[open]") || document.body;
+    if (toastBox.parentNode !== host) host.appendChild(toastBox);
+    var item = el("div", { className: "toast", text: message });
+    toastBox.insertBefore(item, toastBox.firstChild);
+    while (toastBox.children.length > 3) toastBox.removeChild(toastBox.lastChild);
+    announce(message);
+    window.setTimeout(function () {
+      item.classList.add("is-leaving");
+      window.setTimeout(function () { if (item.parentNode) item.parentNode.removeChild(item); }, 260);
+    }, duration || 1600);
+  }
+
+  // ==========================================================================
+  // Clipboard
+  // ==========================================================================
+
+  function copyText(text) {
+    function fallback() {
+      var field = el("textarea", { readonly: true, "aria-hidden": "true" });
+      field.value = text;
+      field.style.position = "fixed";
+      field.style.top = "0";
+      field.style.left = "0";
+      field.style.opacity = "0";
+      (document.querySelector("dialog[open]") || document.body).appendChild(field);
+      field.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) {}
+      field.parentNode.removeChild(field);
+      return ok ? Promise.resolve() : Promise.reject(new Error("copy failed"));
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).catch(fallback);
+    }
+    return fallback();
+  }
+
+  // ==========================================================================
+  // Sound: tiny synthesized tones (no audio files, nothing to license)
+  // ==========================================================================
+
+  var audio = null;
+  var SOUNDS = {
+    tap: [[520, 0, 0.05, "triangle", 0.05]],
+    select: [[660, 0, 0.07, "triangle", 0.06]],
+    good: [[587, 0, 0.1, "sine", 0.09], [880, 0.09, 0.14, "sine", 0.09]],
+    bad: [[196, 0, 0.16, "square", 0.035], [147, 0.08, 0.18, "square", 0.03]],
+    win: [[523, 0, 0.14, "sine", 0.1], [659, 0.11, 0.14, "sine", 0.1], [784, 0.22, 0.14, "sine", 0.1], [1047, 0.33, 0.32, "sine", 0.09]],
+    lose: [[392, 0, 0.2, "sine", 0.08], [330, 0.16, 0.2, "sine", 0.08], [262, 0.32, 0.36, "sine", 0.07]]
+  };
+
+  function playSound(name) {
+    if (!readSettings().sound) return;
+    var notes = SOUNDS[name];
+    if (!notes) return;
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audio) audio = new Ctx();
+      if (audio.state === "suspended") audio.resume();
+      var start = audio.currentTime + 0.01;
+      notes.forEach(function (n) {
+        var osc = audio.createOscillator();
+        var gain = audio.createGain();
+        osc.type = n[3];
+        osc.frequency.value = n[0];
+        var t0 = start + n[1];
+        var t1 = t0 + n[2];
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.exponentialRampToValueAtTime(n[4], t0 + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t1);
+        osc.connect(gain);
+        gain.connect(audio.destination);
+        osc.start(t0);
+        osc.stop(t1 + 0.02);
+      });
+    } catch (e) {}
+  }
+
+  // ==========================================================================
+  // Motion
+  // ==========================================================================
+
+  function animate(node, frames, options) {
+    if (reducedMotion() || !node || typeof node.animate !== "function") return Promise.resolve();
+    try {
+      return node.animate(frames, options).finished.then(function () {}, function () {});
+    } catch (e) {
+      return Promise.resolve();
+    }
+  }
+
+  function shake(node) {
+    return animate(node, [
+      { transform: "translateX(0)" },
+      { transform: "translateX(-7px)" },
+      { transform: "translateX(7px)" },
+      { transform: "translateX(-5px)" },
+      { transform: "translateX(5px)" },
+      { transform: "translateX(-2px)" },
+      { transform: "translateX(0)" }
+    ], { duration: 380, easing: "ease-in-out" });
+  }
+
+  function pop(node, scale) {
+    return animate(node, [
+      { transform: "scale(1)" },
+      { transform: "scale(" + (scale || 1.1) + ")" },
+      { transform: "scale(1)" }
+    ], { duration: 140, easing: "ease-out" });
+  }
+
+  // Win celebration: a short burst of paper-like confetti on a canvas.
+  function confetti(colors) {
+    if (reducedMotion()) return;
+    var canvas = el("canvas", { className: "confetti", "aria-hidden": "true" });
+    document.body.appendChild(canvas);
+    var ctx = canvas.getContext("2d");
+    if (!ctx) {
+      canvas.remove();
+      return;
+    }
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = window.innerWidth;
+    var h = window.innerHeight;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.scale(dpr, dpr);
+    var palette = colors && colors.length ? colors : ["#FFB938", "#FF5C8A", "#45E3D3"];
+    var bits = [];
+    for (var i = 0; i < 150; i++) {
+      var fromLeft = i % 2 === 0;
+      bits.push({
+        x: fromLeft ? w * 0.18 : w * 0.82,
+        y: h * 0.62,
+        vx: (fromLeft ? 1 : -1) * (2 + Math.random() * 7),
+        vy: -(9 + Math.random() * 9),
+        size: 6 + Math.random() * 6,
+        rot: Math.random() * Math.PI,
+        spin: (Math.random() - 0.5) * 0.3,
+        color: palette[i % palette.length],
+        wobble: Math.random() * 10
+      });
+    }
+    var start = performance.now();
+    var DURATION = 2200;
+    function frame(now) {
+      var t = now - start;
+      ctx.clearRect(0, 0, w, h);
+      bits.forEach(function (b) {
+        b.vy += 0.32;
+        b.vx *= 0.985;
+        b.x += b.vx + Math.sin((t / 140) + b.wobble) * 0.6;
+        b.y += b.vy;
+        b.rot += b.spin;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - t / DURATION);
+        ctx.translate(b.x, b.y);
+        ctx.rotate(b.rot);
+        ctx.fillStyle = b.color;
+        ctx.fillRect(-b.size / 2, -b.size / 4, b.size, b.size / 2);
+        ctx.restore();
+      });
+      if (t < DURATION) window.requestAnimationFrame(frame);
+      else canvas.remove();
+    }
+    window.requestAnimationFrame(frame);
+  }
+
+  // ==========================================================================
+  // Stats
+  // ==========================================================================
+
+  function loadStats(gameId, buckets) {
+    return cleanStats(store.get(gameId + ":stats", null), buckets);
+  }
+
+  function recordStats(gameId, buckets, result) {
+    var next = applyResult(loadStats(gameId, buckets), result);
+    store.set(gameId + ":stats", next);
+    return next;
+  }
+
+  // ==========================================================================
+  // Daily status (read by the home page)
+  // ==========================================================================
+
+  // status: "playing" | "won" | "lost"; detail: a short phrase for the tile.
+  function saveDailyStatus(gameId, day, status, detail) {
+    store.set(gameId + ":today", { day: day, status: status, detail: detail || "" });
+  }
+
+  function dailyStatus(gameId, today) {
+    var s = store.get(gameId + ":today", null);
+    if (!isObject(s) || s.day !== today) return { status: "new", detail: "" };
+    var status = s.status === "won" || s.status === "lost" || s.status === "playing" ? s.status : "new";
+    return { status: status, detail: typeof s.detail === "string" ? s.detail.slice(0, 60) : "" };
+  }
+
+  function findGame(id) {
+    for (var i = 0; i < REG.games.length; i++) if (REG.games[i].id === id) return REG.games[i];
+    return null;
+  }
+
+  function gameUrl(id) {
+    return BASE + "games/" + id + "/index.html";
+  }
+
+  // ==========================================================================
+  // Shell: navigation, footer, settings, welcome
+  // ==========================================================================
+
+  var settingsDialog = null;
+  var gamesSheet = null;
+
+  function navLink(opts) {
+    var a = el(opts.href ? "a" : "button", {
+      className: "nav__link",
+      href: opts.href,
+      type: opts.href ? null : "button",
+      "aria-current": opts.current ? "page" : null,
+      "aria-label": opts.ariaLabel || null,
+      title: opts.title || null
+    });
+    var glyph = el("span", { className: "nav__glyph" + (opts.accent ? "" : " nav__glyph--plain"), html: icon(opts.icon) });
+    if (opts.accent) {
+      a.style.setProperty("--link-accent", opts.accent);
+    }
+    a.appendChild(glyph);
+    a.appendChild(el("span", { className: "nav__label", text: opts.label }));
+    if (opts.onClick) a.addEventListener("click", opts.onClick);
+    return a;
+  }
+
+  function buildNav(page, gameId) {
+    var nav = document.querySelector("[data-nav]");
+    if (!nav) return;
+    nav.innerHTML = "";
+
+    var brand = el("a", { className: "brand", href: BASE + "index.html", "aria-label": REG.site.name + " home", html: brandMark() });
+    brand.appendChild(el("span", { className: "brand__name", text: REG.site.name, "aria-hidden": "true" }));
+    nav.appendChild(brand);
+
+    var scroll = el("div", { className: "nav__scroll" });
+    var main = el("ul", { className: "nav__list" });
+    main.appendChild(el("li", null, [navLink({ href: BASE + "index.html", icon: "home", label: "Home", current: page === "home", title: "Home" })]));
+    scroll.appendChild(main);
+    scroll.appendChild(el("p", { className: "nav__heading", id: "nav-games-heading", text: "Games" }));
+    var list = el("ul", { className: "nav__list", "aria-labelledby": "nav-games-heading" });
+    REG.games.forEach(function (g) {
+      list.appendChild(el("li", null, [navLink({ href: gameUrl(g.id), icon: "g-" + g.id, label: g.name, accent: g.accent, current: page === "game" && gameId === g.id, title: g.name })]));
+    });
+    scroll.appendChild(list);
+    nav.appendChild(scroll);
+
+    var foot = el("div", { className: "nav__foot" });
+    foot.appendChild(navLink({ href: BASE + "about.html", icon: "about", label: "About", current: page === "about", title: "About" }));
+    foot.appendChild(navLink({ href: BASE + "credits.html", icon: "credits", label: "Credits", current: page === "credits", title: "Credits and licenses" }));
+    foot.appendChild(navLink({ icon: "settings", label: "Settings", title: "Settings", onClick: function () { settingsDialog.open(); } }));
+    nav.appendChild(foot);
+
+    // Phones: a bottom bar with four items.
+    var mobile = el("div", { className: "nav__mobile" });
+    mobile.appendChild(navLink({ href: BASE + "index.html", icon: "home", label: "Home", current: page === "home" }));
+    mobile.appendChild(navLink({ icon: "games", label: "Games", current: page === "game", onClick: function () { gamesSheet.open(); } }));
+    mobile.appendChild(navLink({ href: BASE + "about.html", icon: "about", label: "About", current: page === "about" || page === "credits" }));
+    mobile.appendChild(navLink({ icon: "settings", label: "Settings", onClick: function () { settingsDialog.open(); } }));
+    nav.appendChild(mobile);
+  }
+
+  function buildGamesSheet(gameId) {
+    gamesSheet = createDialog("games", "Games", { wide: true });
+    var roster = el("div", { className: "game-roster" });
+    REG.games.forEach(function (g) {
+      var a = el("a", { href: gameUrl(g.id), "aria-current": g.id === gameId ? "page" : null });
+      var glyph = el("span", { className: "nav__glyph", html: icon("g-" + g.id) });
+      glyph.style.setProperty("--link-accent", g.accent);
+      a.appendChild(glyph);
+      a.appendChild(el("span", null, [el("strong", { text: g.name }), el("span", { className: "roster__tag", text: g.tagline })]));
+      roster.appendChild(a);
+    });
+    gamesSheet.body.appendChild(roster);
+  }
+
+  function buildFooter() {
+    var foot = document.querySelector("[data-foot]");
+    if (!foot) return;
+    foot.innerHTML = "";
+    var inner = el("div", { className: "site-foot__inner" });
+    inner.appendChild(el("p", { text: REG.site.name + " is an independent project. It isn't affiliated with, endorsed by, or connected to any other game, puzzle, or publisher." }));
+    inner.appendChild(el("p", { className: "site-foot__links" }, [
+      el("a", { href: BASE + "about.html", text: "About" }),
+      el("a", { href: BASE + "credits.html", text: "Credits and licenses" })
+    ]));
+    foot.appendChild(inner);
+  }
+
+  function buildBackdrop() {
+    if (document.querySelector(".backdrop")) return;
+    var bd = el("div", { className: "backdrop", "aria-hidden": "true" }, [el("div", { className: "backdrop__glow" })]);
+    document.body.insertBefore(bd, document.body.firstChild);
+  }
+
+  // ---------- Settings dialog ----------
+
+  function settingRow(label, hint, control) {
+    var id = "set-" + Math.random().toString(36).slice(2, 8);
+    var text = el("div", { className: "setting__text" }, [el("div", { className: "setting__label", id: id, text: label })]);
+    if (hint) text.appendChild(el("div", { className: "setting__hint", id: id + "-hint", text: hint }));
+    control.setAttribute("aria-labelledby", id);
+    if (hint) control.setAttribute("aria-describedby", id + "-hint");
+    return el("div", { className: "setting" }, [text, control]);
+  }
+
+  function makeSwitch(getValue, onChange) {
+    var sw = el("button", { type: "button", className: "switch", role: "switch" });
+    function sync() { sw.setAttribute("aria-checked", String(getValue())); }
+    sw.addEventListener("click", function () {
+      onChange(sw.getAttribute("aria-checked") !== "true");
+      sync();
+    });
+    sync();
+    sw.sync = sync;
+    return sw;
+  }
+
+  function buildSettings() {
+    settingsDialog = createDialog("settings", "Settings", { wide: true });
+    var body = settingsDialog.body;
+    var syncers = [];
+
+    // Theme
+    var theme = el("div", { className: "segmented", role: "group" });
+    [["dark", "Dark", "moon"], ["light", "Light", "sun"]].forEach(function (t) {
+      var b = el("button", { type: "button", "data-theme-choice": t[0] }, [t[1]]);
+      b.addEventListener("click", function () {
+        setSetting("theme", t[0]);
+        syncTheme();
+      });
+      theme.appendChild(b);
+    });
+    function syncTheme() {
+      var cur = readSettings().theme;
+      Array.prototype.forEach.call(theme.querySelectorAll("button"), function (b) {
+        b.setAttribute("aria-pressed", String(b.getAttribute("data-theme-choice") === cur));
+      });
+    }
+    syncers.push(syncTheme);
+    body.appendChild(settingRow("Theme", null, theme));
+
+    var toggles = [
+      ["colorblind", "Colorblind-friendly colors", "Blue and orange instead of green and yellow, plus stronger outlines.", function () { return readSettings().colorblind; }],
+      ["sound", "Sound effects", "Short, quiet tones when you play.", function () { return readSettings().sound; }],
+      ["reduceMotion", "Reduce motion", "Turns off flips, shakes, confetti, and the moving background.", reducedMotion],
+      ["hardMode", "Hard mode", "No hints in any game. In Hunch, letters you've found must be used in later guesses.", function () { return readSettings().hardMode; }]
+    ];
+    toggles.forEach(function (t) {
+      var sw = makeSwitch(t[3], function (on) { setSetting(t[0], on); });
+      syncers.push(sw.sync);
+      body.appendChild(settingRow(t[1], t[2], sw));
+    });
+
+    // Name
+    var nameWrap = el("div", { className: "setting setting--stack" });
+    nameWrap.appendChild(el("label", { className: "setting__label", for: "settings-name", text: "Your name" }));
+    nameWrap.appendChild(el("div", { className: "setting__hint", id: "settings-name-hint", text: "Used only for your greeting. Up to 20 characters, saved on this device." }));
+    var nameInput = el("input", { className: "field", id: "settings-name", type: "text", maxlength: String(NAME_MAX), autocomplete: "given-name", spellcheck: "false", "aria-describedby": "settings-name-hint" });
+    var saveName = el("button", { type: "button", className: "btn btn--sm", text: "Save" });
+    var removeName = el("button", { type: "button", className: "btn btn--ghost btn--sm", text: "Remove" });
+    nameWrap.appendChild(el("div", { className: "name-row" }, [nameInput, saveName, removeName]));
+    function syncName() {
+      var p = readProfile();
+      nameInput.value = p.name;
+      removeName.disabled = !p.name;
+    }
+    syncers.push(syncName);
+    function commitName() {
+      var clean = sanitizeName(nameInput.value);
+      saveProfile({ name: clean, welcomed: true });
+      syncName();
+      toast(clean ? "Saved. Hi, " + clean + "!" : "Name removed");
+    }
+    saveName.addEventListener("click", commitName);
+    nameInput.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        commitName();
+      }
+    });
+    removeName.addEventListener("click", function () {
+      saveProfile({ name: "", welcomed: true });
+      syncName();
+      toast("Name removed");
+      nameInput.focus();
+    });
+    body.appendChild(nameWrap);
+
+    // Reset
+    var reset = el("button", { type: "button", className: "btn btn--danger btn--sm", text: "Reset all data" });
+    reset.addEventListener("click", function () {
+      confirmAction({
+        title: "Reset all data?",
+        text: "This deletes every stat, streak, saved puzzle, your name, and your settings on this device. It can't be undone.",
+        confirmLabel: "Delete everything",
+        danger: true
+      }).then(function (yes) {
+        if (!yes) return;
+        store.clearAll();
+        window.location.reload();
+      });
+    });
+    body.appendChild(settingRow("Reset all data", "Start over with nothing saved.", reset));
+
+    settingsDialog.onOpen = function () {
+      syncers.forEach(function (fn) { fn(); });
+    };
+    document.addEventListener("cb:settings", function () {
+      if (settingsDialog.el.open) syncers.forEach(function (fn) { fn(); });
+    });
+  }
+
+  // ---------- Welcome popup (first visit, home page) ----------
+
+  function maybeWelcome() {
+    if (readProfile().welcomed) return;
+    var d = createDialog("welcome", "Welcome to " + REG.site.name, { initialFocus: "#welcome-name" });
+    d.body.appendChild(el("p", { className: "modal__lead", text: "Ten daily puzzles, plus endless practice. Nothing to sign up for." }));
+    var label = el("label", { for: "welcome-name", className: "setting__label", text: "What should we call you?" });
+    label.style.display = "block";
+    label.style.marginTop = "18px";
+    var input = el("input", { className: "field", id: "welcome-name", type: "text", maxlength: String(NAME_MAX), autocomplete: "given-name", spellcheck: "false", placeholder: "Your first name", "aria-describedby": "welcome-hint" });
+    input.style.marginTop = "8px";
+    var hint = el("p", { className: "setting__hint", id: "welcome-hint", text: "Optional. It's only used to greet you and stays on this device." });
+    hint.style.marginTop = "8px";
+    var skip = el("button", { type: "button", className: "btn btn--ghost", text: "Skip" });
+    var save = el("button", { type: "button", className: "btn", text: "Save name" });
+    d.body.appendChild(label);
+    d.body.appendChild(input);
+    d.body.appendChild(hint);
+    d.body.appendChild(el("div", { className: "modal__actions" }, [skip, save]));
+
+    function finish(name) {
+      saveProfile({ name: name, welcomed: true });
+      d.close();
+    }
+    skip.addEventListener("click", function () { finish(""); });
+    save.addEventListener("click", function () {
+      var clean = sanitizeName(input.value);
+      finish(clean);
+      if (clean) toast("Nice to meet you, " + clean + "!");
+    });
+    input.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        save.click();
+      }
+    });
+    // Closing with Escape or the X counts as skipping.
+    d.onClose = function () {
+      if (!readProfile().welcomed) saveProfile({ welcomed: true });
+    };
+    d.open();
+  }
+
+  function initShell(options) {
+    var opts = options || {};
+    applySettings();
+    buildBackdrop();
+    buildSettings();
+    buildGamesSheet(opts.gameId);
+    buildNav(opts.page || "", opts.gameId);
+    buildFooter();
+    injectIcons();
+  }
+
+  // ==========================================================================
+  // Game frame
+  // ==========================================================================
+
+  /*
+   * CB.game.setup(options) builds the header, help, and stats for a game page
+   * and handles daily vs practice, first-visit help, and results.
+   *
+   * options:
+   *   id           Registry id
+   *   helpBuild    function (bodyElement) that fills the how-to-play popup
+   *   distTitle    Heading for the distribution chart
+   *   distLabels   Labels for each distribution bucket
+   *   tools        [{ id, label, icon, onClick, title }] extra header buttons
+   *   onMode       function (mode) called when the player switches modes
+   *   onNewDay     function (day) called after midnight in daily mode
+   *   practiceNote Text under the practice result (optional)
+   *   onPractice   function () that starts a new practice puzzle
+   *   canSwitch    function () returning false while switching modes
+   *                would interrupt something (optional)
+   */
+  function setupGame(options) {
+    var game = findGame(options.id);
+    if (!game) throw new Error("Unknown game " + options.id);
+    var buckets = options.distLabels.length;
+    rootEl.style.setProperty("--accent", game.accent);
+    document.title = game.name + " | " + REG.site.name;
+
+    var frame = {
+      game: game,
+      mode: store.get(game.id + ":mode", "daily") === "practice" ? "practice" : "daily",
+      today: dayNumber(new Date()),
+      buckets: buckets,
+      finished: null // the last result, while its puzzle is on screen
+    };
+
+    // ---------- Header ----------
+    var head = document.querySelector("[data-game-head]");
+    head.innerHTML = "";
+    var glyph = el("span", { className: "game-head__glyph", html: icon("g-" + game.id) });
+    var titleBox = el("div", { className: "game-head__titles" }, [
+      el("h1", { className: "game-head__name", text: game.name }),
+      el("p", { className: "game-head__label", "data-puzzle-label": "" })
+    ]);
+    var modes = el("div", { className: "segmented game-head__modes", role: "group", "aria-label": "Puzzle mode" });
+    var modeButtons = {};
+    [["daily", "Daily"], ["practice", "Practice"]].forEach(function (m) {
+      var b = el("button", { type: "button", text: m[1], "data-mode": m[0] });
+      b.addEventListener("click", function () { setMode(m[0]); });
+      modeButtons[m[0]] = b;
+      modes.appendChild(b);
+    });
+    var tools = el("div", { className: "game-head__tools" });
+    frame.toolButtons = {};
+    (options.tools || []).forEach(function (t) {
+      var b = el("button", { type: "button", className: "tool-btn" + (t.iconOnly ? " tool-btn--icon" : ""), title: t.title || t.label, "aria-label": t.iconOnly ? t.label : null, html: icon(t.icon) });
+      if (!t.iconOnly) b.appendChild(el("span", { className: "tool-btn__text", text: t.label }));
+      b.addEventListener("click", t.onClick);
+      frame.toolButtons[t.id] = b;
+      tools.appendChild(b);
+    });
+    var helpBtn = el("button", { type: "button", className: "icon-btn", "aria-label": "How to play", title: "How to play", html: icon("help") });
+    var statsBtn = el("button", { type: "button", className: "icon-btn", "aria-label": "Statistics", title: "Statistics", html: icon("stats") });
+    tools.appendChild(helpBtn);
+    tools.appendChild(statsBtn);
+    head.appendChild(el("div", { className: "game-head__id" }, [glyph, titleBox]));
+    head.appendChild(modes);
+    head.appendChild(tools);
+
+    var labelEl = head.querySelector("[data-puzzle-label]");
+    frame.setLabel = function (text) { labelEl.textContent = text; };
+
+    function syncModeButtons() {
+      Object.keys(modeButtons).forEach(function (k) {
+        modeButtons[k].setAttribute("aria-pressed", String(k === frame.mode));
+      });
+    }
+    syncModeButtons();
+
+    function setMode(mode) {
+      if (mode === frame.mode) return;
+      // Games can block switching for a moment (for example mid-animation).
+      if (options.canSwitch && !options.canSwitch()) return;
+      frame.mode = mode;
+      store.set(game.id + ":mode", mode);
+      syncModeButtons();
+      frame.finished = null;
+      options.onMode(mode);
+    }
+    frame.setMode = setMode;
+
+    frame.dailyLabel = function () {
+      return "No. " + (frame.today + 1) + ", " + dateLabel(new Date());
+    };
+
+    // ---------- Help ----------
+    var help = createDialog(game.id + "-help", "How to play " + game.name);
+    help.onOpen = function () {
+      help.body.innerHTML = "";
+      options.helpBuild(help.body);
+    };
+    helpBtn.addEventListener("click", function () { help.open(); });
+    frame.help = help;
+
+    // ---------- Stats and results ----------
+    var statsDlg = createDialog(game.id + "-stats", "Statistics");
+    var countdownTimer = null;
+    frame.statsDialog = statsDlg;
+
+    function statBox(value, label) {
+      return el("div", { className: "stat" }, [
+        el("span", { className: "stat__value", text: String(value) }),
+        el("span", { className: "stat__label", text: label })
+      ]);
+    }
+
+    function renderStats(result) {
+      var body = statsDlg.body;
+      body.innerHTML = "";
+      var stats = loadStats(game.id, buckets);
+
+      if (result) {
+        var hero = el("div", { className: "result-hero" }, [
+          el("p", { className: "result-hero__title", text: result.title }),
+          result.text ? el("p", { className: "result-hero__text", text: result.text }) : null
+        ]);
+        if (result.reveal) hero.appendChild(result.reveal);
+        body.appendChild(hero);
+      }
+
+      if (!result || result.mode === "daily") {
+        var row = el("div", { className: "stat-row" }, [
+          statBox(stats.played, "Played"),
+          statBox(winPercent(stats), "Win %"),
+          statBox(visibleStreak(stats, frame.today), "Current streak"),
+          statBox(stats.maxStreak, "Max streak")
+        ]);
+        body.appendChild(row);
+        body.appendChild(el("h3", { className: "section-title", text: options.distTitle }));
+        if (!stats.wins) {
+          body.appendChild(el("p", { className: "empty-note", text: "Win a daily puzzle to start your chart." }));
+        } else {
+          var most = Math.max.apply(null, stats.dist) || 1;
+          var list = el("ol", { className: "dist" });
+          stats.dist.forEach(function (count, i) {
+            var current = result && result.mode === "daily" && result.won && result.bucket === i;
+            var bar = el("span", { className: "dist__bar" });
+            bar.style.width = "calc((100% - 3em) * " + (count / most) + ")";
+            list.appendChild(el("li", { className: "dist__row" + (current ? " dist__row--current" : "") }, [
+              el("span", { className: "dist__label", text: options.distLabels[i] }),
+              el("span", { className: "dist__track" }, [bar, el("span", { className: "dist__count", text: String(count) })])
+            ]));
+          });
+          body.appendChild(list);
+        }
+        body.appendChild(el("p", { className: "setting__hint", text: "Stats and streaks count daily puzzles only." }));
+      }
+
+      var dailyDone = frame.mode === "daily" && dailyStatus(game.id, frame.today).status !== "new" && dailyStatus(game.id, frame.today).status !== "playing";
+      var foot = el("div", { className: "result-foot" });
+      var left = el("div");
+      var actions = el("div", { className: "result-actions" });
+      if (frame.mode === "daily" && dailyDone) {
+        left.appendChild(el("div", { className: "countdown__label", text: "Next daily puzzle in" }));
+        left.appendChild(el("div", { className: "countdown__time", "data-countdown": "", text: formatCountdown(msUntilMidnight()) }));
+      } else if (frame.mode === "daily") {
+        left.appendChild(el("p", { className: "setting__hint", text: "Finish today's puzzle to see the countdown and share your result." }));
+      }
+      if (frame.finished && frame.finished.share) {
+        var shareBtn = el("button", { type: "button", className: "btn btn--accent", html: icon("share") });
+        shareBtn.insertBefore(el("span", { text: "Share" }), shareBtn.firstChild);
+        shareBtn.addEventListener("click", function () {
+          copyText(frame.finished.share).then(function () {
+            toast("Result copied. Paste it anywhere.", 1800);
+          }, function () {
+            toast("Couldn't copy. Try again.", 1800);
+          });
+        });
+        actions.appendChild(shareBtn);
+      }
+      if (frame.mode === "practice" && options.onPractice) {
+        var again = el("button", { type: "button", className: "btn" + (frame.finished && frame.finished.share ? " btn--ghost" : ""), html: icon("refresh") });
+        again.insertBefore(el("span", { text: "New practice puzzle" }), again.firstChild);
+        again.addEventListener("click", function () {
+          statsDlg.close();
+          options.onPractice();
+        });
+        actions.appendChild(again);
+      }
+      if (left.childNodes.length || actions.childNodes.length) {
+        foot.appendChild(left);
+        foot.appendChild(actions);
+        body.appendChild(foot);
+      }
+    }
+
+    function tick() {
+      var node = statsDlg.body.querySelector("[data-countdown]");
+      if (node) node.textContent = formatCountdown(msUntilMidnight());
+    }
+
+    frame.openStats = function (result) {
+      statsDlg.setTitle(result ? (result.mode === "practice" ? "Practice result" : "Today's result") : "Statistics");
+      statsDlg.onOpen = function () {
+        renderStats(result || null);
+        window.clearInterval(countdownTimer);
+        countdownTimer = window.setInterval(tick, 1000);
+      };
+      statsDlg.open();
+    };
+    statsDlg.onClose = function () {
+      window.clearInterval(countdownTimer);
+      countdownTimer = null;
+    };
+    statsBtn.addEventListener("click", function () {
+      frame.openStats(frame.finished && frame.finished.mode === frame.mode ? frame.finished : null);
+    });
+
+    /*
+     * Call when a puzzle ends.
+     *   won, bucket (distribution index), share (text), title, text,
+     *   reveal (optional element), slot (for games with several daily
+     *   puzzles), detail (short status for the home page), silent (true
+     *   when restoring a finished puzzle after a refresh: no sound,
+     *   confetti, or popup), delay (ms before the popup)
+     */
+    frame.finish = function (result) {
+      var r = {
+        mode: frame.mode,
+        won: !!result.won,
+        bucket: result.bucket,
+        share: result.share || "",
+        title: result.title,
+        text: result.text || "",
+        reveal: result.reveal || null
+      };
+      frame.finished = r;
+      if (frame.mode === "daily") {
+        recordStats(game.id, buckets, { day: frame.today, won: r.won, bucket: r.bucket, slot: result.slot });
+        if (result.detail !== false) saveDailyStatus(game.id, frame.today, r.won ? "won" : "lost", result.detail || "");
+      }
+      if (result.silent) return;
+      if (r.won) {
+        playSound("win");
+        window.setTimeout(function () { confetti([game.accent, "#FFB938", "#FF5C8A", "#45E3D3"]); }, 150);
+      } else {
+        playSound("lose");
+      }
+      window.setTimeout(function () {
+        if (!anyDialogOpen()) frame.openStats(r);
+      }, typeof result.delay === "number" ? result.delay : 1100);
+    };
+
+    // Marks today's daily puzzle as started, for the home page.
+    frame.markPlaying = function (detail) {
+      if (frame.mode !== "daily") return;
+      var cur = dailyStatus(game.id, frame.today);
+      if (cur.status === "won" || cur.status === "lost") return;
+      saveDailyStatus(game.id, frame.today, "playing", detail || "In progress");
+    };
+
+    frame.clearFinished = function () {
+      frame.finished = null;
+    };
+
+    // Practice share/heading helpers
+    frame.shareTitle = function (extra) {
+      var label = frame.mode === "daily" ? "No. " + (frame.today + 1) : "Practice";
+      return REG.site.name + " " + game.name + " " + label + (extra ? " " + extra : "");
+    };
+    frame.shareUrl = function () {
+      return /^https?:$/.test(window.location.protocol) ? window.location.origin + window.location.pathname : "";
+    };
+    frame.hardMode = function () {
+      return readSettings().hardMode;
+    };
+
+    // ---------- Midnight ----------
+    dayWatchers.push(function (day) {
+      frame.today = day;
+      if (frame.mode === "daily" && options.onNewDay) {
+        frame.finished = null;
+        options.onNewDay(day);
+        toast("A new daily puzzle is ready", 2200);
+      }
+    });
+
+    // ---------- First visit ----------
+    frame.firstVisit = function () {
+      if (store.get(game.id + ":help-seen", false) === true) return false;
+      store.set(game.id + ":help-seen", true);
+      help.open();
+      return true;
+    };
+
+    return frame;
+  }
+
+  // True when a page-level keyboard shortcut should be ignored because the
+  // player is typing in a field, a dialog is open, or a modifier is held.
+  function shouldIgnoreKey(event) {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return true;
+    if (anyDialogOpen()) return true;
+    var t = event.target;
+    return !!(t && t.closest && t.closest("input, textarea, select, [contenteditable]"));
+  }
+
+  // True when focus is on a button or link (Enter should press it).
+  function onControl(event, except) {
+    var t = event.target;
+    return !!(t && t !== except && t.closest && t.closest("button, a, [role='button']"));
+  }
+
+  // ==========================================================================
+  // Export
+  // ==========================================================================
+
+  applySettings();
+
+  window.CB = {
+    registry: REG,
+    base: BASE,
+    store: store,
+    settings: { get: readSettings, set: setSetting, reducedMotion: reducedMotion },
+    profile: { get: readProfile, save: saveProfile, sanitize: sanitizeName, MAX: NAME_MAX },
+    time: {
+      dayNumber: dayNumber,
+      msUntilMidnight: msUntilMidnight,
+      formatCountdown: formatCountdown,
+      formatClock: formatClock,
+      greeting: greeting,
+      greetingWord: greetingWord,
+      dateLabel: dateLabel,
+      onNewDay: function (fn) { dayWatchers.push(fn); }
+    },
+    rng: { hash: hashString, mulberry32: mulberry32, shuffle: shuffle, pick: pick, randInt: randInt, newSeed: newSeed },
+    ui: {
+      el: el,
+      icon: icon,
+      brandMark: brandMark,
+      injectIcons: injectIcons,
+      dialog: createDialog,
+      anyDialogOpen: anyDialogOpen,
+      confirm: confirmAction,
+      toast: toast,
+      announce: announce,
+      copy: copyText,
+      setFocusFallback: function (node) { focusFallback = node; },
+      shouldIgnoreKey: shouldIgnoreKey,
+      onControl: onControl
+    },
+    sound: { play: playSound },
+    fx: { animate: animate, shake: shake, pop: pop, confetti: confetti },
+    stats: { load: loadStats, clean: cleanStats, apply: applyResult, record: recordStats, visibleStreak: visibleStreak, winPercent: winPercent },
+    daily: { status: dailyStatus, save: saveDailyStatus },
+    findGame: findGame,
+    gameUrl: gameUrl,
+    shell: { init: initShell, welcome: maybeWelcome },
+    game: { setup: setupGame }
+  };
+})();

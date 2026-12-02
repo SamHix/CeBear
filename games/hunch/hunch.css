@@ -1,0 +1,143 @@
+/* ==========================================================================
+   Hunch: board tiles. The board sizes itself to the space it's given, so
+   the whole game fits on screen without scrolling.
+   ========================================================================== */
+
+.hunch-play {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 0;
+}
+
+.hunch-board-wrap {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  width: 100%;
+  min-height: 0;
+  container-type: size;
+}
+
+.hunch-board {
+  --gap: 7px;
+  --tile: min(64px, calc((100cqh - 5 * var(--gap)) / 6), calc((100cqw - 4 * var(--gap)) / 5));
+  display: grid;
+  grid-template-rows: repeat(6, var(--tile));
+  gap: var(--gap);
+}
+
+.hunch-board:focus {
+  outline: none;
+}
+
+.hunch-row {
+  display: grid;
+  grid-template-columns: repeat(5, var(--tile));
+  gap: var(--gap);
+}
+
+.hunch-tile,
+.hunch-swatch {
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--cell-line);
+  border-radius: 12px;
+  background: var(--cell);
+  color: var(--text);
+  font-family: var(--font-head);
+  font-weight: 800;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.hunch-tile {
+  position: relative;
+  width: var(--tile);
+  height: var(--tile);
+  font-size: max(18px, calc(var(--tile) * 0.5));
+  user-select: none;
+}
+
+.hunch-swatch {
+  border-width: 0;
+  font-size: 16px;
+}
+
+.hunch-tile[data-state="typed"] {
+  border-color: var(--cell-filled-line);
+}
+
+.hunch-tile[data-state="hit"],
+.hunch-swatch[data-state="hit"] {
+  border-color: var(--hit);
+  background: var(--hit);
+  color: var(--on-accent);
+}
+
+.hunch-tile[data-state="near"],
+.hunch-swatch[data-state="near"] {
+  border-color: var(--near);
+  background: var(--near);
+  color: var(--on-accent);
+}
+
+.hunch-tile[data-state="miss"],
+.hunch-swatch[data-state="miss"] {
+  border-color: var(--miss);
+  background: var(--miss);
+  color: var(--on-miss);
+}
+
+.hunch-tile[data-state="hit"] {
+  box-shadow: 0 0 18px -6px var(--hit);
+}
+
+/* Colorblind mode adds a shape cue: a dot for correct, a ring for near. */
+:root[data-colorblind="on"] .hunch-tile[data-state="hit"]::after,
+:root[data-colorblind="on"] .hunch-tile[data-state="near"]::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: max(6px, calc(var(--tile) * 0.13));
+  height: max(6px, calc(var(--tile) * 0.13));
+  border-radius: 50%;
+}
+
+:root[data-colorblind="on"] .hunch-tile[data-state="hit"]::after {
+  background: var(--on-accent);
+}
+
+:root[data-colorblind="on"] .hunch-tile[data-state="near"]::after {
+  border: 2px solid var(--on-accent);
+}
+
+@media (max-width: 719px) {
+  .hunch-board {
+    --gap: 6px;
+  }
+
+  .hunch-tile {
+    border-radius: 10px;
+  }
+}
+
+/* Phones held sideways: board on the left, keyboard on the right. */
+@media (max-height: 500px) and (min-aspect-ratio: 4/3) {
+  #stage {
+    flex-direction: row;
+    gap: 16px;
+  }
+
+  .hunch-play {
+    height: 100%;
+  }
+
+  .kbd {
+    width: min(58%, 460px);
+  }
+}

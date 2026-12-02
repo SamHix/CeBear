@@ -1,52 +1,52 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-root="">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
-  <title>Brain Break: daily word puzzles</title>
-  <meta name="description" content="Daily word puzzles you can play right away. No account needed.">
-  <meta name="color-scheme" content="light dark">
+  <title>cebear | Daily word and logic puzzles</title>
+  <meta name="description" content="Ten original daily word and logic puzzles, plus unlimited practice. No account needed.">
+  <meta name="theme-color" content="#14102A">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/fonts.css">
-  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/cebear.css">
   <link rel="stylesheet" href="css/home.css">
-  <script src="js/theme.js"></script>
+  <script src="js/theme-boot.js"></script>
 </head>
 <body class="page-home">
-  <a class="skip-link" href="#games">Skip to games</a>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="app">
+    <nav class="nav" data-nav aria-label="Main"></nav>
+    <div class="main">
+      <main class="home" id="main" tabindex="-1">
+        <section class="hero" aria-labelledby="greeting">
+          <div class="hero__copy">
+            <p class="hero__date" data-date></p>
+            <h1 class="hero__greeting" id="greeting" data-greeting></h1>
+            <p class="hero__lead" data-lead></p>
+          </div>
+          <div class="hero__art" data-hero-art aria-hidden="true"></div>
+        </section>
 
-  <header class="topbar">
-    <div class="topbar__inner">
-      <a class="brand" href="index.html">
-        <span class="brand__mark" aria-hidden="true">B</span>
-        <span class="brand__name" data-site-name>Brain Break</span>
-      </a>
-      <nav class="topbar__actions" aria-label="Site tools">
-        <button type="button" class="icon-btn" data-open="help" aria-label="About Brain Break" data-icon="help"></button>
-        <button type="button" class="icon-btn" data-open="stats" aria-label="Statistics" data-icon="stats"></button>
-        <button type="button" class="icon-btn" data-open="settings" aria-label="Settings" data-icon="settings"></button>
-      </nav>
+        <section class="today" aria-labelledby="today-title">
+          <div class="today__head">
+            <h2 class="today__title" id="today-title">Today's puzzles</h2>
+            <p class="today__summary" data-today-summary></p>
+          </div>
+          <ul class="today__row" data-today-row></ul>
+        </section>
+
+        <section class="library" aria-labelledby="library-title">
+          <h2 class="library__title" id="library-title">All games</h2>
+          <ul class="tiles" data-tiles></ul>
+        </section>
+      </main>
+      <footer class="site-foot" data-foot></footer>
     </div>
-  </header>
-
-  <main class="home" id="games" tabindex="-1">
-    <div class="home__head">
-      <h1 class="home__title">Today's puzzles</h1>
-      <p class="home__date" data-today></p>
-    </div>
-    <ul class="cards" data-cards></ul>
-  </main>
-
-  <footer class="site-footer">
-    <div class="site-footer__inner">
-      <p>New puzzles every day at midnight, your local time. Progress is saved in this browser.</p>
-    </div>
-  </footer>
-
-  <script src="js/registry.js"></script>
-  <script src="js/word-core.js"></script>
-  <script src="js/shell.js"></script>
+  </div>
+  <script src="js/games.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/cebear.js"></script>
   <script src="js/home.js"></script>
 </body>
 </html>

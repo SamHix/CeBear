@@ -782,7 +782,7 @@
       ["colorblind", "Colorblind-friendly colors", "Blue and orange instead of green and yellow, plus stronger outlines.", function () { return readSettings().colorblind; }],
       ["sound", "Sound effects", "Short, quiet tones when you play.", function () { return readSettings().sound; }],
       ["reduceMotion", "Reduce motion", "Turns off flips, shakes, confetti, and the moving background.", reducedMotion],
-      ["hardMode", "Hard mode", "No hints in any game. In Hunch, letters you've found must be used in later guesses.", function () { return readSettings().hardMode; }]
+      ["hardMode", "Hard mode", "No hints in any game. Hunch makes you reuse letters you've found, and Huddle stops telling you when you're one away.", function () { return readSettings().hardMode; }]
     ];
     toggles.forEach(function (t) {
       var sw = makeSwitch(t[3], function (on) { setSetting(t[0], on); });

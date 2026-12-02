@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <title>Huddle | cebear</title>
+  <meta name="description" content="Sort sixteen words into four secret groups. A daily word puzzle from cebear.">
+  <meta name="theme-color" content="#14102A">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../css/fonts.css">
+  <link rel="stylesheet" href="../../css/cebear.css">
+  <link rel="stylesheet" href="../../css/game.css">
+  <link rel="stylesheet" href="huddle.css">
+  <script src="../../js/theme-boot.js"></script>
+</head>
+<body class="page-game">
+  <a class="skip-link" href="#stage">Skip to the game</a>
+  <div class="app">
+    <nav class="nav" data-nav aria-label="Main"></nav>
+    <div class="main">
+      <main class="game" id="main">
+        <header class="game-head" data-game-head></header>
+        <div class="stage" id="stage">
+          <p class="huddle-prompt" data-prompt>Make four groups of four.</p>
+          <div class="huddle-board-wrap">
+            <div class="huddle-board" data-board tabindex="-1" role="group" aria-label="Words to sort"></div>
+          </div>
+          <div class="huddle-status">
+            <p class="huddle-mistakes" data-mistakes></p>
+            <p class="status-line" data-hint-line aria-live="polite"></p>
+          </div>
+          <div class="controls huddle-controls">
+            <button type="button" class="btn btn--ghost" data-action="shuffle"></button>
+            <button type="button" class="btn btn--ghost" data-action="clear"></button>
+            <button type="button" class="btn btn--accent" data-action="submit"></button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="../../js/games.js"></script>
+  <script src="../../js/core.js"></script>
+  <script src="../../js/cebear.js"></script>
+  <script src="puzzles.js"></script>
+  <script src="huddle-core.js"></script>
+  <script src="huddle.js"></script>
+</body>
+</html>

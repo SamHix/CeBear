@@ -201,9 +201,9 @@
   height: var(--cell);
   border-radius: 3px;
   background: var(--xw-cell);
-  color: var(--text);
+  color: var(--xw-ink);
   cursor: pointer;
-  transition: background-color 100ms var(--ease);
+  transition: background-color 120ms var(--ease);
 }
 
 .xw-cell:focus {
@@ -211,7 +211,7 @@
 }
 
 .xw-cell:focus-visible {
-  box-shadow: inset 0 0 0 3px var(--focus);
+  box-shadow: inset 0 0 0 3px var(--xw-ink);
 }
 
 .xw-cell--block {
@@ -221,39 +221,25 @@
 
 .xw-cell__num {
   position: absolute;
-  top: 5%;
-  left: 8%;
-  color: var(--muted);
-  font-size: max(9px, calc(var(--cell) * 0.24));
+  top: 4%;
+  left: 7%;
+  color: var(--xw-num);
+  font-size: max(9px, calc(var(--cell) * 0.22));
   font-weight: 700;
   line-height: 1;
 }
 
 .xw-cell__letter {
-  margin-top: 10%;
+  margin-top: 12%;
   font-family: var(--font-head);
-  font-size: calc(var(--cell) * 0.56);
+  font-size: calc(var(--cell) * 0.62);
   font-weight: 800;
   line-height: 1;
 }
 
+/* The answer being typed, then the square the cursor is on. */
 .xw-cell--word {
-  background: color-mix(in srgb, var(--accent) 28%, var(--xw-cell));
-}
-
-/* The answer the cursor just jumped to glows for a moment. */
-.xw-grid--jump .xw-cell--word,
-.xw-grid--jump .xw-cell--sel {
-  animation: xw-arrive 200ms var(--ease);
-}
-
-@keyframes xw-arrive {
-  from {
-    box-shadow: inset 0 0 0 calc(var(--cell) * 0.5) color-mix(in srgb, var(--accent) 55%, transparent);
-  }
-  to {
-    box-shadow: inset 0 0 0 0 transparent;
-  }
+  background: color-mix(in srgb, var(--accent) 32%, var(--xw-cell));
 }
 
 .xw-cell--sel {
@@ -265,41 +251,52 @@
   color: var(--on-accent);
 }
 
-/* A wrong letter gets a slash as well as a color, so it reads without color. */
-.xw-cell--wrong {
-  background-image: linear-gradient(to top right, transparent calc(50% - 1.5px), var(--danger) calc(50% - 1.5px), var(--danger) calc(50% + 1.5px), transparent calc(50% + 1.5px));
-}
-
+/* Both marks are small corner triangles, so they never cover the letter:
+   a wrong letter (after Check) is red, with a mark in the lower right;
+   a square filled by Hint has a mark in the upper right. */
 .xw-cell--wrong .xw-cell__letter {
-  color: var(--danger);
+  color: var(--xw-wrong);
 }
 
 .xw-cell--sel.xw-cell--wrong .xw-cell__letter {
   color: var(--on-accent);
 }
 
-/* Squares filled by a hint get a corner mark. */
+.xw-cell--wrong::before,
 .xw-cell--revealed::after {
   content: "";
   position: absolute;
-  top: 0;
-  right: 0;
-  border-style: solid;
-  border-width: 0 calc(var(--cell) * 0.24) calc(var(--cell) * 0.24) 0;
-  border-color: transparent var(--honey) transparent transparent;
-  border-top-right-radius: 3px;
+  width: calc(var(--cell) * 0.3);
+  height: calc(var(--cell) * 0.3);
 }
 
-/* After giving up: squares the player didn't get are underlined. */
+.xw-cell--wrong::before {
+  right: 0;
+  bottom: 0;
+  border-bottom-right-radius: 3px;
+  background: var(--xw-wrong);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+.xw-cell--revealed::after {
+  top: 0;
+  right: 0;
+  border-top-right-radius: 3px;
+  background: var(--xw-hint);
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+
+/* After giving up: squares the player didn't get show in another color,
+   underlined. */
 .xw-cell--given .xw-cell__letter {
-  color: var(--accent);
+  color: var(--xw-given);
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
 
 .xw-cell--done {
-  background: color-mix(in srgb, var(--hit) 30%, var(--xw-cell));
+  background: color-mix(in srgb, var(--hit) 34%, var(--xw-cell));
 }
 
 /* ---------- Clue lists ---------- */
@@ -308,7 +305,7 @@
   grid-area: lists;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 12px;
   min-height: 0;
 }
 
@@ -322,21 +319,27 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: minmax(0, 1fr);
-  gap: 14px;
   contain: size;
 }
 
+/* Each list is its own panel, so it's clear where it ends. */
 .xw-list {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
 }
 
 .xw-list__title {
-  padding: 0 10px 8px;
+  flex: none;
+  padding: 8px 14px 6px;
   border-bottom: 1px solid var(--line);
   color: var(--muted);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -344,27 +347,48 @@
   position: relative;
   min-height: 0;
   margin: 0;
-  padding: 6px 4px 6px 0;
+  padding: 4px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   list-style: none;
+  scrollbar-color: var(--line-strong) transparent;
   scrollbar-width: thin;
+}
+
+/* A soft fade at the bottom while there are more clues below. */
+.xw-list::after {
+  content: "";
+  position: absolute;
+  right: 10px;
+  bottom: 0;
+  left: 0;
+  height: 28px;
+  background: linear-gradient(to bottom, transparent, var(--surface-solid));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms var(--ease);
+}
+
+.xw-list--more::after {
+  opacity: 0.9;
 }
 
 .xw-clue {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
-  padding: 7px 10px 7px 8px;
+  padding: 3px 8px 3px 6px;
   border: 0;
-  border-left: 4px solid transparent;
+  border-left: 3px solid transparent;
   border-radius: 8px;
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 15px;
-  line-height: 1.35;
+  font-size: 14px;
+  line-height: 1.25;
   text-align: left;
   cursor: pointer;
+  transition: background-color 120ms var(--ease);
 }
 
 .xw-clue:hover {
@@ -373,9 +397,12 @@
 
 .xw-clue__num {
   flex: none;
-  min-width: 1.6em;
+  min-width: 1.7em;
+  color: var(--muted);
   font-family: var(--font-head);
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .xw-clue--filled .xw-clue__text {
@@ -389,9 +416,10 @@
 .xw-clue--active,
 .xw-clue--active:hover {
   border-left-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 24%, transparent);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
+.xw-clue--active .xw-clue__num,
 .xw-clue--active .xw-clue__text {
   color: var(--text);
 }
@@ -402,6 +430,27 @@
   margin: 12px 0;
   padding-left: 20px;
   list-style: disc;
+}
+
+/* The legend for the marks, in the help popup. */
+.xw-legend {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+}
+
+.xw-legend li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.xw-legend .xw-cell {
+  --cell: 34px;
+  flex: none;
+  border: 2px solid var(--xw-block);
+  border-radius: 6px;
+  cursor: default;
 }
 
 /* ---------- On-screen keyboard ---------- */

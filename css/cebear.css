@@ -51,9 +51,15 @@
   --key-hover: #4A4180;
   --key-text: #EEEAFE;
 
-  /* Crossword squares */
-  --xw-cell: #2C2559;
+  /* Crossword squares: light squares on a dark board in both themes, so
+     empty squares stand out from the black ones at a glance. */
+  --xw-cell: #ECE8FF;
   --xw-block: #0C0920;
+  --xw-ink: #17112E;
+  --xw-num: #4F4775;
+  --xw-wrong: #C42B48;
+  --xw-hint: #B06A00;
+  --xw-given: #5B3FD9;
 
   /* Group colors (Huddle) */
   --group-1: #FFC24D;
@@ -119,6 +125,7 @@
 
   --xw-cell: #FFFFFF;
   --xw-block: #231B4A;
+  --xw-num: #5A527E;
 
   --danger: #C9304C;
 

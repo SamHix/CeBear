@@ -283,7 +283,18 @@
         lastBar = "";
       }
       barEl.classList.toggle("xw-bar--done", locked());
+      updateFades();
     }
+
+    // The fade at the foot of a list shows only while clues are hidden below.
+    function updateFades() {
+      DIRS.forEach(function (d) {
+        var list = listEls[d];
+        list.parentNode.classList.toggle("xw-list--more", list.scrollTop + list.clientHeight < list.scrollHeight - 2);
+      });
+    }
+    DIRS.forEach(function (d) { listEls[d].addEventListener("scroll", updateFades, { passive: true }); });
+    window.addEventListener("resize", updateFades);
 
     // Scrolls only the clue list itself, never the page.
     function scrollClueIntoView(b) {
@@ -816,6 +827,18 @@
       var list = el("ul", { className: "xw-help-list" });
       cfg.help.slice(1, -1).forEach(function (t) { list.appendChild(el("li", { text: t })); });
       body.appendChild(list);
+      // What the marks on the squares mean.
+      var legend = el("ul", { className: "xw-legend" });
+      [
+        ["xw-cell--wrong", "Wrong letter, shown after Check"],
+        ["xw-cell--revealed", "Filled in by Hint"]
+      ].forEach(function (m) {
+        legend.appendChild(el("li", null, [
+          el("span", { className: "xw-cell " + m[0], "aria-hidden": "true" }, [el("span", { className: "xw-cell__letter", text: "A" })]),
+          el("span", { text: m[1] })
+        ]));
+      });
+      body.appendChild(legend);
       body.appendChild(el("p", { text: cfg.help[cfg.help.length - 1] }));
     }
 

@@ -1,6 +1,9 @@
 # Testing checklist
 
-Run `npm test` first. Then go through this list by hand on a Chromebook at
+Run `npm test` first, then the level validators (`npm run validate:budge`,
+`validate:slipkey`, `validate:scurry`, `validate:twine`, and
+`validate:snug`); each should end with a line saying everything checks out.
+Then go through this list by hand on a Chromebook at
 its normal size (1366x768) and, if you can, on a 1920x1080 screen and a
 phone. Open Chrome's console (Ctrl+Shift+J) and keep it open: it should stay
 empty the whole time.
@@ -30,7 +33,9 @@ To start from a clean slate, use **Settings** > **Reset all data**.
       on its own at 5 am, noon, 5 pm, and 9 pm.
 - [ ] A name with `<b>`, emoji, or more than 20 characters is cleaned and
       cut to 20 characters.
-- [ ] Each of the ten cards shows its state: "New today", "In progress"
+- [ ] The cards sit in four sections: Words & Logic, Quick Facts,
+      Intuition, and Classics, in the same order as the sidebar.
+- [ ] Each of the twenty cards shows its state: "New today", "In progress"
       (with a percentage where the game has one), or the result. The
       button says Play, Continue, or See result.
 - [ ] A streak flame with a number appears on a card once you've won that
@@ -49,8 +54,9 @@ To start from a clean slate, use **Settings** > **Reset all data**.
 - [ ] Dark, light, and colorblind colors all apply straight away, on every
       page, and survive a reload. **System** follows the device's light or
       dark setting and changes when the device does.
-- [ ] Hide timer hides the clock in Nibble, Feast, and Ninefold. Results
-      still show the time.
+- [ ] Hide timer hides the clock in Nibble, Feast, Ninefold, and Budge.
+      Results still show the time. (Twine's countdown is part of the game
+      and stays.)
 - [ ] Sound on/off works (finish a puzzle to hear it).
 - [ ] Reduce motion stops tile flips, shakes, and pops.
 - [ ] Hard mode turns off hints in every game and Check in the crosswords.
@@ -60,20 +66,22 @@ To start from a clean slate, use **Settings** > **Reset all data**.
 
 ## Each game
 
-Do these for all ten games.
+Do these for all twenty games. Some don't apply to every game: the newer
+games end with a score instead of a win or loss, and Snug has no hints.
 
 - [ ] The how-to-play popup opens on the first visit and from the `?`
       button. Escape closes it.
 - [ ] Daily: play partway, reload. Progress and the timer (where there is
       one) are kept.
 - [ ] The thin bar under the header fills as you make progress (crosswords,
-      Ninefold, Meander, Huddle, Ringside, Mosaic).
+      Ninefold, Meander, Huddle, Ringside, Mosaic, and the five-question and
+      three-level games).
 - [ ] Give up (or End) sits apart from the other tools and asks before
       doing anything.
 - [ ] Focus mode (the corners button) hides the sidebar and gives the board
       more room. It stays on for other games until you turn it off.
-- [ ] Nibble, Feast, Ninefold: Pause hides the board and stops the clock;
-      typing does nothing until you press Resume.
+- [ ] Nibble, Feast, Ninefold, Twine, Budge: Pause hides the board and
+      stops the clock; typing does nothing until you press Resume.
 - [ ] A daily win shows your streak and, for timed games, your time under
       the result.
 - [ ] Daily: win. The result popup opens with a share button. The share text
@@ -89,6 +97,9 @@ Do these for all ten games.
       unknown words, too short, repeated guesses.
 - [ ] The whole game can be played with the keyboard alone, and with the
       mouse or trackpad alone.
+- [ ] Scored games: the stats popup shows the best and average score and a
+      chart of daily scores. Budge, Slipkey, and Scurry keep the lowest
+      score as the best; the others keep the highest.
 
 ### Game-specific checks
 
@@ -113,6 +124,42 @@ Do these for all ten games.
 - [ ] **Kindred:** bars are green, yellow, or red by rank. Unknown words are
       turned away kindly. Hint shows a closer word. Give up shows the word
       and its top 50. "How Kindred measures closeness" explains the method.
+- [ ] **Hearsay:** five claims, one each on science, history, nature, food,
+      and space. True and False work by button and by the T and F keys. Each
+      answer shows what's really going on. Practice doesn't repeat a claim
+      until you've seen them all.
+- [ ] **Yearmark:** type a year or drag the slider; the + and − buttons and
+      arrow keys move one year. The exact year scores 100, and each answer
+      shows both years on a timeline. The total is out of 500.
+- [ ] **Ballpark:** typed answers like 1.5k, 2 million, and 3 billion work.
+      Twice or half the answer scores about 60 either way. Letters or an
+      empty box get a short message and don't count.
+- [ ] **Sizewise:** each mark on the slider is 1,000 times the one before.
+      Arrow keys and + and − fine-tune; Page Up, Page Down, ×10, and ÷10
+      jump. Each answer shows your guess next to the real size.
+- [ ] **Fulcrum:** the support moves by dragging, the arrow buttons, or the
+      arrow keys (Shift moves faster). Within 2% it stays level for 200
+      points; otherwise it tips and a faint copy shows the balance point.
+- [ ] **Twine:** words trace by dragging (diagonals too), tapping tiles one
+      at a time, or typing. Repeats and words not in the list are refused
+      with a short message. Shuffle turns the board; the same words are
+      still there. When time runs out, every missed word is listed.
+- [ ] **Budge:** cars and trucks slide only along their own direction, by
+      drag, by tap then tap a dot, or by keyboard. Undo, Reset (which Undo can
+      bring back), and Hint (+15 seconds) work. Your car drives out at the
+      gap.
+- [ ] **Slipkey:** you slide until a wall stops you. Keys are picked up only
+      in number order. The door stays locked until every key is collected.
+- [ ] **Scurry:** the chaser moves after every second step (the chip with two
+      dots shows when). Walking into it, or letting it reach you, is a catch:
+      the arrows and Hint switch off until you Undo. The last coin wins before
+      the chaser moves. Holding an arrow key takes one step.
+- [ ] **Snug:** pieces place by dragging (mouse or finger), by clicking a
+      piece and then the board, by tapping the board twice on a phone, or by
+      1, 2, 3, arrows, and Enter. Full rows, columns, and boxes clear, and the
+      lines that would clear light up first. A new set comes after all three
+      are placed. When nothing fits, the game ends. Reloading mid-game resumes
+      the same board and tray.
 
 ## Edge cases
 
@@ -136,3 +183,8 @@ Do these for all ten games.
       page with a working link home.
 - [ ] **Zoom:** at 125% and 150% zoom (Ctrl+Plus), games still fit without
       page scrolling or adjust cleanly.
+- [ ] **Same day, same content:** two browsers (or a friend) on the same
+      date get the same daily puzzles, levels, and Snug pieces.
+- [ ] **Resize:** turn a tablet, or drag a desktop window narrow and back,
+      mid-game. The board resizes and nothing is lost. A Snug drag in
+      progress is cancelled cleanly if the window loses focus.

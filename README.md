@@ -1,13 +1,18 @@
 # cebear
 
-Ten daily and unlimited word and logic puzzles. No accounts, no ads, and no
-tracking. Progress, stats, and settings stay in the player's browser.
+Twenty daily and unlimited word, fact, and logic games. No accounts, no ads,
+and no tracking. Progress, stats, and settings stay in the player's browser.
 
 The site is plain HTML, CSS, and JavaScript. There is no build step and no
 framework. Open `index.html` straight from a folder or host the folder as it
 is.
 
 ## Games
+
+The home page and sidebar list the games in four sections, set by `group` in
+`js/games.js`.
+
+**Words & Logic**
 
 | Game     | What you do                                                        | Daily content            |
 | -------- | ------------------------------------------------------------------ | ------------------------ |
@@ -22,14 +27,46 @@ is.
 | Ninefold | Place 1 to 9 in every row, column, and box                         | 40 each of easy, medium, hard |
 | Kindred  | Find the secret word by how close in meaning your guesses are     | 70 answer words          |
 
+**Quick Facts**
+
+| Game     | What you do                                                        | Daily content            |
+| -------- | ------------------------------------------------------------------ | ------------------------ |
+| Hearsay  | Five claims a day, one from each of five topics: fact or myth?     | 100 daily claims, 311 in all for practice |
+| Yearmark | Read five events and name the year each one happened               | 220 events               |
+
+**Intuition**
+
+| Game     | What you do                                                        | Daily content            |
+| -------- | ------------------------------------------------------------------ | ------------------------ |
+| Ballpark | Estimate five numbers nobody knows offhand; closer scores more     | 130 questions            |
+| Sizewise | Slide to guess how long, tall, or far five things are             | 160 items                |
+| Fulcrum  | Find the point where each of five objects balances, then let go    | 75 objects               |
+
+**Classics**
+
+| Game     | What you do                                                        | Daily content            |
+| -------- | ------------------------------------------------------------------ | ------------------------ |
+| Twine    | Find words in a 4x4 letter grid in two minutes                     | A board made from the date, checked for at least 40 common words |
+| Budge    | Slide cars and trucks aside to drive yours out; three jams a day   | 150 jams                 |
+| Slipkey  | Slide until you stop, pick up keys in order, and leave; three rooms a day | 75 rooms          |
+| Scurry   | Pick up every coin before the chaser catches you; three mazes a day | 75 mazes                |
+| Snug     | Fit pieces on a 9x9 board, clear lines, and last as long as you can | Pieces dealt from the date, the same for everyone |
+
 Every game has a daily puzzle, which changes at midnight in the player's own
 time zone, and a practice mode with unlimited puzzles. Daily puzzle No. 1 is
 on 2 December 2026, set as `launch` in `js/games.js`. When a game runs past
 the end of its list, the daily puzzles start again from the top.
 
-Every puzzle, word group, theme, and clue was written for this site. Word
-lists are filtered from SCOWL. Kindred's word vectors come from GloVe. See
-`credits.html` for every source and license.
+Every puzzle, word group, theme, clue, claim, question, and level was written
+or generated for this site. Facts were checked against published references,
+noted beside each entry (not shown in the game). Word lists are filtered from
+SCOWL. Kindred's word vectors come from GloVe. See `credits.html` for every
+source and license.
+
+Slipkey and Scurry practice levels, Twine boards, and Snug deals are made in
+the browser from a random seed, so practice never runs out. Budge practice
+deals sets from its 150 jams. The level games' daily levels come from the
+same generators, and a solver checks every one.
 
 ## Features
 
@@ -37,7 +74,9 @@ lists are filtered from SCOWL. Kindred's word vectors come from GloVe. See
   button.
 - Hints in every game, plus give-up, win, and lose states.
 - Stats per game: played, win %, current and max streak, and a
-  distribution chart.
+  distribution chart. The ten newer games end with a score, so their stats
+  show the best and average score instead of win %. For Budge (time) and
+  Slipkey and Scurry (moves over par), lower is better.
 - Share buttons that copy a spoiler-free emoji summary.
 - A home page with a card for each of today's puzzles (status, streak, and
   a Play or Continue button), a "Continue where you left off" card, and a
@@ -45,8 +84,8 @@ lists are filtered from SCOWL. Kindred's word vectors come from GloVe. See
 - Game headers with the puzzle number and date, Daily/Practice, grouped
   tools (Give up is set apart and always asks first), a progress bar, help,
   stats, and focus mode (hides the sidebar).
-- Pause and resume for the timed games (Nibble, Feast, Ninefold). Pausing
-  hides the board and stops the clock.
+- Pause and resume for the timed games (Nibble, Feast, Ninefold, Twine,
+  Budge). Pausing hides the board and stops the clock.
 - Results show your streak and time, with a share button.
 - Settings, grouped: Appearance (dark, light, or follow the device;
   colorblind colors; reduce motion), Gameplay (sound, hard mode, hide
@@ -129,7 +168,9 @@ js/crossword.js       Crossword page used by Nibble and Feast
 js/theme-boot.js      Applies the saved theme, sidebar width, and focus mode
                       before the page draws
 data/                 Shared dictionary and crossword clues
-scripts/              Word list, puzzle, font, and Kindred vector builders
+scripts/              Word list, puzzle, level, font, and Kindred vector
+                      builders, the level validators, and the accent
+                      color check
 tests/                Unit tests (node --test)
 ```
 
@@ -139,9 +180,12 @@ tests can run them in Node.
 ## Add puzzles
 
 Every data file has a comment at the top describing its format. Daily
-puzzles go through each list in order, so add new entries at the end. This
-keeps past days the same. Run `npm test` afterwards: it checks the format of
-every puzzle.
+puzzles go through each list in order, or in a shuffled order that is fixed
+per cycle, so add new entries at the end and never reuse an id. This keeps
+past days the same. Run `npm test` afterwards: it checks the format of every
+puzzle.
+
+### Words & Logic
 
 | Game     | File                         | How to add                                                                            |
 | -------- | ---------------------------- | ------------------------------------------------------------------------------------- |
@@ -156,6 +200,39 @@ every puzzle.
 Crossword clues live in `data/clues.js` as `answer|clue` lines. A puzzle can
 override a clue with its own `clues` object, for example when an answer needs
 a different meaning in that grid.
+
+### Quick Facts and Intuition
+
+Each entry carries a `notes` field saying where to check it. Keep to
+well-established facts that don't change from year to year, and leave out
+anything sources disagree on. The file header lists the exact rules.
+
+| Game     | File                          | Each entry                                                                 |
+| -------- | ----------------------------- | -------------------------------------------------------------------------- |
+| Hearsay  | `games/hearsay/claims.js`     | `c(id, answer, text, explain, notes)`, in a topic's `daily` or `practice` list |
+| Ballpark | `games/ballpark/questions.js` | `b(id, question, answer, unit, explain, notes)`                            |
+| Sizewise | `games/sizewise/items.js`     | `s(id, question, label, meters, explain, notes)`; references stay sorted by size |
+| Yearmark | `games/yearmark/events.js`    | `y(id, text, year, explain, notes)`, with one clear, agreed year           |
+| Fulcrum  | `games/fulcrum/objects.js`    | `o(id, name, parts)`, built from rectangles, tapers, circles, ellipses, and rings of the listed materials |
+
+### Classics
+
+The level games are generated, then checked by a solver. Each has a build
+script that writes its data file from a fixed seed (so a rebuild gives the
+same file) and a validator that solves everything again. To add levels,
+raise the count near the top of the build script (`PER_BAND` for Slipkey
+and Scurry, `want` in each band of `BANDS` for Budge), rebuild, and validate.
+
+| Game    | Data file                  | Build              | Check                      | The validator confirms |
+| ------- | -------------------------- | ------------------ | -------------------------- | ---------------------- |
+| Budge   | `games/budge/puzzles.js`   | `npm run budge` (about 9 minutes) | `npm run validate:budge`   | Each jam parses, is solvable, has the par the file says, and sits in its band |
+| Slipkey | `games/slipkey/levels.js`  | `npm run slipkey`  | `npm run validate:slipkey` | Each room parses, has a way out in exactly par slides, and sits in its band; 600 practice rooms too |
+| Scurry  | `games/scurry/levels.js`   | `npm run scurry`   | `npm run validate:scurry`  | Each maze is winnable in exactly par steps, the chaser starts far enough away and forces a detour; 600 practice mazes too |
+| Twine   | none (boards come from the date) | none          | `npm run validate:twine`   | Two years of daily boards and as many practice boards each have at least 40 common words and a word of 6 letters or more |
+| Snug    | none (pieces come from the date) | none          | `npm run validate:snug`    | Every piece is one connected shape, 2,730 first trays fit whole on the empty board, saves replay exactly, and a greedy player's games all end |
+
+Every validator also checks two years of daily rounds and prints a summary.
+Snug's pieces and their sizes are listed in `games/snug/snug-core.js`.
 
 ## Kindred's word vectors
 
@@ -190,8 +267,32 @@ npm test
 
 The unit tests cover scoring, daily numbering across daylight saving
 changes, streaks, recovery from damaged saved data, share text, every puzzle
-bank, the crossword grids and clues, and Kindred's ranking. `TESTING.md` has
-the checklist for testing by hand.
+bank, the crossword grids and clues, Kindred's ranking, every fact entry's
+format, and the rules, solvers, and generators of the Classics games.
+
+The validators in the table above go further for the generated games:
+
+```bash
+npm run validate:budge
+```
+
+```bash
+npm run validate:slipkey
+```
+
+```bash
+npm run validate:scurry
+```
+
+```bash
+npm run validate:twine
+```
+
+```bash
+npm run validate:snug
+```
+
+`TESTING.md` has the checklist for testing by hand.
 
 ## Saved data
 

@@ -9,7 +9,9 @@
     "fonts": "node scripts/build-fonts.js",
     "puzzles": "node scripts/build-puzzles.js",
     "kindred": "node scripts/build-kindred.js",
-    "validate:twine": "node scripts/validate-twine.js"
+    "validate:twine": "node scripts/validate-twine.js",
+    "budge": "node scripts/build-budge.js",
+    "validate:budge": "node scripts/validate-budge.js"
   },
   "devDependencies": {
     "naughty-words": "1.2.0",

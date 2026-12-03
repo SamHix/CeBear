@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <title>Budge | cebear</title>
+  <meta name="description" content="Slide the cars aside and drive yours out. Three traffic jams a day, easy, medium, and hard, on one clock. A daily game from cebear.">
+  <meta name="theme-color" content="#14102A">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../css/fonts.css">
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/cebear.css">
+  <link rel="stylesheet" href="../../css/game.css">
+  <link rel="stylesheet" href="budge.css">
+  <script src="../../js/theme-boot.js"></script>
+</head>
+<body class="page-game">
+  <a class="skip-link" href="#stage">Skip to the game</a>
+  <div class="app">
+    <nav class="nav" data-nav aria-label="Main"></nav>
+    <div class="main">
+      <main class="game" id="main">
+        <header class="game-head" data-game-head></header>
+        <div class="stage bg-stage" id="stage" data-stage>
+          <div class="bg-layout" data-layout>
+            <div class="bg-status">
+              <p class="timer bg-clock" data-clock-wrap>
+                <span class="visually-hidden">Time </span><span class="bg-clock__text" data-clock></span>
+              </p>
+              <p class="bg-count" data-count></p>
+            </div>
+            <div class="bg-lot-wrap">
+              <div class="bg-lot" data-lot role="group" aria-label="Parking lot" aria-describedby="bg-lot-help">
+                <div class="bg-grid" data-grid>
+                  <div class="bg-exit" aria-hidden="true"><span class="bg-exit__arrow"></span></div>
+                </div>
+              </div>
+              <div class="bg-gate" data-gate hidden>
+                <p class="bg-gate__title" data-gate-title></p>
+                <p class="bg-gate__text" data-gate-text></p>
+                <button type="button" class="btn btn--accent bg-gate__go" data-gate-go></button>
+              </div>
+              <p class="visually-hidden" id="bg-lot-help">Move between vehicles with the arrow keys. Press Space to pick one up, arrow keys to slide it, and Space again to put it down.</p>
+            </div>
+            <div class="bg-controls">
+              <button type="button" class="btn btn--ghost" data-undo>Undo</button>
+              <button type="button" class="btn btn--ghost" data-reset>Reset</button>
+              <button type="button" class="btn btn--ghost bg-hint" data-hint><span>Hint</span> <span class="bg-hint__cost">+15 s</span></button>
+            </div>
+            <div class="bg-side">
+              <h2 class="bg-side__title" data-side-title></h2>
+              <ol class="bg-jams" data-jams></ol>
+            </div>
+          </div>
+          <section class="bg-results" data-results hidden aria-labelledby="bg-results-title">
+            <div class="bg-results__head">
+              <p class="bg-results__time" data-results-time></p>
+              <div>
+                <h2 class="bg-results__title" id="bg-results-title" data-results-title tabindex="-1"></h2>
+                <p class="bg-results__sub" data-results-sub></p>
+              </div>
+            </div>
+            <ol class="bg-jams bg-jams--results" data-results-jams></ol>
+            <div class="bg-actions">
+              <button type="button" class="btn btn--accent" data-again></button>
+              <button type="button" class="btn btn--ghost" data-show-stats>See stats</button>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="../../js/games.js"></script>
+  <script src="../../js/core.js"></script>
+  <script src="../../js/cebear.js"></script>
+  <script src="puzzles.js"></script>
+  <script src="budge-core.js"></script>
+  <script src="budge.js"></script>
+</body>
+</html>

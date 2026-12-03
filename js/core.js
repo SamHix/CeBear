@@ -164,7 +164,9 @@
     return out;
   }
 
-  // Adds one finished daily puzzle. result: { day, won, bucket, slot }.
+  // Adds one finished daily puzzle. result: { day, won, bucket, slot,
+  // score, lowerBetter }. With lowerBetter (a time, say), the best score
+  // is the lowest.
   // A win continues the streak if the last win was yesterday (or earlier
   // today, for games with several daily puzzles). A loss ends the streak
   // unless there was already a win today.
@@ -177,7 +179,7 @@
     next.played += 1;
     if (typeof result.score === "number" && isFinite(result.score) && result.score >= 0) {
       next.total += result.score;
-      if (next.best === null || result.score > next.best) next.best = result.score;
+      if (next.best === null || (result.lowerBetter ? result.score < next.best : result.score > next.best)) next.best = result.score;
     }
     if (result.won) {
       next.wins += 1;

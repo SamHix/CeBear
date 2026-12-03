@@ -267,7 +267,8 @@
     "g-yearmark": '<path d="M3 18.5h18"/><path d="M5.5 18.5v-2M9.5 18.5v-2M14.5 18.5v-2M18.5 18.5v-2"/><path d="M12 15V4.5l5.5 2.5L12 9.5"/>',
     "g-sizewise": '<path d="M3 20h18"/><rect x="5" y="14" width="4.5" height="6" rx="1"/><rect x="13" y="5" width="6" height="15" rx="1.2"/><path d="M7.25 11V5.5M5.5 7.2l1.75-1.7 1.75 1.7"/>',
     "g-fulcrum": '<path d="M2 20.5h20"/><path d="M3 14.5h18"/><path d="M9 14.5l-3.2 6h6.4z"/><rect x="4" y="9" width="5" height="5.5" rx="1"/>',
-    "g-twine": '<rect x="3" y="3" width="18" height="18" rx="3.5"/><path d="M8 8l4 4h4v4"/><circle cx="8" cy="8" r="1.3"/><circle cx="16" cy="16" r="1.3"/>'
+    "g-twine": '<rect x="3" y="3" width="18" height="18" rx="3.5"/><path d="M8 8l4 4h4v4"/><circle cx="8" cy="8" r="1.3"/><circle cx="16" cy="16" r="1.3"/>',
+    "g-budge": '<path d="M21 9.5V5.5A2.5 2.5 0 0 0 18.5 3h-13A2.5 2.5 0 0 0 3 5.5v13A2.5 2.5 0 0 0 5.5 21h13a2.5 2.5 0 0 0 2.5-2.5v-4"/><rect x="5.8" y="10" width="8" height="4" rx="1.6"/><path d="M16.5 12h5M19.5 10l2 2-2 2"/>'
   };
 
   function icon(name) {
@@ -1078,6 +1079,12 @@
    *                or loss. Stats then show Played, Best, Average, and the
    *                streak; any finished daily keeps the streak going. Pass
    *                score (and won: true) to frame.finish.
+   *   lowerBetter  with scored, true when a lower score is better, such as
+   *                a total time. Best is then the lowest.
+   *   formatScore  with scored, function (n) that writes a score for the
+   *                stats panel, such as "3:05" for seconds (optional)
+   *   bestLabel    with scored, the label under the best score (optional,
+   *                "Best score" by default)
    */
   function setupGame(options) {
     var game = findGame(options.id);
@@ -1260,6 +1267,10 @@
     var countdownTimer = null;
     frame.statsDialog = statsDlg;
 
+    function showScore(n) {
+      return typeof options.formatScore === "function" ? options.formatScore(n) : n;
+    }
+
     function statBox(value, label) {
       return el("div", { className: "stat" }, [
         el("span", { className: "stat__value", text: String(value) }),
@@ -1299,8 +1310,8 @@
       if (!result || result.mode === "daily") {
         var row = el("div", { className: "stat-row" }, options.scored ? [
           statBox(stats.played, "Played"),
-          statBox(stats.best === null ? "–" : stats.best, "Best score"),
-          statBox(core.averageScore(stats), "Average"),
+          statBox(stats.best === null ? "–" : showScore(stats.best), options.bestLabel || "Best score"),
+          statBox(stats.played ? showScore(core.averageScore(stats)) : 0, "Average"),
           statBox(visibleStreak(stats, frame.today), "Current streak")
         ] : [
           statBox(stats.played, "Played"),
@@ -1410,7 +1421,7 @@
       };
       frame.finished = r;
       if (frame.mode === "daily") {
-        recordStats(game.id, buckets, { day: frame.today, won: r.won, bucket: r.bucket, slot: result.slot, score: typeof result.score === "number" ? result.score : undefined });
+        recordStats(game.id, buckets, { day: frame.today, won: r.won, bucket: r.bucket, slot: result.slot, score: typeof result.score === "number" ? result.score : undefined, lowerBetter: options.lowerBetter === true });
         if (result.detail !== false) saveDailyStatus(game.id, frame.today, r.won ? "won" : "lost", result.detail || "");
       }
       if (result.silent) return;

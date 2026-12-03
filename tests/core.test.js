@@ -126,3 +126,17 @@ test("scored games keep a best score and an average", () => {
   assert.equal(bad.best, null);
   assert.equal(bad.total, 0);
 });
+
+test("stats: a lower-is-better score keeps the lowest as best", () => {
+  const core = require("../js/core.js");
+  let s = core.cleanStats(null, 5);
+  s = core.applyResult(s, { day: 1, won: true, bucket: 2, score: 300, lowerBetter: true });
+  s = core.applyResult(s, { day: 2, won: true, bucket: 1, score: 180, lowerBetter: true });
+  s = core.applyResult(s, { day: 3, won: true, bucket: 3, score: 420, lowerBetter: true });
+  assert.equal(s.best, 180);
+  assert.equal(s.total, 900);
+  let h = core.cleanStats(null, 5);
+  h = core.applyResult(h, { day: 1, won: true, bucket: 2, score: 300 });
+  h = core.applyResult(h, { day: 2, won: true, bucket: 1, score: 180 });
+  assert.equal(h.best, 300, "higher is still better by default");
+});

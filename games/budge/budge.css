@@ -1,0 +1,865 @@
+/* ==========================================================================
+   Budge: a 6 by 6 parking lot seen from above. Vehicles are drawn in CSS:
+   a body, a windshield, a roof, and a rear window; trucks get a striped
+   load. Your car is the accent color with an arrow toward the way out, so
+   it reads without color too. The lot takes whatever room is left.
+   ========================================================================== */
+
+.bg-stage {
+  justify-content: center;
+}
+
+/* ---------- Layout ---------- */
+
+.bg-layout {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-areas:
+    "status side"
+    "lot side"
+    "controls side";
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 270px);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px 32px;
+  width: min(100%, 860px);
+  min-height: 0;
+  max-height: 660px;
+}
+
+.bg-layout[hidden] {
+  display: none;
+}
+
+.bg-status {
+  grid-area: status;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: min(100%, 480px);
+  justify-self: center;
+}
+
+.bg-lot-wrap {
+  grid-area: lot;
+}
+
+.bg-controls {
+  grid-area: controls;
+}
+
+.bg-side {
+  grid-area: side;
+}
+
+/* ---------- Clock and moves ---------- */
+
+.bg-clock {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: var(--fs-xl);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.bg-count {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+}
+
+.bg-count__item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 5px 12px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  font-family: var(--font-head);
+  white-space: nowrap;
+}
+
+.bg-count__label {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.bg-count__item strong {
+  font-size: var(--fs-md);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- The lot ---------- */
+
+.bg-lot-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+
+.bg-lot {
+  --pad: clamp(8px, 3cqmin, 16px);
+  position: relative;
+  width: min(100cqw, 100cqh, 470px);
+  height: min(100cqw, 100cqh, 470px);
+  padding: var(--pad);
+  overflow: hidden;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+  touch-action: none;
+  user-select: none;
+}
+
+/* Painted bays: a faint line between squares, and a tinted lane in your
+   car's row that leads to the way out. */
+.bg-grid {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 calc(100% / 6 - 1px), var(--line) calc(100% / 6 - 1px) calc(100% / 6)),
+    repeating-linear-gradient(180deg, transparent 0 calc(100% / 6 - 1px), var(--line) calc(100% / 6 - 1px) calc(100% / 6));
+}
+
+.bg-grid::before {
+  content: "";
+  position: absolute;
+  top: calc(100% * 2 / 6);
+  right: 0;
+  left: 0;
+  height: calc(100% / 6);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+/* The way out: a gap in the lot's right side with an arrow through it. */
+.bg-exit {
+  position: absolute;
+  top: calc(100% * 2 / 6);
+  left: 100%;
+  display: grid;
+  place-items: center;
+  width: calc(var(--pad) + 4px);
+  height: calc(100% / 6);
+  background: var(--accent);
+}
+
+.bg-exit__arrow {
+  width: 0;
+  height: 0;
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+  border-left: 8px solid var(--on-accent);
+}
+
+/* ---------- Vehicles ---------- */
+
+.bg-car,
+.bg-spot,
+.bg-ghost {
+  position: absolute;
+  top: calc(var(--y, 0) * 100% / 6);
+  left: calc(var(--x, 0) * 100% / 6);
+  width: calc(var(--w, 1) * 100% / 6);
+  height: calc(var(--h, 1) * 100% / 6);
+}
+
+.bg-car {
+  --paint: #9AA5B8;
+  --drag: 0px;
+  z-index: 1;
+  display: block;
+  padding: 0.9%;
+  border: 0;
+  border-radius: var(--r);
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+
+.bg-car:disabled {
+  cursor: default;
+}
+
+.bg-car:focus {
+  outline: none;
+}
+
+.bg-car:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -1px;
+}
+
+.bg-car--dragging {
+  z-index: 3;
+  cursor: grabbing;
+}
+
+.bg-car--dragging.bg-car--across {
+  transform: translateX(var(--drag));
+}
+
+.bg-car--dragging.bg-car--down {
+  transform: translateY(var(--drag));
+}
+
+.bg-car__body {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 2px solid rgba(12, 8, 30, 0.55);
+  border-radius: 26% / 34%;
+  background: var(--paint);
+  box-shadow: 0 3px 0 rgba(12, 8, 30, 0.35), inset 0 0 0 2px rgba(255, 255, 255, 0.18);
+}
+
+.bg-car--down .bg-car__body {
+  flex-direction: column;
+  border-radius: 34% / 26%;
+}
+
+.bg-car--truck .bg-car__body {
+  border-radius: 14% / 30%;
+}
+
+.bg-car--truck.bg-car--down .bg-car__body {
+  border-radius: 30% / 14%;
+}
+
+/* Windows: a band near each end, across the car's width. Sizes along
+   the car are divided by its length in squares (--w or --h), so every
+   vehicle has the same size windows. Margins in percent follow the
+   body's width, which is one square for a vehicle that goes up and down. */
+.bg-car__body {
+  align-items: center;
+}
+
+.bg-car__glass {
+  flex: none;
+  background: rgba(12, 8, 30, 0.5);
+}
+
+.bg-car--across .bg-car__glass {
+  width: calc(26% / var(--w));
+  height: 64%;
+}
+
+.bg-car--down .bg-car__glass {
+  width: 64%;
+  height: calc(26% / var(--h));
+}
+
+.bg-car__glass--front {
+  order: 3;
+}
+
+.bg-car--across .bg-car__glass--front {
+  margin-right: calc(22% / var(--w));
+  border-radius: 3px 8px 8px 3px;
+}
+
+.bg-car--down .bg-car__glass--front {
+  margin-bottom: 22%;
+  border-radius: 3px 3px 8px 8px;
+}
+
+.bg-car__glass--back {
+  order: 1;
+}
+
+.bg-car--across .bg-car__glass--back {
+  width: calc(16% / var(--w));
+  margin-left: calc(18% / var(--w));
+  border-radius: 6px 2px 2px 6px;
+}
+
+.bg-car--down .bg-car__glass--back {
+  height: calc(16% / var(--h));
+  margin-top: 18%;
+  border-radius: 6px 6px 2px 2px;
+}
+
+.bg-car__roof {
+  order: 2;
+  flex: 1 1 auto;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.bg-car--across .bg-car__roof {
+  height: 40%;
+  margin: 0 calc(8% / var(--w));
+}
+
+.bg-car--down .bg-car__roof {
+  width: 40%;
+  margin: 8% 0;
+}
+
+/* Trucks: a cab at the front, then a long striped load. */
+.bg-car--truck .bg-car__glass--back {
+  display: none;
+}
+
+.bg-car--truck.bg-car--across .bg-car__roof {
+  height: 70%;
+  margin: 0 calc(10% / var(--w)) 0 calc(14% / var(--w));
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.26) 0 6px, rgba(255, 255, 255, 0.08) 6px 12px);
+}
+
+.bg-car--truck.bg-car--down .bg-car__roof {
+  width: 70%;
+  margin: 14% 0 10%;
+  background: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0 6px, rgba(255, 255, 255, 0.08) 6px 12px);
+}
+
+/* Paint. None is close to the accent green, so your car stands apart. */
+.bg-car--p0 { --paint: #FF8A5B; }
+.bg-car--p1 { --paint: #6FB7FF; }
+.bg-car--p2 { --paint: #FFC24D; }
+.bg-car--p3 { --paint: #C79BF2; }
+.bg-car--p4 { --paint: #FF7FA8; }
+.bg-car--p5 { --paint: #A9B4C8; }
+.bg-car--p6 { --paint: #E3B58C; }
+
+/* Your car: the accent color, a heavier outline, and an arrow. */
+.bg-car--you {
+  --paint: var(--accent);
+}
+
+.bg-car--you .bg-car__body {
+  border: 3px solid var(--on-accent);
+}
+
+.bg-car__arrow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-top: 9px solid transparent;
+  border-bottom: 9px solid transparent;
+  border-left: 12px solid var(--on-accent);
+  transform: translate(-30%, -50%);
+}
+
+/* Picked up: lifted, with a solid outline in the text color. */
+.bg-car--picked {
+  z-index: 2;
+}
+
+.bg-car--picked .bg-car__body {
+  box-shadow: 0 0 0 3px var(--text), 0 8px 16px rgba(5, 3, 20, 0.45);
+  transform: translateY(-2px);
+}
+
+/* Hint: a dashed outline on the vehicle to move, and a dashed ghost
+   where it should go. */
+.bg-car--hint .bg-car__body {
+  outline: 3px dashed var(--text);
+  outline-offset: 2px;
+}
+
+.bg-ghost {
+  z-index: 0;
+  padding: 0.9%;
+  pointer-events: none;
+}
+
+.bg-ghost::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 3px dashed var(--text);
+  border-radius: var(--r);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  opacity: 0.8;
+}
+
+.bg-ghost[hidden] {
+  display: none;
+}
+
+/* Squares the picked vehicle can slide to. */
+.bg-spot {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.bg-spot::after {
+  content: "";
+  width: 26%;
+  height: 26%;
+  border: 2px solid var(--surface-2);
+  border-radius: 50%;
+  background: var(--text);
+  opacity: 0.7;
+}
+
+.bg-spot:hover::after {
+  width: 34%;
+  height: 34%;
+  opacity: 1;
+}
+
+.bg-lot--hidden .bg-car,
+.bg-lot--hidden .bg-spots,
+.bg-lot--hidden .bg-ghost,
+.bg-lot--hidden .bg-grid::before,
+.bg-lot--hidden .bg-exit {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]) .bg-car__body {
+    transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+  }
+
+  :root:not([data-motion="reduce"]) .bg-car--hint .bg-car__body {
+    animation: bg-nudge 1.4s var(--ease) infinite;
+  }
+}
+
+@keyframes bg-nudge {
+  0%, 100% { outline-offset: 2px; }
+  50% { outline-offset: 5px; }
+}
+
+/* Before a jam: the lot is covered until Start or Next. */
+.bg-gate {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  text-align: center;
+}
+
+.bg-gate[hidden] {
+  display: none;
+}
+
+.bg-gate__title {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: var(--fs-xl);
+  font-weight: 800;
+}
+
+.bg-gate__text {
+  max-width: 30ch;
+  margin: 0;
+  color: var(--muted);
+}
+
+.bg-gate__go {
+  min-width: 180px;
+  min-height: 56px;
+  margin-top: 6px;
+  font-size: var(--fs-md);
+}
+
+/* ---------- Buttons ---------- */
+
+.bg-controls {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.bg-controls .btn {
+  min-width: 104px;
+  min-height: 50px;
+}
+
+.bg-hint {
+  gap: 8px;
+}
+
+.bg-hint__cost {
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--surface-3);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+}
+
+/* ---------- The three jams ---------- */
+
+.bg-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-self: start;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-top: 6px solid var(--accent);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.bg-side__title {
+  margin: 0;
+  font-size: var(--fs-md);
+}
+
+.bg-jams {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bg-jam {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--r-sm);
+  color: var(--muted);
+}
+
+.bg-jam--now {
+  border: 2px solid var(--text);
+  color: var(--text);
+}
+
+.bg-jam--done {
+  border-style: solid;
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+.bg-jam__name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.bg-jam__name strong {
+  font-family: var(--font-head);
+  font-weight: 800;
+}
+
+.bg-jam__par {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.bg-jam__status {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  text-align: right;
+}
+
+/* The mark: empty ring while waiting; a filled square when cleared, with
+   a check for par, so it reads without color. */
+.bg-jam__mark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+}
+
+.bg-jam__mark--par,
+.bg-jam__mark--near,
+.bg-jam__mark--over {
+  border: 2px solid var(--text);
+  border-radius: 6px;
+}
+
+.bg-jam__mark--par {
+  background: var(--hit);
+}
+
+.bg-jam__mark--par::after {
+  content: "";
+  width: 9px;
+  height: 5px;
+  margin-top: -2px;
+  border-bottom: 2.5px solid var(--on-accent);
+  border-left: 2.5px solid var(--on-accent);
+  transform: rotate(-45deg);
+}
+
+.bg-jam__mark--near {
+  background: var(--warm);
+}
+
+.bg-jam__mark--over {
+  background: var(--near);
+}
+
+/* ---------- Results ---------- */
+
+.bg-results {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: min(100%, 520px);
+  min-height: 0;
+}
+
+.bg-results[hidden] {
+  display: none;
+}
+
+.bg-results__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+.bg-results__time {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  margin: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-head);
+  line-height: 1;
+  text-align: center;
+}
+
+.bg-results__time strong {
+  align-self: end;
+  font-size: 28px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.bg-results__time span {
+  align-self: start;
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.bg-results__title {
+  margin: 0;
+  font-size: var(--fs-xl);
+}
+
+.bg-results__title:focus {
+  outline: none;
+}
+
+.bg-results__sub {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.bg-jams--results .bg-jam {
+  padding: 10px 14px;
+}
+
+.bg-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+
+.bg-help-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+/* ---------- Narrow screens: one column ---------- */
+
+@media (max-width: 760px) {
+  .bg-layout {
+    grid-template-areas:
+      "status"
+      "side"
+      "lot"
+      "controls";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    gap: 10px;
+    max-height: none;
+  }
+
+  /* The three jams become one row of small chips. */
+  .bg-side {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .bg-side__title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .bg-side .bg-jams {
+    flex-direction: row;
+    gap: 6px;
+  }
+
+  .bg-side .bg-jam {
+    flex: 1 1 0;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px;
+    padding: 5px 8px;
+  }
+
+  .bg-side .bg-jam__status {
+    display: none;
+  }
+
+  .bg-side .bg-jam__mark {
+    width: 18px;
+    height: 18px;
+  }
+
+  .bg-jam__name {
+    font-size: var(--fs-sm);
+  }
+
+  .bg-clock {
+    font-size: var(--fs-lg);
+  }
+
+  .bg-controls {
+    gap: 8px;
+  }
+
+  .bg-controls .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 46px;
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .bg-results__time {
+    width: 78px;
+    height: 78px;
+  }
+
+  .bg-results__time strong {
+    font-size: 22px;
+  }
+
+  .bg-results__title {
+    font-size: var(--fs-lg);
+  }
+
+  .bg-results__sub {
+    font-size: var(--fs-sm);
+  }
+}
+
+@media (max-width: 380px) {
+  .bg-hint__cost {
+    display: none;
+  }
+
+  .bg-count__item {
+    padding: 4px 9px;
+  }
+}
+
+/* ---------- Short, wide screens: the lot on the left ---------- */
+
+@media (max-height: 520px) and (min-width: 560px) {
+  .bg-layout {
+    grid-template-areas:
+      "lot status"
+      "lot side"
+      "lot controls";
+    grid-template-columns: minmax(0, 50%) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 8px 20px;
+    max-height: none;
+  }
+
+  .bg-side {
+    padding: 8px 12px;
+    border-top-width: 4px;
+    gap: 6px;
+  }
+
+  .bg-jams {
+    gap: 4px;
+  }
+
+  .bg-jam {
+    padding: 4px 8px;
+  }
+
+  .bg-controls .btn {
+    min-width: 0;
+    min-height: 42px;
+  }
+
+  .bg-gate__title {
+    font-size: var(--fs-lg);
+  }
+
+  .bg-gate__go {
+    min-height: 46px;
+  }
+
+  .bg-results {
+    gap: 10px;
+  }
+
+  .bg-results__time {
+    width: 62px;
+    height: 62px;
+  }
+
+  .bg-results__time strong {
+    font-size: 18px;
+  }
+
+  .bg-results__time span {
+    font-size: 10px;
+  }
+
+  .bg-jams--results .bg-jam {
+    padding: 4px 10px;
+  }
+
+  .bg-actions .btn {
+    min-height: 42px;
+  }
+}

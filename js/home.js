@@ -265,6 +265,27 @@
       s += '<path d="' + d + '" class="art-thread"/>';
       s += '<circle cx="' + centers[0][0] + '" cy="' + centers[0][1] + '" r="4" class="art-knot"/>';
       return s;
+    },
+    budge: function () {
+      // A lot seen from above: your car, a truck in its way, and the gap
+      // on the right where it drives out.
+      var x0 = 63;
+      var y0 = 13;
+      var c = 19;
+      var gapTop = y0 + 2 * c;
+      var s = '<path d="M' + (x0 + 6 * c) + " " + gapTop + "V" + (y0 + 6) + "a6 6 0 0 0-6-6H" + (x0 + 6) + "a6 6 0 0 0-6 6V" + (y0 + 6 * c - 6) +
+        "a6 6 0 0 0 6 6H" + (x0 + 6 * c - 6) + "a6 6 0 0 0 6-6V" + (gapTop + c) + '" fill="none" class="art-frame"/>';
+      s += '<path d="M' + (x0 + 2 * c + 6) + " " + (gapTop + c / 2) + "H" + (x0 + 6 * c + 16) + '" class="art-guess art-dashed" fill="none"/>';
+      // [row, column, length, across]
+      [[0, 0, 2, false], [0, 1, 2, true], [1, 3, 3, false], [1, 5, 2, false], [4, 0, 3, true], [5, 3, 2, true]].forEach(function (v) {
+        var w = v[3] ? v[2] * c : c;
+        var h = v[3] ? c : v[2] * c;
+        s += '<rect x="' + (x0 + v[1] * c + 2) + '" y="' + (y0 + v[0] * c + 2) + '" width="' + (w - 4) + '" height="' + (h - 4) + '" rx="4" class="art-soft"/>';
+      });
+      s += '<rect x="' + (x0 + 2) + '" y="' + (gapTop + 2) + '" width="' + (2 * c - 4) + '" height="' + (c - 4) + '" rx="4" class="art-accent"/>';
+      s += '<path d="M' + (x0 + 16) + " " + (gapTop + 5) + "l6 4.5-6 4.5z" + '" class="art-dot"/>';
+      s += '<path d="M' + (x0 + 6 * c + 12) + " " + (gapTop + 3) + "l7 6.5-7 6.5" + '" class="art-guess" fill="none"/>';
+      return s;
     }
   };
 

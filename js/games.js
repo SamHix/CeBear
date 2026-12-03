@@ -49,7 +49,8 @@
     { id: "ballpark", name: "Ballpark", tagline: "Numbers nobody knows offhand. Get close.", accent: "#F4E434", group: "intuition" },
     { id: "sizewise", name: "Sizewise", tagline: "How big is it really? Slide to find out.", accent: "#347DF4", group: "intuition" },
     { id: "fulcrum", name: "Fulcrum", tagline: "Find where it balances, then let go.", accent: "#F43437", group: "intuition" },
-    { id: "twine", name: "Twine", tagline: "Thread letters into words before time runs out.", accent: "#C1C5CD", group: "classics" }
+    { id: "twine", name: "Twine", tagline: "Thread letters into words before time runs out.", accent: "#C1C5CD", group: "classics" },
+    { id: "budge", name: "Budge", tagline: "Slide the cars aside and drive yours out.", accent: "#8BF9CB", group: "classics" }
   ];
 
   var registry = { site: site, groups: groups, games: games };

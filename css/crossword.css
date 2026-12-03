@@ -40,6 +40,14 @@
   --grid-max: 730px;
 }
 
+@media (min-width: 1700px) and (min-height: 1000px) {
+  .xw-stage--full {
+    --xw-main: 860px;
+    --cell-max: 80px;
+    --grid-max: 900px;
+  }
+}
+
 /* ---------- Clue bar ---------- */
 
 .xw-bar {
@@ -293,10 +301,14 @@
   align-self: center;
 }
 
+/* The long lists take their height from the grid beside them (contain:
+   size keeps their length from stretching the rows) and scroll inside. */
 .xw-stage--full .xw-lists {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
   gap: 14px;
+  contain: size;
 }
 
 .xw-list {
@@ -314,6 +326,7 @@
 }
 
 .xw-list__items {
+  position: relative;
   min-height: 0;
   margin: 0;
   padding: 6px 4px 6px 0;

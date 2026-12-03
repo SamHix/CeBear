@@ -596,3 +596,117 @@
     min-height: 52px;
   }
 }
+
+/* Phones held upright: the numbered tiles already show which one this
+   is, so the count line goes, and the card tightens up. */
+@media (max-width: 560px) {
+  .bp-card__count {
+    display: none;
+  }
+
+  .bp-card {
+    gap: 10px;
+    padding: 16px 18px;
+  }
+
+  .bp-card__question {
+    font-size: 19px;
+  }
+}
+
+/* Phones held sideways: the ruler sits beside the answer instead of
+   below it. */
+@media (max-height: 420px) {
+  .bp-card__count {
+    display: none;
+  }
+
+  .bp-card {
+    gap: 8px;
+    padding: 12px 20px;
+  }
+
+  .bp-reveal {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 6px 24px;
+  }
+
+  .bp-reveal[hidden] {
+    display: none;
+  }
+
+  .bp-explain {
+    grid-column: 1 / -1;
+    font-size: var(--fs-sm);
+    line-height: 1.4;
+  }
+
+  .bp-points {
+    width: 56px;
+    height: 56px;
+  }
+
+  .bp-points strong {
+    font-size: 20px;
+  }
+
+  .bp-answer {
+    font-size: var(--fs-md);
+  }
+
+  .bp-yours {
+    font-size: var(--fs-sm);
+  }
+
+  .bp-card__question {
+    font-size: 18px;
+  }
+
+  .bp-pip {
+    height: 32px;
+  }
+
+  .bp-input {
+    height: 44px;
+  }
+
+  .bp-go {
+    min-height: 44px;
+  }
+
+  .bp-ruler {
+    margin: 0 18px;
+  }
+}
+
+/* The smallest phones, such as a 320 by 568 screen. */
+@media (max-width: 400px) and (max-height: 600px) {
+  .bp-card {
+    gap: 8px;
+    padding: 14px 16px;
+  }
+
+  .bp-reveal {
+    gap: 10px;
+  }
+
+  .bp-points {
+    width: 52px;
+    height: 52px;
+  }
+
+  .bp-points strong {
+    font-size: 19px;
+  }
+
+  .bp-points span {
+    font-size: 11px;
+  }
+
+  .bp-explain {
+    font-size: var(--fs-sm);
+    line-height: 1.4;
+  }
+}

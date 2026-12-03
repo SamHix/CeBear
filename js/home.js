@@ -213,6 +213,20 @@
       return s;
     },
 
+    yearmark: function () {
+      // An event card above a timeline, with the real year and a guess.
+      var s = '<rect x="20" y="16" width="200" height="40" rx="10" class="art-soft"/>';
+      s += '<rect x="34" y="28" width="120" height="6" rx="3" class="art-tick"/>';
+      s += '<rect x="34" y="40" width="80" height="6" rx="3" class="art-tick"/>';
+      s += '<rect x="20" y="96" width="200" height="8" rx="4" class="art-soft"/>';
+      [40, 85, 130, 175, 220].forEach(function (x) {
+        s += '<rect x="' + (x - 21) + '" y="110" width="2" height="9" rx="1" class="art-tick"/>';
+      });
+      s += '<rect x="104" y="70" width="18" height="18" rx="3" transform="rotate(45 113 79)" class="art-accent"/>';
+      s += '<circle cx="146" cy="100" r="9" class="art-guess"/>';
+      return s;
+    },
+
     sizewise: function () {
       // A guess and the real size as bars on one scale, over the slider.
       var s = '<rect x="18" y="98" width="204" height="3" rx="1.5" class="art-tick"/>';

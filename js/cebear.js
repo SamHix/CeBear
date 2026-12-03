@@ -264,6 +264,7 @@
     "g-kindred": '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
     "g-hearsay": '<path d="M6.5 4.5h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11.5l-5 3.6v-3.6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/><path d="M8.8 10.6l2.2 2.2 4.2-4.4"/>',
     "g-ballpark": '<path d="M3.5 17.5h17"/><path d="M5 17.5v-3M9 17.5v-2M12 17.5v-4.5M15 17.5v-2M19 17.5v-3"/><path d="M12 9.5V4.5M9.8 6.8 12 4.5l2.2 2.3"/>',
+    "g-yearmark": '<path d="M3 18.5h18"/><path d="M5.5 18.5v-2M9.5 18.5v-2M14.5 18.5v-2M18.5 18.5v-2"/><path d="M12 15V4.5l5.5 2.5L12 9.5"/>',
     "g-sizewise": '<path d="M3 20h18"/><rect x="5" y="14" width="4.5" height="6" rx="1"/><rect x="13" y="5" width="6" height="15" rx="1.2"/><path d="M7.25 11V5.5M5.5 7.2l1.75-1.7 1.75 1.7"/>'
   };
 

@@ -43,7 +43,8 @@
     { id: "ringside", name: "Ringside", tagline: "Chain words around the ring until every letter is used.", accent: "#C084FC", group: "words" },
     { id: "mosaic", name: "Mosaic", tagline: "Match tiles to peel away their layers.", accent: "#A3E635", group: "words" },
     { id: "ninefold", name: "Ninefold", tagline: "Place 1 to 9 in every row, column, and box.", accent: "#2DD4BF", group: "words" },
-    { id: "kindred", name: "Kindred", tagline: "Find the secret word by how close in meaning you get.", accent: "#60A5FA", group: "words" }
+    { id: "kindred", name: "Kindred", tagline: "Find the secret word by how close in meaning you get.", accent: "#60A5FA", group: "words" },
+    { id: "hearsay", name: "Hearsay", tagline: "Five claims a day. Fact or myth?", accent: "#F43494", group: "facts" }
   ];
 
   var registry = { site: site, groups: groups, games: games };

@@ -237,7 +237,10 @@ button:disabled {
   height: 20px;
 }
 
+/* position: relative keeps the hidden group headings in the icon rail
+   inside the scroll area, so they can't make the page taller. */
 .nav__scroll {
+  position: relative;
   flex: 1;
   min-height: 0;
   margin: 0 -6px;

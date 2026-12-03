@@ -184,6 +184,18 @@
         s += '<rect x="22" y="' + (22 + i * 20) + '" width="' + b[1] + '" height="12" rx="6" class="' + b[0] + '"/>';
       });
       return s;
+    },
+    hearsay: function () {
+      var s = '<rect x="22" y="18" width="156" height="78" rx="16" class="art-soft"/>';
+      s += '<path d="M42 94v22l24-22z" class="art-soft"/>';
+      s += '<text x="40" y="50" class="art-quote" font-size="46" text-anchor="middle">\u201C</text>';
+      s += '<rect x="60" y="34" width="98" height="9" rx="4.5" class="art-accent-soft"/>';
+      s += '<rect x="38" y="52" width="120" height="9" rx="4.5" class="art-accent-soft"/>';
+      s += '<rect x="38" y="70" width="76" height="9" rx="4.5" class="art-accent-soft"/>';
+      s += '<g transform="rotate(-8 188 100)"><rect x="146" y="82" width="84" height="36" rx="7" class="art-stamp"/>';
+      s += '<rect x="150" y="86" width="76" height="28" rx="4" fill="none" class="art-stamp-line"/>';
+      s += letter(188, 100.5, "True", "art-stamp-text", 17) + "</g>";
+      return s;
     }
   };
 

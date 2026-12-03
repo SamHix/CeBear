@@ -597,6 +597,29 @@
   fill: var(--text);
 }
 
+.art-quote {
+  fill: var(--accent);
+  font-family: var(--font-head);
+  font-weight: 800;
+}
+
+.art-stamp {
+  fill: var(--surface-solid);
+  stroke: var(--close);
+  stroke-width: 2.5;
+}
+
+.art-stamp-line {
+  stroke: var(--close);
+  stroke-width: 1;
+}
+
+.art-stamp-text {
+  fill: var(--close);
+  font-family: var(--font-head);
+  font-weight: 800;
+}
+
 .art-digit {
   fill: var(--text);
   font-family: var(--font-head);

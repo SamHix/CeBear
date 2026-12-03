@@ -261,7 +261,8 @@
     "g-ringside": '<rect x="5.5" y="5.5" width="13" height="13" rx="2"/><circle cx="12" cy="3.2" r="1.3"/><circle cx="12" cy="20.8" r="1.3"/><circle cx="3.2" cy="12" r="1.3"/><circle cx="20.8" cy="12" r="1.3"/>',
     "g-mosaic": '<path d="M12 3l9 9-9 9-9-9z"/><path d="M12 8l4 4-4 4-4-4z"/>',
     "g-ninefold": '<rect x="3.5" y="3.5" width="17" height="17" rx="2.4"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17" stroke-width="1.2"/><path d="M11 10.6h2.2v3.2" stroke-width="1.6"/>',
-    "g-kindred": '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>'
+    "g-kindred": '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
+    "g-hearsay": '<path d="M6.5 4.5h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11.5l-5 3.6v-3.6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/><path d="M8.8 10.6l2.2 2.2 4.2-4.4"/>'
   };
 
   function icon(name) {
@@ -753,6 +754,7 @@
     nav.appendChild(scroll);
 
     var foot = el("div", { className: "nav__foot" });
+    window.requestAnimationFrame(function () { revealCurrentLink(scroll); });
     foot.appendChild(navLink({ href: BASE + "about.html", icon: "about", label: "About", current: page === "about", title: "About" }));
     foot.appendChild(navLink({ href: BASE + "credits.html", icon: "credits", label: "Credits", current: page === "credits", title: "Credits and licenses" }));
     foot.appendChild(navLink({ icon: "settings", label: "Settings", title: "Settings", onClick: function () { settingsDialog.open(); } }));
@@ -765,6 +767,15 @@
     mobile.appendChild(navLink({ href: BASE + "about.html", icon: "about", label: "About", current: page === "about" || page === "credits" }));
     mobile.appendChild(navLink({ icon: "settings", label: "Settings", onClick: function () { settingsDialog.open(); } }));
     nav.appendChild(mobile);
+  }
+
+  // With many games the list scrolls; bring the current game into view.
+  function revealCurrentLink(scroll) {
+    var cur = scroll.querySelector('[aria-current="page"]');
+    if (!cur || !scroll.clientHeight) return;
+    var r = cur.getBoundingClientRect();
+    var s = scroll.getBoundingClientRect();
+    if (r.bottom > s.bottom || r.top < s.top) scroll.scrollTop += r.top - s.top - (s.height - r.height) / 2;
   }
 
   // Sidebar width: icons only ("rail") or full. The player's choice wins;

@@ -39,10 +39,23 @@ lists are filtered from SCOWL. Kindred's word vectors come from GloVe. See
 - Stats per game: played, win %, current and max streak, and a
   distribution chart.
 - Share buttons that copy a spoiler-free emoji summary.
-- Settings for theme (dark, light), colorblind colors, sound, reduced
-  motion, hard mode, and your name. You can also reset all saved data.
+- A home page with a card for each of today's puzzles (status, streak, and
+  a Play or Continue button), a "Continue where you left off" card, and a
+  week tracker that counts the days in a row you've finished a puzzle.
+- Game headers with the puzzle number and date, Daily/Practice, grouped
+  tools (Give up is set apart and always asks first), a progress bar, help,
+  stats, and focus mode (hides the sidebar).
+- Pause and resume for the timed games (Nibble, Feast, Ninefold). Pausing
+  hides the board and stops the clock.
+- Results show your streak and time, with a share button.
+- Settings, grouped: Appearance (dark, light, or follow the device;
+  colorblind colors; reduce motion), Gameplay (sound, hard mode, hide
+  timer), Crosswords (auto-advance, skip filled squares), Profile (your
+  name), and Data (reset everything).
 - An optional welcome popup that asks for a name for the greeting. The
-  greeting changes with the time of day.
+  greeting changes with the time of day, and asks "Still up?" late at night.
+- A collapsible sidebar on desktop (icons only), a bottom bar on phones, and
+  a notice if the browser won't let the site save anything.
 - Full keyboard play, with mouse and touch as well. Screen reader labels and
   live announcements, aiming for WCAG 2.1 AA.
 - Each game fits on one screen while playing, from phones up to 1920x1080
@@ -96,12 +109,14 @@ Then open http://localhost:8000 in Chrome.
 ## Project layout
 
 ```
-index.html            Home: greeting, today's puzzles, and a tile per game
+index.html            Home: greeting, continue card, week tracker, a card per game
 about.html            About the site and how the games work
 credits.html          Fonts, word lists, data, and their licenses
 404.html              Self-contained "page not found" page
 games/<id>/           One folder per game: index.html, its scripts and data
-css/cebear.css        Design tokens (all colors are CSS variables) and shell
+css/tokens.css        Design tokens: colors for each theme, spacing, radii,
+                      shadows, type sizes, and animation timing
+css/cebear.css        Shell: navigation, buttons, dialogs, settings, toasts
 css/game.css          Shared game page layout
 css/crossword.css     Shared crossword layout (Nibble and Feast)
 css/home.css          Home page
@@ -111,7 +126,8 @@ js/core.js            Dates, storage, stats, random numbers, share text (no DOM)
 js/cebear.js          Shell: navigation, settings, dialogs, toasts, game frame
 js/crossword-core.js  Crossword rules and grid checks (no DOM)
 js/crossword.js       Crossword page used by Nibble and Feast
-js/theme-boot.js      Applies the saved theme before the page draws
+js/theme-boot.js      Applies the saved theme, sidebar width, and focus mode
+                      before the page draws
 data/                 Shared dictionary and crossword clues
 scripts/              Word list, puzzle, font, and Kindred vector builders
 tests/                Unit tests (node --test)
@@ -181,7 +197,10 @@ the checklist for testing by hand.
 
 Everything is stored in `localStorage` under keys starting with
 `cebear:v1:`. Damaged or unreadable entries are ignored and replaced, so a
-bad value never stops a game from loading. **Settings** > **Reset all data**
+bad value never stops a game from loading. New fields added over time
+(the "last played" time and progress on `<game>:today`, `nav` for the
+sidebar, `focus` for focus mode, and the newer settings) all have defaults,
+so saved stats and puzzles from older versions keep working. **Settings** > **Reset all data**
 clears everything after a confirmation.
 
 ## Licenses

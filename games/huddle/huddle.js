@@ -143,6 +143,7 @@
     updateControls();
     fitTiles();
     if (hadFocus) focusBoard();
+    frame.setProgress(solved.length, H.GROUPS);
   }
 
   function paintSelection() {

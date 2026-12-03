@@ -95,7 +95,7 @@
   font-size: calc(var(--size) * 0.068);
   font-weight: 800;
   box-shadow: var(--shadow-sm);
-  transition: background-color 150ms var(--ease), border-color 150ms var(--ease), transform 120ms var(--ease);
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), transform var(--dur-fast) var(--ease);
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
@@ -196,7 +196,7 @@
 
 .rs-chain__word {
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--surface-2);
   font-family: var(--font-head);
   font-size: 15px;

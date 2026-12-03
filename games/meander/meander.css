@@ -201,7 +201,7 @@
   font-size: calc(var(--cell) * 0.38);
   font-weight: 800;
   line-height: 1;
-  transition: background-color 120ms var(--ease), border-color 120ms var(--ease), transform 120ms var(--ease);
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
 }
 
 .md-cell:hover .md-cell__letter {

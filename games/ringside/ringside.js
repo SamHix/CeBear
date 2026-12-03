@@ -45,7 +45,7 @@
     tools: [
       { id: "new", label: "New puzzle", icon: "refresh", onClick: newPractice, title: "Start a new practice puzzle" },
       { id: "hint", label: "Hint", icon: "hint", onClick: useHint, title: "Suggest a next word" },
-      { id: "end", label: "Give up", icon: "flag", onClick: giveUp, title: "Give up and see a solution" }
+      { id: "end", label: "Give up", icon: "flag", quiet: true, onClick: giveUp, title: "Give up and see a solution" }
     ],
     onMode: function () { loadPuzzle(); },
     onNewDay: function () { loadPuzzle(); },
@@ -232,6 +232,7 @@
     renderStatus();
     renderHints();
     updateControls();
+    frame.setProgress(Object.keys(R.usedLetters(words)).length, 12);
   }
 
   // ---------- Input ----------

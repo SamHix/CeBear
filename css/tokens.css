@@ -1,0 +1,196 @@
+/* ==========================================================================
+   cebear design tokens
+   Every color, space, radius, shadow, type size, and timing in the site
+   comes from here. Change a value once and it changes everywhere.
+
+   Themes:   :root (dark, "Night Den"), [data-theme="light"] ("Daybreak"),
+             plus [data-colorblind="on"] overrides for either theme.
+   Spacing:  4 / 8 / 12 / 16 / 24 / 32 / 48
+   Type:     12 / 14 / 16 / 18 / 22 / 28 / 36 / 48
+   ========================================================================== */
+
+:root {
+  /* ---------- Type ---------- */
+  --font-head: "Outfit", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --fs-xs: 12px;
+  --fs-sm: 14px;
+  --fs-base: 16px;
+  --fs-md: 18px;
+  --fs-lg: 22px;
+  --fs-xl: 28px;
+  --fs-2xl: 36px;
+  --fs-3xl: 48px;
+
+  /* ---------- Spacing ---------- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+
+  /* ---------- Radii ---------- */
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r: 14px;
+  --r-lg: 20px;
+  --r-xl: 28px;
+  --r-pill: 999px;
+
+  /* ---------- Motion ---------- */
+  --dur-fast: 120ms;
+  --dur: 160ms;
+  --dur-slow: 200ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* ---------- Layout ---------- */
+  --nav-w: 232px;
+  --nav-rail: 76px;
+  --head-h: 64px;
+
+  /* ---------- Colors: dark ("Night Den"), the default ---------- */
+  /* Deep, calm violet. Panels are solid and a step lighter than the page. */
+  --bg: #120E26;
+  --bg-glow-1: rgba(255, 92, 138, 0.10);
+  --bg-glow-2: rgba(69, 227, 211, 0.07);
+  --surface: #1B1636;
+  --surface-solid: #1B1636;
+  --surface-2: #252046;
+  --surface-3: #312A5A;
+  --line: rgba(238, 234, 254, 0.10);
+  --line-strong: rgba(238, 234, 254, 0.22);
+  --text: #EEEAFE;
+  --muted: #B3ACD6;
+  --faint: #8F87B8;
+
+  /* Brand */
+  --honey: #FFB938;
+  --berry: #FF5C8A;
+  --glacier: #45E3D3;
+
+  --primary: var(--honey);
+  --primary-hover: #FFC965;
+  --on-accent: #17112E;       /* dark ink on every bright fill */
+  --focus: #FFD27A;
+  --danger: #FF6B81;
+  --danger-fill: #C42B48;
+  --on-danger: #FFFFFF;
+
+  /* Puzzle feedback */
+  --hit: #4ADE80;             /* right letter, right spot */
+  --near: #FFA53D;            /* in the word, wrong spot */
+  --miss: #3B3363;            /* not in the word */
+  --on-miss: #EEEAFE;
+  --cell: #211B44;
+  --cell-line: #4A4180;
+  --cell-filled-line: #8B82C2;
+  --key: #342C60;
+  --key-hover: #433A78;
+  --key-text: #EEEAFE;
+
+  /* Crossword squares: light squares on a dark board in both themes, so
+     empty squares stand out from the black ones at a glance. */
+  --xw-cell: #ECE8FF;
+  --xw-block: #0C0920;
+  --xw-ink: #17112E;
+  --xw-num: #4F4775;
+  --xw-wrong: #C42B48;
+  --xw-hint: #B06A00;
+  --xw-given: #5B3FD9;
+
+  /* Group colors (Huddle) */
+  --group-1: #FFC24D;
+  --group-2: #5EE6A8;
+  --group-3: #6FB7FF;
+  --group-4: #FF7FA8;
+
+  /* Closeness (Kindred) */
+  --close: #4ADE80;
+  --warm: #FFC24D;
+  --far: #FF6B81;
+
+  /* Depth */
+  --shadow-sm: 0 1px 2px rgba(5, 3, 20, 0.3);
+  --shadow: 0 8px 24px -6px rgba(5, 3, 20, 0.5);
+  --shadow-lg: 0 24px 56px -12px rgba(5, 3, 20, 0.65);
+  --backdrop: rgba(9, 6, 24, 0.66);
+
+  color-scheme: dark;
+}
+
+/* ---------- Colors: light ("Daybreak") ---------- */
+
+:root[data-theme="light"] {
+  --bg: #F3F1FB;
+  --bg-glow-1: rgba(255, 92, 138, 0.08);
+  --bg-glow-2: rgba(40, 190, 175, 0.08);
+  --surface: #FFFFFF;
+  --surface-solid: #FFFFFF;
+  --surface-2: #ECE8F8;
+  --surface-3: #DED8F2;
+  --line: rgba(35, 24, 90, 0.11);
+  --line-strong: rgba(35, 24, 90, 0.24);
+  --text: #1B1538;
+  --muted: #4F4775;
+  --faint: #645C8A;
+
+  --primary: #FFAE1F;
+  --primary-hover: #FFBE48;
+  --focus: #5B3FD9;
+  --danger: #C9304C;
+
+  --hit: #2FBF66;
+  --near: #F59322;
+  --miss: #7A7299;
+  --on-miss: #FFFFFF;
+  --cell: #FFFFFF;
+  --cell-line: #C6BEE6;
+  --cell-filled-line: #7F76A8;
+  --key: #DDD7F2;
+  --key-hover: #CEC6EC;
+  --key-text: #1B1538;
+
+  --xw-cell: #FFFFFF;
+  --xw-block: #231B4A;
+  --xw-num: #5A527E;
+
+  --shadow-sm: 0 1px 2px rgba(40, 28, 100, 0.08);
+  --shadow: 0 8px 24px -8px rgba(40, 28, 100, 0.16);
+  --shadow-lg: 0 24px 56px -12px rgba(40, 28, 100, 0.24);
+  --backdrop: rgba(30, 22, 70, 0.42);
+
+  color-scheme: light;
+}
+
+/* ---------- Colorblind-friendly colors ---------- */
+/* Blue and orange stay distinct for the common kinds of color blindness.
+   Every state also has a non-color cue (symbol, border, or text). */
+
+:root[data-colorblind="on"] {
+  --hit: #4C9BFF;
+  --near: #FF8A1F;
+  --close: #4C9BFF;
+  --warm: #FFB13D;
+  --far: #B06CFF;
+  --group-1: #FFB13D;
+  --group-2: #4C9BFF;
+  --group-3: #F2F2F2;
+  --group-4: #B06CFF;
+  --line: rgba(238, 234, 254, 0.24);
+  --line-strong: rgba(238, 234, 254, 0.45);
+  --cell-line: #7468B8;
+}
+
+:root[data-colorblind="on"][data-theme="light"] {
+  --hit: #2F7FE8;
+  --near: #F07F12;
+  --close: #2F7FE8;
+  --far: #9A4FF0;
+  --group-3: #FFFFFF;
+  --line: rgba(35, 24, 90, 0.26);
+  --line-strong: rgba(35, 24, 90, 0.5);
+  --cell-line: #9289BF;
+}

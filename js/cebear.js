@@ -94,12 +94,20 @@
   // ==========================================================================
 
   var systemReduce = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  var systemLight = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
+
+  function resolvedTheme() {
+    var t = readSettings().theme;
+    if (t === "system") return systemLight && systemLight.matches ? "light" : "dark";
+    return t;
+  }
 
   function readSettings() {
     var raw = store.get("settings", {});
     if (!isObject(raw)) raw = {};
     return {
-      theme: raw.theme === "light" ? "light" : "dark",
+      // "system" follows the device's light or dark setting.
+      theme: raw.theme === "light" || raw.theme === "system" ? raw.theme : "dark",
       colorblind: raw.colorblind === true,
       sound: raw.sound !== false,
       // null means "follow the device setting"
@@ -120,9 +128,10 @@
 
   function applySettings() {
     var s = readSettings();
-    rootEl.setAttribute("data-theme", s.theme);
+    rootEl.setAttribute("data-theme", resolvedTheme());
     rootEl.setAttribute("data-colorblind", s.colorblind ? "on" : "off");
     rootEl.setAttribute("data-motion", reducedMotion() ? "reduce" : "full");
+    rootEl.setAttribute("data-hide-timer", s.hideTimer ? "on" : "off");
   }
 
   function setSetting(key, value) {
@@ -133,14 +142,17 @@
     document.dispatchEvent(new CustomEvent("cb:settings", { detail: { key: key } }));
   }
 
-  if (systemReduce) {
-    var onSystemMotion = function () {
+  // Follow the device when its motion or light/dark setting changes.
+  [[systemReduce, "reduceMotion"], [systemLight, "theme"]].forEach(function (pair) {
+    var mq = pair[0];
+    if (!mq) return;
+    var onChange = function () {
       applySettings();
-      document.dispatchEvent(new CustomEvent("cb:settings", { detail: { key: "reduceMotion" } }));
+      document.dispatchEvent(new CustomEvent("cb:settings", { detail: { key: pair[1] } }));
     };
-    if (systemReduce.addEventListener) systemReduce.addEventListener("change", onSystemMotion);
-    else if (systemReduce.addListener) systemReduce.addListener(onSystemMotion);
-  }
+    if (mq.addEventListener) mq.addEventListener("change", onChange);
+    else if (mq.addListener) mq.addListener(onChange);
+  });
 
   // ==========================================================================
   // Profile (player name)
@@ -234,6 +246,10 @@
     target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.9" fill="currentColor"/>',
     chevron: '<path d="M6.5 9.5 12 15l5.5-5.5"/>',
     star: '<path d="M12 3.8l2.5 5.2 5.6.7-4.1 3.9 1 5.6L12 16.5l-5 2.7 1-5.6-4.1-3.9 5.6-.7z"/>',
+    focus: '<path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/>',
+    sidebar: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/>',
+    pause: '<path d="M9 6v12M15 6v12"/>',
+    monitor: '<rect x="3.5" y="4.5" width="17" height="11.5" rx="2"/><path d="M9 20h6M12 16v4"/>',
     heart: '<path d="M12 19.5s-7.5-4.4-7.5-9.6A4.1 4.1 0 0 1 12 7.6a4.1 4.1 0 0 1 7.5 2.3c0 5.2-7.5 9.6-7.5 9.6z"/>',
     // Game glyphs
     "g-hunch": '<rect x="2.8" y="8.5" width="5.4" height="7" rx="1.4"/><rect x="9.3" y="8.5" width="5.4" height="7" rx="1.4"/><rect x="15.8" y="8.5" width="5.4" height="7" rx="1.4"/>',
@@ -623,15 +639,40 @@
   // ==========================================================================
 
   // status: "playing" | "won" | "lost"; detail: a short phrase for the tile.
+  // "at" (when it was last played) and "progress" (0-100, from the header
+  // bar) let the home page offer "Continue where you left off".
   function saveDailyStatus(gameId, day, status, detail) {
-    store.set(gameId + ":today", { day: day, status: status, detail: detail || "" });
+    var prev = store.get(gameId + ":today", null);
+    var next = { day: day, status: status, detail: detail || "", at: Date.now() };
+    if (status === "playing" && isObject(prev) && prev.day === day && typeof prev.progress === "number") next.progress = prev.progress;
+    store.set(gameId + ":today", next);
   }
 
   function dailyStatus(gameId, today) {
     var s = store.get(gameId + ":today", null);
-    if (!isObject(s) || s.day !== today) return { status: "new", detail: "" };
+    if (!isObject(s) || s.day !== today) return { status: "new", detail: "", at: 0, progress: null };
     var status = s.status === "won" || s.status === "lost" || s.status === "playing" ? s.status : "new";
-    return { status: status, detail: typeof s.detail === "string" ? s.detail.slice(0, 60) : "" };
+    return {
+      status: status,
+      detail: typeof s.detail === "string" ? s.detail.slice(0, 60) : "",
+      at: typeof s.at === "number" ? s.at : 0,
+      progress: typeof s.progress === "number" && s.progress >= 0 && s.progress <= 100 ? Math.round(s.progress) : null
+    };
+  }
+
+  // Day numbers on which any daily puzzle was finished (from every game's
+  // stats), for the weekly tracker.
+  function activeDays() {
+    var days = [];
+    REG.games.forEach(function (g) {
+      var raw = store.get(g.id + ":stats", null);
+      if (!isObject(raw) || !Array.isArray(raw.recorded)) return;
+      raw.recorded.forEach(function (key) {
+        var d = typeof key === "string" ? parseInt(key, 10) : NaN;
+        if (isFinite(d)) days.push(d);
+      });
+    });
+    return days;
   }
 
   function findGame(id) {
@@ -676,7 +717,14 @@
 
     var brand = el("a", { className: "brand", href: BASE + "index.html", "aria-label": REG.site.name + " home", html: brandMark() });
     brand.appendChild(el("span", { className: "brand__name", text: REG.site.name, "aria-hidden": "true" }));
-    nav.appendChild(brand);
+    var toggle = el("button", { type: "button", className: "nav__toggle", html: icon("sidebar") });
+    toggle.addEventListener("click", function () {
+      navPref = rootEl.getAttribute("data-sidebar") === "rail" ? "expanded" : "collapsed";
+      store.set("nav", navPref);
+      syncNavMode();
+    });
+    navToggle = toggle;
+    nav.appendChild(el("div", { className: "nav__top" }, [brand, toggle]));
 
     var scroll = el("div", { className: "nav__scroll" });
     var main = el("ul", { className: "nav__list" });
@@ -704,6 +752,28 @@
     mobile.appendChild(navLink({ icon: "settings", label: "Settings", onClick: function () { settingsDialog.open(); } }));
     nav.appendChild(mobile);
   }
+
+  // Sidebar width: icons only ("rail") or full. The player's choice wins;
+  // otherwise screens under 1180px get the rail. Phones use the bottom bar.
+  var navToggle = null;
+  var navPref = null; // used when the browser won't save anything
+  function syncNavMode() {
+    var pref = store.get("nav", navPref);
+    var w = window.innerWidth;
+    var rail = w >= 720 && (pref === "collapsed" || (pref !== "expanded" && w < 1180));
+    rootEl.setAttribute("data-sidebar", rail ? "rail" : "full");
+    if (navToggle) {
+      var label = rail ? "Expand sidebar" : "Collapse sidebar";
+      navToggle.setAttribute("aria-label", label);
+      navToggle.setAttribute("title", label);
+      navToggle.setAttribute("aria-expanded", String(!rail));
+    }
+  }
+  var navResizeTimer = 0;
+  window.addEventListener("resize", function () {
+    window.clearTimeout(navResizeTimer);
+    navResizeTimer = window.setTimeout(syncNavMode, 80);
+  });
 
   function buildGamesSheet(gameId) {
     gamesSheet = createDialog("games", "Games", { wide: true });
@@ -734,7 +804,7 @@
 
   function buildBackdrop() {
     if (document.querySelector(".backdrop")) return;
-    var bd = el("div", { className: "backdrop", "aria-hidden": "true" }, [el("div", { className: "backdrop__glow" })]);
+    var bd = el("div", { className: "backdrop", "aria-hidden": "true" });
     document.body.insertBefore(bd, document.body.firstChild);
   }
 
@@ -766,10 +836,22 @@
     var body = settingsDialog.body;
     var syncers = [];
 
-    // Theme
+    function group(title) {
+      body.appendChild(el("h3", { className: "settings__group", text: title }));
+    }
+    function switches(list) {
+      list.forEach(function (t) {
+        var sw = makeSwitch(t[3], function (on) { setSetting(t[0], on); });
+        syncers.push(sw.sync);
+        body.appendChild(settingRow(t[1], t[2], sw));
+      });
+    }
+
+    group("Appearance");
     var theme = el("div", { className: "segmented", role: "group" });
-    [["dark", "Dark", "moon"], ["light", "Light", "sun"]].forEach(function (t) {
-      var b = el("button", { type: "button", "data-theme-choice": t[0] }, [t[1]]);
+    [["dark", "Dark", "moon"], ["light", "Light", "sun"], ["system", "System", "monitor"]].forEach(function (t) {
+      var b = el("button", { type: "button", "data-theme-choice": t[0], html: icon(t[2]) });
+      b.appendChild(document.createTextNode(t[1]));
       b.addEventListener("click", function () {
         setSetting("theme", t[0]);
         syncTheme();
@@ -783,31 +865,27 @@
       });
     }
     syncers.push(syncTheme);
-    body.appendChild(settingRow("Theme", null, theme));
+    body.appendChild(settingRow("Theme", "System follows your device's light or dark setting.", theme));
 
-    var toggles = [
+    switches([
       ["colorblind", "Colorblind-friendly colors", "Blue and orange instead of green and yellow, plus stronger outlines.", function () { return readSettings().colorblind; }],
-      ["sound", "Sound effects", "Short, quiet tones when you play.", function () { return readSettings().sound; }],
-      ["reduceMotion", "Reduce motion", "Turns off flips, shakes, confetti, and the moving background.", reducedMotion],
-      ["hardMode", "Hard mode", "No hints in any game, and crosswords can't check squares. Hunch makes you reuse letters you've found, and Huddle stops telling you when you're one away.", function () { return readSettings().hardMode; }]
-    ];
-    toggles.forEach(function (t) {
-      var sw = makeSwitch(t[3], function (on) { setSetting(t[0], on); });
-      syncers.push(sw.sync);
-      body.appendChild(settingRow(t[1], t[2], sw));
-    });
+      ["reduceMotion", "Reduce motion", "Turns off flips, shakes, confetti, and other animation. Follows your device until you change it here.", reducedMotion]
+    ]);
 
-    body.appendChild(el("h3", { className: "settings__group", text: "Crosswords" }));
-    [
+    group("Gameplay");
+    switches([
+      ["sound", "Sound effects", "Short, quiet tones when you play.", function () { return readSettings().sound; }],
+      ["hardMode", "Hard mode", "No hints in any game, and crosswords can't check squares. Hunch makes you reuse letters you've found, and Huddle stops telling you when you're one away.", function () { return readSettings().hardMode; }],
+      ["hideTimer", "Hide timer", "The clock still runs for your results, but isn't shown while you play.", function () { return readSettings().hideTimer; }]
+    ]);
+
+    group("Crosswords");
+    switches([
       ["autoAdvance", "Auto-advance to next word", "When you finish an answer, jump to the next one that still has empty squares.", function () { return readSettings().autoAdvance; }],
       ["skipFilled", "Skip filled cells", "While typing, jump over squares that already have a letter.", function () { return readSettings().skipFilled; }]
-    ].forEach(function (t) {
-      var sw = makeSwitch(t[3], function (on) { setSetting(t[0], on); });
-      syncers.push(sw.sync);
-      body.appendChild(settingRow(t[1], t[2], sw));
-    });
+    ]);
 
-    // Name
+    group("Profile");
     var nameWrap = el("div", { className: "setting setting--stack" });
     nameWrap.appendChild(el("label", { className: "setting__label", for: "settings-name", text: "Your name" }));
     nameWrap.appendChild(el("div", { className: "setting__hint", id: "settings-name-hint", text: "Used only for your greeting. Up to 20 characters, saved on this device." }));
@@ -842,7 +920,7 @@
     });
     body.appendChild(nameWrap);
 
-    // Reset
+    group("Data");
     var reset = el("button", { type: "button", className: "btn btn--danger btn--sm", text: "Reset all data" });
     reset.addEventListener("click", function () {
       confirmAction({
@@ -872,13 +950,9 @@
     if (readProfile().welcomed) return;
     var d = createDialog("welcome", "Welcome to " + REG.site.name, { initialFocus: "#welcome-name" });
     d.body.appendChild(el("p", { className: "modal__lead", text: "Ten daily puzzles, plus endless practice. Nothing to sign up for." }));
-    var label = el("label", { for: "welcome-name", className: "setting__label", text: "What should we call you?" });
-    label.style.display = "block";
-    label.style.marginTop = "18px";
-    var input = el("input", { className: "field", id: "welcome-name", type: "text", maxlength: String(NAME_MAX), autocomplete: "given-name", spellcheck: "false", placeholder: "Your first name", "aria-describedby": "welcome-hint" });
-    input.style.marginTop = "8px";
-    var hint = el("p", { className: "setting__hint", id: "welcome-hint", text: "Optional. It's only used to greet you and stays on this device." });
-    hint.style.marginTop = "8px";
+    var label = el("label", { for: "welcome-name", className: "setting__label welcome__label", text: "What should we call you?" });
+    var input = el("input", { className: "field welcome__field", id: "welcome-name", type: "text", maxlength: String(NAME_MAX), autocomplete: "given-name", spellcheck: "false", placeholder: "Your first name", "aria-describedby": "welcome-hint" });
+    var hint = el("p", { className: "setting__hint welcome__hint", id: "welcome-hint", text: "Optional. Up to 20 characters. It's only used to greet you and stays on this device." });
     var skip = el("button", { type: "button", className: "btn btn--ghost", text: "Skip" });
     var save = el("button", { type: "button", className: "btn", text: "Save name" });
     d.body.appendChild(label);
@@ -909,6 +983,31 @@
     d.open();
   }
 
+  // Private windows and some school setups block localStorage. Say so once,
+  // so nobody is surprised when progress is gone after closing the tab.
+  function storageWorks() {
+    try {
+      var k = PREFIX + "probe";
+      window.localStorage.setItem(k, "1");
+      window.localStorage.removeItem(k);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function storageNotice() {
+    var main = document.querySelector(".main");
+    if (!main || storageWorks()) return;
+    var close = el("button", { type: "button", className: "icon-btn", "aria-label": "Dismiss", title: "Dismiss", html: icon("close") });
+    var box = el("div", { className: "notice", role: "status" }, [
+      el("p", { text: "This browser isn't letting " + REG.site.name + " save anything, so progress and settings will be lost when you close the tab." }),
+      close
+    ]);
+    close.addEventListener("click", function () { box.remove(); });
+    main.insertBefore(box, main.firstChild);
+  }
+
   function initShell(options) {
     var opts = options || {};
     applySettings();
@@ -916,7 +1015,9 @@
     buildSettings();
     buildGamesSheet(opts.gameId);
     buildNav(opts.page || "", opts.gameId);
+    syncNavMode();
     buildFooter();
+    storageNotice();
     injectIcons();
   }
 
@@ -972,25 +1073,118 @@
       modeButtons[m[0]] = b;
       modes.appendChild(b);
     });
+    // Tools sit in three groups: the game's own actions, then the quiet
+    // end-the-puzzle action, then help and stats.
     var tools = el("div", { className: "game-head__tools" });
+    var actionGroup = el("div", { className: "tool-group" });
+    var endGroup = el("div", { className: "tool-group tool-group--end" });
+    var metaGroup = el("div", { className: "tool-group tool-group--meta" });
     frame.toolButtons = {};
     (options.tools || []).forEach(function (t) {
-      var b = el("button", { type: "button", className: "tool-btn" + (t.iconOnly ? " tool-btn--icon" : ""), title: t.title || t.label, "aria-label": t.iconOnly ? t.label : null, html: icon(t.icon) });
+      var b = el("button", { type: "button", className: "tool-btn" + (t.iconOnly ? " tool-btn--icon" : "") + (t.quiet ? " tool-btn--quiet" : ""), title: t.title || t.label, "aria-label": t.iconOnly ? t.label : null, html: icon(t.icon) });
       if (!t.iconOnly) b.appendChild(el("span", { className: "tool-btn__text", text: t.label }));
       b.addEventListener("click", t.onClick);
       frame.toolButtons[t.id] = b;
-      tools.appendChild(b);
+      (t.quiet ? endGroup : actionGroup).appendChild(b);
     });
     var helpBtn = el("button", { type: "button", className: "icon-btn", "aria-label": "How to play", title: "How to play", html: icon("help") });
     var statsBtn = el("button", { type: "button", className: "icon-btn", "aria-label": "Statistics", title: "Statistics", html: icon("stats") });
-    tools.appendChild(helpBtn);
-    tools.appendChild(statsBtn);
+    // Focus mode hides the sidebar so the board gets the whole screen.
+    var focusBtn = el("button", { type: "button", className: "icon-btn game-head__focus", "aria-label": "Focus mode", title: "Focus mode: hide the sidebar", html: icon("focus") });
+    var focusPref = store.get("focus", false) === true;
+    function syncFocus() {
+      rootEl.setAttribute("data-focus", focusPref ? "on" : "off");
+      focusBtn.setAttribute("aria-pressed", String(focusPref));
+    }
+    focusBtn.addEventListener("click", function () {
+      focusPref = !focusPref;
+      store.set("focus", focusPref);
+      syncFocus();
+      window.dispatchEvent(new Event("resize"));
+    });
+    syncFocus();
+    metaGroup.appendChild(focusBtn);
+    metaGroup.appendChild(helpBtn);
+    metaGroup.appendChild(statsBtn);
+    [actionGroup, endGroup, metaGroup].forEach(function (g) {
+      if (g.childNodes.length) tools.appendChild(g);
+    });
     head.appendChild(el("div", { className: "game-head__id" }, [glyph, titleBox]));
     head.appendChild(modes);
     head.appendChild(tools);
 
     var labelEl = head.querySelector("[data-puzzle-label]");
     frame.setLabel = function (text) { labelEl.textContent = text; };
+
+    // ---------- Progress ----------
+    // A thin bar along the bottom of the header. Games call
+    // frame.setProgress(done, total); pass total 0 to hide it.
+    var progress = el("div", { className: "game-progress", role: "progressbar", "aria-label": "Puzzle progress", "aria-valuemin": "0", "aria-valuemax": "100", hidden: "" }, [el("span", { className: "game-progress__fill" })]);
+    head.appendChild(progress);
+    var lastPct = -1;
+    frame.setProgress = function (done, total) {
+      if (!total) {
+        progress.hidden = true;
+        return;
+      }
+      var pct = Math.max(0, Math.min(100, Math.round((100 * done) / total)));
+      progress.hidden = false;
+      progress.setAttribute("aria-valuenow", String(pct));
+      progress.setAttribute("aria-valuetext", done + " of " + total);
+      progress.firstChild.style.setProperty("--pct", pct + "%");
+      if (pct !== lastPct && frame.mode === "daily") {
+        var cur = store.get(game.id + ":today", null);
+        if (isObject(cur) && cur.day === frame.today && cur.status === "playing") {
+          cur.progress = pct;
+          store.set(game.id + ":today", cur);
+          lastPct = pct;
+        }
+      }
+    };
+
+    // ---------- Pause ----------
+    // Timed games call frame.enablePause(). Pausing hides the board (so the
+    // clock can't be beaten by peeking) and stops the clock.
+    frame.paused = false;
+    frame.enablePause = function (opts) {
+      var pauseBtn = el("button", { type: "button", className: "tool-btn tool-btn--icon", "aria-label": "Pause", title: "Pause", html: icon("pause") });
+      actionGroup.insertBefore(pauseBtn, actionGroup.firstChild);
+      if (!actionGroup.parentNode) tools.insertBefore(actionGroup, tools.firstChild);
+      var stage = document.querySelector("#stage");
+      var resume = el("button", { type: "button", className: "btn btn--accent", html: icon("play") });
+      resume.appendChild(el("span", { text: "Resume" }));
+      var cover = el("div", { className: "stage-message pause-cover", role: "region", "aria-label": "Paused", hidden: "" }, [
+        el("h2", { className: "pause-cover__title", text: "Paused" }),
+        el("p", { text: "The clock is stopped and the puzzle is hidden until you come back." }),
+        resume
+      ]);
+      stage.parentNode.insertBefore(cover, stage.nextSibling);
+      function set(on) {
+        if (on === frame.paused) return;
+        frame.paused = on;
+        stage.hidden = on;
+        cover.hidden = !on;
+        pauseBtn.innerHTML = icon(on ? "play" : "pause");
+        pauseBtn.setAttribute("aria-label", on ? "Resume" : "Pause");
+        pauseBtn.title = on ? "Resume" : "Pause";
+        if (on) {
+          resume.focus();
+          if (opts && opts.onPause) opts.onPause();
+        } else {
+          window.dispatchEvent(new Event("resize"));
+          if (opts && opts.onResume) opts.onResume();
+        }
+      }
+      pauseBtn.addEventListener("click", function () { set(!frame.paused); });
+      resume.addEventListener("click", function () { set(false); });
+      frame.setPaused = set;
+      frame.syncPause = function (canPause) {
+        pauseBtn.disabled = !canPause;
+        if (!canPause) set(false);
+      };
+    };
+    frame.setPaused = function () {};
+    frame.syncPause = function () {};
 
     function syncModeButtons() {
       Object.keys(modeButtons).forEach(function (k) {
@@ -1047,6 +1241,21 @@
           result.text ? el("p", { className: "result-hero__text", text: result.text }) : null
         ]);
         if (result.reveal) hero.appendChild(result.reveal);
+        var chips = el("div", { className: "result-chips" });
+        if (result.mode === "daily" && result.won) {
+          var streak = visibleStreak(stats, frame.today);
+          if (streak > 0) {
+            chips.appendChild(el("span", { className: "result-chip result-chip--streak", html: icon("flame") }, [
+              el("span", { text: streak === 1 ? "1-day streak" : streak + "-day streak" })
+            ]));
+          }
+        }
+        if (typeof result.seconds === "number") {
+          chips.appendChild(el("span", { className: "result-chip", html: icon("clock") }, [
+            el("span", { text: formatClock(result.seconds) })
+          ]));
+        }
+        if (chips.childNodes.length) hero.appendChild(chips);
         body.appendChild(hero);
       }
 
@@ -1154,7 +1363,8 @@
         share: result.share || "",
         title: result.title,
         text: result.text || "",
-        reveal: result.reveal || null
+        reveal: result.reveal || null,
+        seconds: typeof result.seconds === "number" ? result.seconds : null
       };
       frame.finished = r;
       if (frame.mode === "daily") {
@@ -1273,7 +1483,7 @@
     },
     sound: { play: playSound },
     fx: { animate: animate, shake: shake, pop: pop, confetti: confetti },
-    stats: { load: loadStats, clean: cleanStats, apply: applyResult, record: recordStats, visibleStreak: visibleStreak, winPercent: winPercent },
+    stats: { load: loadStats, clean: cleanStats, apply: applyResult, record: recordStats, visibleStreak: visibleStreak, winPercent: winPercent, activeDays: activeDays, activeStreak: core.activeStreak },
     daily: { status: dailyStatus, save: saveDailyStatus },
     findGame: findGame,
     gameUrl: gameUrl,

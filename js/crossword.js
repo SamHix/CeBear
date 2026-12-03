@@ -70,7 +70,7 @@
         { id: "new", label: "New puzzle", icon: "refresh", onClick: newPractice, title: "Start a new practice puzzle" },
         { id: "check", label: "Check", icon: "check", onClick: checkGrid, title: "Mark any wrong letters" },
         { id: "hint", label: "Hint", icon: "hint", onClick: useHint, title: "Fill in one square" },
-        { id: "end", label: "Give up", icon: "flag", onClick: giveUp, title: "Give up and see the answers" }
+        { id: "end", label: "Give up", icon: "flag", quiet: true, onClick: giveUp, title: "Give up and see the answers" }
       ],
       canSwitch: function () { saveProgress(); return true; },
       onMode: function () { loadPuzzle(); },
@@ -529,7 +529,7 @@
     // ---------- Clock ----------
 
     window.setInterval(function () {
-      if (!p || locked() || document.hidden || CB.ui.anyDialogOpen()) return;
+      if (!p || locked() || frame.paused || document.hidden || CB.ui.anyDialogOpen()) return;
       seconds = Math.min(seconds + 1, X.MAX_SECONDS);
       renderTimer();
       dirtyTicks++;
@@ -606,6 +606,7 @@
           : "The answers are filled in on the grid.",
         share: share,
         detail: won ? "Solved in " + time : "Not solved",
+        seconds: won ? seconds : undefined,
         silent: silent,
         delay: won ? 900 : 600
       });
@@ -710,7 +711,7 @@
     // ---------- Keyboard ----------
 
     document.addEventListener("keydown", function (event) {
-      if (CB.ui.shouldIgnoreKey(event) || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (frame.paused || CB.ui.shouldIgnoreKey(event) || event.ctrlKey || event.metaKey || event.altKey) return;
       var onControl = CB.ui.onControl(event);
       var key = event.key;
       if (/^Arrow/.test(key)) {
@@ -815,7 +816,25 @@
       renderClues();
       renderTimer();
       updateControls();
+      renderProgress();
     }
+
+    function renderProgress() {
+      if (!p) return;
+      var total = 0, filled = 0;
+      p.solution.forEach(function (ch, i) {
+        if (!ch) return;
+        total++;
+        if (letters[i]) filled++;
+      });
+      frame.setProgress(filled, total);
+      frame.syncPause(!locked());
+    }
+
+    frame.enablePause({
+      onPause: saveProgress,
+      onResume: focusSelected
+    });
 
     document.addEventListener("cb:settings", updateControls);
     CB.ui.setFocusFallback(gridEl);

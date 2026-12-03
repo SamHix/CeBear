@@ -69,20 +69,21 @@
     return (h ? h + ":" + pad2(m) : String(m)) + ":" + pad2(s % 60);
   }
 
-  // Morning 5:00-11:59, afternoon 12:00-16:59, evening 17:00-20:59,
-  // night 21:00-4:59, by the device's local time.
+  // Morning 5:00-11:59, afternoon 12:00-16:59, evening 17:00-20:59, and
+  // late night 21:00-4:59, by the device's local time.
   function greetingWord(date) {
     var h = date.getHours();
     if (h >= 5 && h < 12) return "Good morning";
     if (h >= 12 && h < 17) return "Good afternoon";
     if (h >= 17 && h < 21) return "Good evening";
-    return "Good night";
+    return "Still up";
   }
 
   function greeting(date, name) {
     var word = greetingWord(date || new Date());
     var clean = sanitizeName(name || "");
-    return clean ? word + ", " + clean + "." : word + ".";
+    var end = word === "Still up" ? "?" : ".";
+    return clean ? word + ", " + clean + end : word + end;
   }
 
   // ---------- Seeded random numbers ----------
@@ -191,6 +192,21 @@
     return today - stats.lastWonDay <= 1 ? stats.streak : 0;
   }
 
+  // Days in a row with at least one daily puzzle finished, counting back
+  // from today (or from yesterday, if today hasn't been played yet).
+  // days: day numbers, in any order, duplicates allowed.
+  function activeStreak(days, today) {
+    var seen = {};
+    days.forEach(function (d) { seen[d] = true; });
+    var d = seen[today] ? today : today - 1;
+    var n = 0;
+    while (seen[d]) {
+      n += 1;
+      d -= 1;
+    }
+    return n;
+  }
+
   function winPercent(stats) {
     return stats.played ? Math.round((stats.wins / stats.played) * 100) : 0;
   }
@@ -212,6 +228,7 @@
     cleanStats: cleanStats,
     applyResult: applyResult,
     visibleStreak: visibleStreak,
+    activeStreak: activeStreak,
     winPercent: winPercent
   };
 

@@ -49,7 +49,7 @@
     tools: [
       { id: "new", label: "New puzzle", icon: "refresh", onClick: newPractice, title: "Start a new practice puzzle" },
       { id: "hint", label: "Hint", icon: "hint", onClick: useHint, title: "Show the start of a word" },
-      { id: "end", label: "End", icon: "flag", onClick: endPuzzle, title: "End this puzzle and see every word" }
+      { id: "end", label: "End", icon: "flag", quiet: true, onClick: endPuzzle, title: "End this puzzle and see every word" }
     ],
     onMode: function () { loadPuzzle(); },
     onNewDay: function () { loadPuzzle(); },

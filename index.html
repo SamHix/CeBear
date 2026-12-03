@@ -9,6 +9,7 @@
   <meta name="theme-color" content="#14102A">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/cebear.css">
   <link rel="stylesheet" href="css/home.css">
   <script src="js/theme-boot.js"></script>
@@ -28,17 +29,23 @@
           <div class="hero__art" data-hero-art aria-hidden="true"></div>
         </section>
 
+        <div class="home__strip">
+          <section class="resume" data-resume aria-labelledby="resume-title"></section>
+          <section class="week" aria-labelledby="week-title">
+            <div class="week__head">
+              <h2 class="week__title" id="week-title">This week</h2>
+              <p class="week__streak" data-week-streak></p>
+            </div>
+            <ol class="week__days" data-week></ol>
+          </section>
+        </div>
+
         <section class="today" aria-labelledby="today-title">
           <div class="today__head">
             <h2 class="today__title" id="today-title">Today's puzzles</h2>
             <p class="today__summary" data-today-summary></p>
           </div>
-          <ul class="today__row" data-today-row></ul>
-        </section>
-
-        <section class="library" aria-labelledby="library-title">
-          <h2 class="library__title" id="library-title">All games</h2>
-          <ul class="tiles" data-tiles></ul>
+          <ul class="cards" data-cards></ul>
         </section>
       </main>
       <footer class="site-foot" data-foot></footer>

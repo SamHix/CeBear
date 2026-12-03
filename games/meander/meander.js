@@ -46,7 +46,7 @@
     tools: [
       { id: "new", label: "New puzzle", icon: "refresh", onClick: newPractice, title: "Start a new practice puzzle" },
       { id: "hint", label: "Hint", icon: "hint", onClick: useHint, title: "Show where a theme word is" },
-      { id: "end", label: "Give up", icon: "flag", onClick: giveUp, title: "Give up and see every word" }
+      { id: "end", label: "Give up", icon: "flag", quiet: true, onClick: giveUp, title: "Give up and see every word" }
     ],
     onMode: function () { loadPuzzle(); },
     onNewDay: function () { loadPuzzle(); },
@@ -213,6 +213,7 @@
     renderBoard();
     renderSide();
     updateControls();
+    frame.setProgress(found.length, words.length);
   }
 
   // ---------- Selecting letters ----------

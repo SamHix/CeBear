@@ -190,6 +190,7 @@
     renderStatus();
     renderLine();
     updateControls();
+    if (tiles.length) frame.setProgress(M.TILES * M.LAYERS - M.layersLeft(tiles), M.TILES * M.LAYERS);
   }
 
   // ---------- Playing ----------

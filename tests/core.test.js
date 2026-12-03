@@ -17,15 +17,15 @@ test("sanitizeName removes markup and limits length", () => {
 
 test("greeting follows the local clock", () => {
   const at = (h, m) => new Date(2026, 11, 2, h, m);
-  assert.equal(core.greeting(at(4, 59), "Sam"), "Good night, Sam.");
+  assert.equal(core.greeting(at(4, 59), "Sam"), "Still up, Sam?");
   assert.equal(core.greeting(at(5, 0), "Sam"), "Good morning, Sam.");
   assert.equal(core.greeting(at(11, 59), ""), "Good morning.");
   assert.equal(core.greeting(at(12, 0), ""), "Good afternoon.");
   assert.equal(core.greeting(at(16, 59), ""), "Good afternoon.");
   assert.equal(core.greeting(at(17, 0), ""), "Good evening.");
   assert.equal(core.greeting(at(20, 59), ""), "Good evening.");
-  assert.equal(core.greeting(at(21, 0), ""), "Good night.");
-  assert.equal(core.greeting(at(0, 0), "<b>"), "Good night, b.");
+  assert.equal(core.greeting(at(21, 0), ""), "Still up?");
+  assert.equal(core.greeting(at(0, 0), "<b>"), "Still up, b?");
 });
 
 test("dayNumber counts local days from launch, across DST", () => {
@@ -99,4 +99,13 @@ test("stats: visible streak and corrupted data", () => {
   assert.equal(core.visibleStreak(s, 12), 0);
   assert.deepEqual(core.cleanStats("garbage", 2).dist, [0, 0]);
   assert.equal(core.cleanStats([1, 2], 2).played, 0);
+});
+
+test("activeStreak counts days in a row with something finished", () => {
+  assert.equal(core.activeStreak([], 10), 0);
+  assert.equal(core.activeStreak([10], 10), 1);
+  assert.equal(core.activeStreak([9], 10), 1, "today not played yet keeps yesterday's run");
+  assert.equal(core.activeStreak([8], 10), 0, "a missed day ends it");
+  assert.equal(core.activeStreak([10, 9, 9, 8, 6], 10), 3);
+  assert.equal(core.activeStreak([7, 8, 9], 10), 3);
 });

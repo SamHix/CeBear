@@ -54,7 +54,7 @@
   letter-spacing: 0.01em;
   line-height: 1;
   box-shadow: var(--shadow-sm);
-  transition: background-color 150ms var(--ease), color 150ms var(--ease), transform 120ms var(--ease), box-shadow 150ms var(--ease);
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), transform var(--dur-fast) var(--ease), box-shadow var(--dur) var(--ease);
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;
@@ -173,7 +173,7 @@
   border: 2px solid var(--accent);
   border-radius: 50%;
   background: var(--accent);
-  transition: background-color 200ms var(--ease), border-color 200ms var(--ease);
+  transition: background-color var(--dur-slow) var(--ease), border-color var(--dur-slow) var(--ease);
 }
 
 .huddle-dot.is-used {
@@ -206,7 +206,7 @@
 
 .huddle-legend__item {
   padding: 6px 14px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   color: var(--on-accent);
   font-family: var(--font-head);
   font-size: 14px;

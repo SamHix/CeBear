@@ -42,7 +42,7 @@
     tools: [
       { id: "new", label: "New puzzle", icon: "refresh", onClick: newPractice, title: "Start a new practice puzzle" },
       { id: "hint", label: "Hint", icon: "hint", onClick: useHint, title: "Show a word closer than your best guess" },
-      { id: "end", label: "Give up", icon: "flag", onClick: giveUp, title: "Give up and see the word" }
+      { id: "end", label: "Give up", icon: "flag", quiet: true, onClick: giveUp, title: "Give up and see the word" }
     ],
     onMode: function () { loadPuzzle(); },
     onNewDay: function () { loadPuzzle(); },

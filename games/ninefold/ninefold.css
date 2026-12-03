@@ -142,7 +142,7 @@
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
-  transition: background-color 120ms var(--ease);
+  transition: background-color var(--dur-fast) var(--ease);
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
@@ -298,7 +298,7 @@
   background: var(--key);
   color: var(--key-text);
   box-shadow: var(--shadow-sm);
-  transition: background-color 150ms var(--ease), transform 120ms var(--ease);
+  transition: background-color var(--dur) var(--ease), transform var(--dur-fast) var(--ease);
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }

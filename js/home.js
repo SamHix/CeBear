@@ -1,7 +1,8 @@
 /*
- * Home page: greeting, today's progress row, and the illustrated game tiles.
+ * Home page: greeting, "continue" card, week tracker, and a card for each
+ * of today's puzzles.
  * Illustrations are inline SVG drawn here; colors come from CSS classes in
- * css/home.css so they follow the theme and each tile's --accent.
+ * css/home.css so they follow the theme and each card's --accent.
  */
 (function () {
   "use strict";
@@ -188,7 +189,7 @@
 
   function art(id) {
     var draw = ART[id];
-    return '<svg class="tile__svg" viewBox="0 0 240 140" aria-hidden="true" focusable="false">' + (draw ? draw() : "") + "</svg>";
+    return '<svg class="card__svg" viewBox="0 0 240 140" aria-hidden="true" focusable="false">' + (draw ? draw() : "") + "</svg>";
   }
 
   // ---------- Greeting and date ----------
@@ -208,69 +209,139 @@
     '<div class="hero__bear">' + CB.ui.brandMark() + "</div>" +
     '<span class="hero__orb hero__orb--a"></span><span class="hero__orb hero__orb--b"></span><span class="hero__orb hero__orb--c"></span>';
 
-  // ---------- Today row and tiles ----------
+  // ---------- Today's cards, continue card, and week tracker ----------
 
-  var STATUS_TEXT = { new: "New today", playing: "In progress", won: "Done today", lost: "Done today" };
+  var STATUS_TEXT = { new: "New today", playing: "In progress", won: "Solved today", lost: "Played today" };
+  var ACTION_TEXT = { new: "Play", playing: "Continue", won: "See result", lost: "See result" };
+  var WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+  function icon(name) {
+    return el("span", { className: "icon-wrap", html: CB.ui.icon(name), "aria-hidden": "true" });
+  }
+
+  function gameCard(g, daily, streak) {
+    var finished = daily.status === "won" || daily.status === "lost";
+    var card = el("a", { className: "card card--" + daily.status, href: CB.gameUrl(g.id) });
+    card.style.setProperty("--accent", g.accent);
+    card.appendChild(el("span", { className: "card__art", html: art(g.id) }));
+    var meta = el("span", { className: "card__meta" }, [
+      el("span", { className: "card__status" }, [
+        finished ? icon("check") : null,
+        finished && daily.detail ? daily.detail
+          : daily.status === "playing" && daily.progress !== null ? STATUS_TEXT.playing + ", " + daily.progress + "%"
+            : STATUS_TEXT[daily.status]
+      ])
+    ]);
+    if (streak > 0) {
+      meta.appendChild(el("span", { className: "card__streak", title: streak + "-day streak" }, [
+        icon("flame"),
+        el("span", { "aria-hidden": "true", text: String(streak) }),
+        el("span", { className: "visually-hidden", text: streak + "-day streak" })
+      ]));
+    }
+    card.appendChild(el("span", { className: "card__body" }, [
+      el("span", { className: "card__title" }, [
+        el("span", { className: "card__glyph", html: CB.ui.icon("g-" + g.id), "aria-hidden": "true" }),
+        el("span", { className: "card__name", text: g.name })
+      ]),
+      el("span", { className: "card__tagline", text: g.tagline }),
+      meta,
+      el("span", { className: "card__play", "aria-hidden": "true" }, [ACTION_TEXT[daily.status], icon("play")])
+    ]));
+    return card;
+  }
+
+  function renderResume(list) {
+    var box = document.querySelector("[data-resume]");
+    box.innerHTML = "";
+    var playing = list.filter(function (x) { return x.daily.status === "playing"; });
+    playing.sort(function (a, b) { return b.daily.at - a.daily.at; });
+    var fresh = list.filter(function (x) { return x.daily.status === "new"; });
+    var pick = playing[0] || fresh[0] || null;
+
+    if (!pick) {
+      box.className = "resume resume--done";
+      box.appendChild(el("h2", { className: "resume__label", id: "resume-title", text: "All done for today" }));
+      box.appendChild(el("p", { className: "resume__text", text: "New daily puzzles arrive at midnight. Practice mode in any game has as many puzzles as you like." }));
+      return;
+    }
+    var g = pick.game;
+    var isPlaying = pick.daily.status === "playing";
+    box.className = "resume";
+    box.style.setProperty("--accent", g.accent);
+    box.appendChild(el("h2", { className: "resume__label", id: "resume-title", text: isPlaying ? "Continue where you left off" : "Up next" }));
+    var row = el("div", { className: "resume__row" });
+    row.appendChild(el("span", { className: "resume__glyph", html: CB.ui.icon("g-" + g.id), "aria-hidden": "true" }));
+    var text = el("div", { className: "resume__copy" }, [
+      el("p", { className: "resume__name", text: g.name }),
+      el("p", { className: "resume__text", text: isPlaying ? (pick.daily.detail || "In progress") : g.tagline })
+    ]);
+    if (isPlaying && pick.daily.progress !== null) {
+      var bar = el("span", { className: "resume__fill" });
+      bar.style.setProperty("--pct", pick.daily.progress + "%");
+      text.appendChild(el("div", { className: "resume__bar", role: "img", "aria-label": pick.daily.progress + "% done" }, [bar]));
+    }
+    row.appendChild(text);
+    var go = el("a", { className: "btn btn--accent resume__go", href: CB.gameUrl(g.id) }, [isPlaying ? "Continue" : "Play"]);
+    go.setAttribute("aria-label", (isPlaying ? "Continue " : "Play ") + g.name);
+    go.appendChild(icon("play"));
+    row.appendChild(go);
+    box.appendChild(row);
+  }
+
+  function renderWeek(today) {
+    var days = CB.stats.activeDays();
+    var count = {};
+    days.forEach(function (d) { count[d] = (count[d] || 0) + 1; });
+    var streak = CB.stats.activeStreak(days, today);
+    document.querySelector("[data-week-streak]").textContent = streak
+      ? streak + (streak === 1 ? " day" : " days") + " in a row"
+      : "Finish a puzzle to start a run";
+    var list = document.querySelector("[data-week]");
+    list.innerHTML = "";
+    var now = new Date();
+    var weekday = (now.getDay() + 6) % 7; // Monday = 0
+    for (var k = 0; k < 7; k++) {
+      var day = today - weekday + k;
+      var n = count[day] || 0;
+      var state = day > today ? "future" : n ? "done" : day === today ? "today" : "missed";
+      var label = WEEKDAYS[k] + (day === today ? " (today)" : "") + ": " +
+        (state === "future" ? "coming up" : n ? n + (n === 1 ? " puzzle" : " puzzles") + " finished" : "nothing finished");
+      list.appendChild(el("li", { className: "week__day week__day--" + state + (day === today ? " week__day--now" : "") }, [
+        el("span", { className: "week__letter", "aria-hidden": "true", text: WEEKDAYS[k].charAt(0) }),
+        el("span", { className: "week__dot", "aria-hidden": "true" }, [n ? String(n) : ""]),
+        el("span", { className: "visually-hidden", text: label })
+      ]));
+    }
+  }
 
   function render() {
     var today = CB.time.dayNumber(new Date());
-    var row = document.querySelector("[data-today-row]");
-    var tiles = document.querySelector("[data-tiles]");
-    row.innerHTML = "";
-    tiles.innerHTML = "";
+    var cards = document.querySelector("[data-cards]");
+    cards.innerHTML = "";
     var done = 0;
+    var list = [];
 
-    games.forEach(function (g, index) {
+    games.forEach(function (g) {
       var daily = CB.daily.status(g.id, today);
-      var finished = daily.status === "won" || daily.status === "lost";
-      if (finished) done += 1;
-      var stats = CB.stats.load(g.id, 1);
-      var streak = CB.stats.visibleStreak(stats, today);
-
-      // Today row chip
-      var chip = el("a", { className: "today-chip today-chip--" + daily.status, href: CB.gameUrl(g.id) });
-      chip.style.setProperty("--accent", g.accent);
-      chip.appendChild(el("span", { className: "today-chip__glyph", html: CB.ui.icon("g-" + g.id) }));
-      chip.appendChild(el("span", { className: "today-chip__text" }, [
-        el("span", { className: "today-chip__name", text: g.name }),
-        el("span", { className: "today-chip__state", text: finished && daily.detail ? daily.detail : STATUS_TEXT[daily.status] })
-      ]));
-      if (finished) chip.appendChild(el("span", { className: "today-chip__check", html: CB.ui.icon("check") }));
-      row.appendChild(el("li", null, [chip]));
-
-      // Big tile
-      var tile = el("a", { className: "tile" + (index < 2 ? " tile--feature" : ""), href: CB.gameUrl(g.id) });
-      tile.style.setProperty("--accent", g.accent);
-      var badges = el("span", { className: "tile__badges" });
-      badges.appendChild(el("span", { className: "badge badge--" + daily.status }, [
-        finished ? el("span", { className: "badge__icon", html: CB.ui.icon("check") }) : null,
-        finished ? "Played today" : STATUS_TEXT[daily.status]
-      ]));
-      if (streak > 0) {
-        badges.appendChild(el("span", { className: "badge badge--streak" }, [
-          el("span", { className: "badge__icon", html: CB.ui.icon("flame") }),
-          streak + "-day streak"
-        ]));
-      }
-      tile.appendChild(el("span", { className: "tile__art", html: art(g.id) }));
-      tile.appendChild(el("span", { className: "tile__body" }, [
-        badges,
-        el("span", { className: "tile__name", text: g.name }),
-        el("span", { className: "tile__tagline", text: g.tagline }),
-        el("span", { className: "tile__play", "aria-hidden": "true" }, [finished ? "Open" : daily.status === "playing" ? "Continue" : "Play", el("span", { html: CB.ui.icon("play") })])
-      ]));
-      tiles.appendChild(el("li", { className: index < 2 ? "tiles__feature" : null }, [tile]));
+      if (daily.status === "won" || daily.status === "lost") done += 1;
+      var streak = CB.stats.visibleStreak(CB.stats.load(g.id, 1), today);
+      list.push({ game: g, daily: daily });
+      cards.appendChild(el("li", null, [gameCard(g, daily, streak)]));
     });
 
+    renderResume(list);
+    renderWeek(today);
+
     document.querySelector("[data-today-summary]").textContent = done === games.length
-      ? "All " + games.length + " done. See you tomorrow."
+      ? "All " + games.length + " done"
       : done + " of " + games.length + " done";
 
     leadEl.textContent = done === 0
       ? "Ten fresh puzzles are waiting. Pick one and settle in."
       : done === games.length
-        ? "You've cleared every daily puzzle. Practice mode is open all night."
-        : (games.length - done) + " daily puzzles still waiting for you.";
+        ? "You've cleared every daily puzzle. Practice mode is open any time."
+        : (games.length - done) + (games.length - done === 1 ? " daily puzzle is" : " daily puzzles are") + " still waiting for you.";
   }
 
   renderGreeting();

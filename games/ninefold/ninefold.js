@@ -49,7 +49,7 @@
     tools: [
       { id: "new", label: "New puzzle", icon: "refresh", onClick: newPractice, title: "Start a new practice puzzle" },
       { id: "hint", label: "Hint", icon: "hint", onClick: useHint, title: "Fill in one cell" },
-      { id: "end", label: "Give up", icon: "flag", onClick: giveUp, title: "Give up and see the solution" }
+      { id: "end", label: "Give up", icon: "flag", quiet: true, onClick: giveUp, title: "Give up and see the solution" }
     ],
     // Save the timer before the mode changes, while it still points here.
     canSwitch: function () { saveProgress(); return true; },
@@ -326,7 +326,21 @@
     renderNote();
     updateControls();
     syncLevelButtons();
+    renderProgress();
   }
+
+  function renderProgress() {
+    if (!solution) return;
+    var right = 0;
+    for (var i = 0; i < 81; i++) if (isFixed(i) || (entries[i] && !isWrong(i))) right++;
+    frame.setProgress(right, 81);
+    frame.syncPause(!locked());
+  }
+
+  frame.enablePause({
+    onPause: function () { saveProgress(); },
+    onResume: function () { gridEl.focus({ preventScroll: true }); }
+  });
 
   // ---------- Moves ----------
 
@@ -503,7 +517,7 @@
   // ---------- Timer ----------
 
   window.setInterval(function () {
-    if (!solution || locked() || document.hidden || CB.ui.anyDialogOpen()) return;
+    if (!solution || locked() || frame.paused || document.hidden || CB.ui.anyDialogOpen()) return;
     seconds = Math.min(seconds + 1, 359999);
     updateClock();
     dirtyTicks += 1;
@@ -575,6 +589,7 @@
       reveal: reveal,
       slot: level,
       detail: false,
+      seconds: won ? seconds : undefined,
       silent: silent,
       delay: won ? 1000 : 700
     });
@@ -753,7 +768,7 @@
   }
 
   document.addEventListener("keydown", function (event) {
-    if (CB.ui.shouldIgnoreKey(event)) return;
+    if (frame.paused || CB.ui.shouldIgnoreKey(event)) return;
     var onControl = CB.ui.onControl(event);
     if (MOVES[event.key]) {
       if (onControl) return;

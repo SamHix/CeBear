@@ -17,24 +17,40 @@ To start from a clean slate, use **Settings** > **Reset all data**.
       shown on hover.
 - [ ] The footer says the site is independent and unaffiliated.
 - [ ] At phone width the sidebar becomes a bar along the bottom.
+- [ ] The button beside the logo collapses the sidebar to icons and back.
+      The choice is kept on every page and after a reload. Under 1180px
+      wide the sidebar starts as icons.
 
 ## Home
 
 - [ ] First visit: the welcome popup asks for a name. **Skip** closes it and
       it doesn't come back.
 - [ ] With a name, the greeting reads "Good morning, Name." (or afternoon,
-      evening, night). It changes on its own at 5 am, noon, 5 pm, and 9 pm.
+      evening). From 9 pm to 5 am it reads "Still up, Name?". It changes
+      on its own at 5 am, noon, 5 pm, and 9 pm.
 - [ ] A name with `<b>`, emoji, or more than 20 characters is cleaned and
       cut to 20 characters.
-- [ ] The today row shows each game's state: not started, in progress, or
-      the result.
-- [ ] Game tiles show the played count and streak once a game has been
-      played.
+- [ ] Each of the ten cards shows its state: "New today", "In progress"
+      (with a percentage where the game has one), or the result. The
+      button says Play, Continue, or See result.
+- [ ] A streak flame with a number appears on a card once you've won that
+      game on consecutive days.
+- [ ] Start a game and come back: "Continue where you left off" shows the
+      game you played most recently, with its progress bar. With nothing
+      started it shows "Up next"; with everything done it says so.
+- [ ] "This week" shows Monday to Sunday with today ringed. Finishing any
+      daily puzzle fills today's circle with a count, and the run of days
+      in a row goes up.
 
 ## Settings
 
+- [ ] Settings are grouped: Appearance, Gameplay, Crosswords, Profile,
+      Data.
 - [ ] Dark, light, and colorblind colors all apply straight away, on every
-      page, and survive a reload.
+      page, and survive a reload. **System** follows the device's light or
+      dark setting and changes when the device does.
+- [ ] Hide timer hides the clock in Nibble, Feast, and Ninefold. Results
+      still show the time.
 - [ ] Sound on/off works (finish a puzzle to hear it).
 - [ ] Reduce motion stops tile flips, shakes, and pops.
 - [ ] Hard mode turns off hints in every game and Check in the crosswords.
@@ -50,6 +66,16 @@ Do these for all ten games.
       button. Escape closes it.
 - [ ] Daily: play partway, reload. Progress and the timer (where there is
       one) are kept.
+- [ ] The thin bar under the header fills as you make progress (crosswords,
+      Ninefold, Meander, Huddle, Ringside, Mosaic).
+- [ ] Give up (or End) sits apart from the other tools and asks before
+      doing anything.
+- [ ] Focus mode (the corners button) hides the sidebar and gives the board
+      more room. It stays on for other games until you turn it off.
+- [ ] Nibble, Feast, Ninefold: Pause hides the board and stops the clock;
+      typing does nothing until you press Resume.
+- [ ] A daily win shows your streak and, for timed games, your time under
+      the result.
 - [ ] Daily: win. The result popup opens with a share button. The share text
       has no answers in it. Stats update.
 - [ ] Daily: lose or give up (in a second browser profile, or after a
@@ -98,6 +124,12 @@ Do these for all ten games.
       page, then open any game. It loads with default settings and no error.
 - [ ] **Empty storage:** in a guest or incognito window everything works,
       starting from zero.
+- [ ] **Storage blocked:** in Chrome settings, block site data for the
+      site (or use a browser that refuses storage). A notice at the top
+      says progress won't be saved. Games still play, and the sidebar
+      button still works for that visit.
+- [ ] **Older saved data:** progress, stats, and settings saved before this
+      update load as they were. Nothing is reset.
 - [ ] **Opened from a folder:** double-click `index.html` from the Files
       app. Fonts load, every game works, and the console stays empty.
 - [ ] **Unknown address:** a hosted copy shows the "This page wandered off"

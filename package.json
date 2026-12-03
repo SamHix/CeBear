@@ -13,7 +13,9 @@
     "budge": "node scripts/build-budge.js",
     "validate:budge": "node scripts/validate-budge.js",
     "slipkey": "node scripts/build-slipkey.js",
-    "validate:slipkey": "node scripts/validate-slipkey.js"
+    "validate:slipkey": "node scripts/validate-slipkey.js",
+    "scurry": "node scripts/build-scurry.js",
+    "validate:scurry": "node scripts/validate-scurry.js"
   },
   "devDependencies": {
     "naughty-words": "1.2.0",

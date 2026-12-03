@@ -303,6 +303,23 @@
       s += '<circle cx="' + (x0 + 6.5 * c) + '" cy="' + (y0 + 6.5 * c) + '" r="5" class="art-warm"/>';
       s += '<circle cx="' + (x0 + 6.5 * c) + '" cy="' + (y0 + 4.5 * c) + '" r="6.5" class="art-accent"/>';
       return s;
+    },
+    scurry: function () {
+      // A maze of hedges with coins in it: you, with round ears, heading
+      // for a coin along a dashed path, and the chaser, with pointed ears,
+      // in the far corner.
+      var s = '<rect x="64" y="8" width="124" height="124" rx="8" class="art-soft"/>';
+      [[92, 8, 10, 62], [92, 60, 50, 10], [132, 28, 10, 42], [64, 94, 60, 10], [152, 90, 10, 42]].forEach(function (b) {
+        s += '<rect x="' + b[0] + '" y="' + b[1] + '" width="' + b[2] + '" height="' + b[3] + '" rx="4" class="art-wall"/>';
+      });
+      s += '<path d="M115 82H168V36" class="art-line art-dashed"/>';
+      [[78, 30], [168, 26], [118, 118]].forEach(function (c) {
+        s += '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="5.5" class="art-warm"/>';
+      });
+      s += '<circle cx="108.5" cy="75" r="4" class="art-accent"/><circle cx="121.5" cy="75" r="4" class="art-accent"/>';
+      s += '<circle cx="115" cy="83" r="8" class="art-accent"/>';
+      s += '<path d="M168 104l3 5h5l3-5 1 7v7a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-7z" class="art-guess"/>';
+      return s;
     }
   };
 

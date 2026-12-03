@@ -1,0 +1,955 @@
+/* ==========================================================================
+   Scurry: a maze at night, seen from above. Walls are rounded hedges, coins
+   are gold discs, you are a round critter in the game's color with round
+   ears, and the chaser is a dark, square-faced shape with pointed ears, so
+   the two never rely on color to tell apart. Both glide a square per step.
+   ========================================================================== */
+
+.sc-stage {
+  justify-content: center;
+}
+
+/* ---------- Layout ---------- */
+
+.sc-layout {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-areas:
+    "status side"
+    "board side"
+    "controls side";
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 270px);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px 32px;
+  width: min(100%, 860px);
+  min-height: 0;
+  max-height: 660px;
+}
+
+.sc-layout[hidden] {
+  display: none;
+}
+
+.sc-status {
+  grid-area: status;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: min(100%, 480px);
+  justify-self: center;
+}
+
+.sc-board-wrap {
+  grid-area: board;
+}
+
+.sc-controls {
+  grid-area: controls;
+}
+
+.sc-side {
+  grid-area: side;
+}
+
+.sc-level {
+  margin: 0;
+  white-space: nowrap;
+  font-family: var(--font-head);
+  font-size: var(--fs-lg);
+  font-weight: 800;
+}
+
+.sc-count {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+}
+
+.sc-count__item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 5px 12px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  font-family: var(--font-head);
+  white-space: nowrap;
+}
+
+.sc-count__label {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.sc-count__item strong {
+  font-size: var(--fs-md);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Whose turn ---------- */
+
+/* The chaser's turn: a small chaser face, two pips (one per step of yours
+   since it last moved), and a word, so it reads without color. */
+.sc-turn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px 5px 8px;
+  border: 2px solid transparent;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  font-family: var(--font-head);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.sc-turn--ready {
+  border-color: var(--text);
+}
+
+.sc-turn--caught {
+  border-color: var(--near);
+}
+
+.sc-turn__face {
+  position: relative;
+  width: 16px;
+  height: 14px;
+  margin-top: 3px;
+  border-radius: 4px;
+  background: var(--text);
+}
+
+.sc-turn__face::before,
+.sc-turn__face::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  width: 0;
+  height: 0;
+  border-right: 3.5px solid transparent;
+  border-bottom: 6px solid var(--text);
+  border-left: 3.5px solid transparent;
+}
+
+.sc-turn__face::before {
+  left: 0;
+}
+
+.sc-turn__face::after {
+  right: 0;
+}
+
+.sc-turn__pips {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.sc-turn__pip {
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--text);
+  border-radius: 50%;
+}
+
+.sc-turn__pip--on {
+  background: var(--text);
+}
+
+/* ---------- The maze ---------- */
+
+.sc-board-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+
+.sc-board {
+  --w: 9;
+  --h: 9;
+  /* Hedges: lighter than the floor in dark themes, darker in light ones,
+     at least 3:1 against it in every theme. */
+  --hedge: color-mix(in srgb, var(--text) 48%, var(--surface-3));
+  position: relative;
+  width: min(100cqw, 100cqh, 480px);
+  height: min(100cqw, 100cqh, 480px);
+  overflow: hidden;
+  border: clamp(6px, 2.4cqmin, 12px) solid var(--hedge);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg));
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.sc-board:focus {
+  outline: none;
+}
+
+.sc-board:focus-visible {
+  box-shadow: 0 0 0 4px var(--focus);
+}
+
+.sc-board--caught {
+  box-shadow: 0 0 0 4px var(--near);
+}
+
+.sc-board--caught:focus-visible {
+  box-shadow: 0 0 0 4px var(--near), 0 0 0 8px var(--focus);
+}
+
+.sc-cells {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--w), 1fr);
+  grid-template-rows: repeat(var(--h), 1fr);
+}
+
+/* Paths: the board's dark floor with a faint center dot on each square, so
+   the steps can be counted. The border is the outer hedge. */
+.sc-cell {
+  background: radial-gradient(circle, var(--line-strong) 0 6%, transparent 7%);
+}
+
+/* Hedges: one solid shape, rounded where a wall ends. */
+.sc-cell--wall {
+  background: var(--hedge);
+}
+
+.sc-cell--tl { border-top-left-radius: 40%; }
+.sc-cell--tr { border-top-right-radius: 40%; }
+.sc-cell--bl { border-bottom-left-radius: 40%; }
+.sc-cell--br { border-bottom-right-radius: 40%; }
+
+/* Coins, you, the chaser, and the hint ghost sit on squares by --x, --y. */
+.sc-coin,
+.sc-runner,
+.sc-chaser,
+.sc-ghost {
+  position: absolute;
+  top: calc(var(--y, 0) * 100% / var(--h));
+  left: calc(var(--x, 0) * 100% / var(--w));
+  width: calc(100% / var(--w));
+  height: calc(100% / var(--h));
+  display: grid;
+  place-items: center;
+}
+
+/* A coin: a gold disc with a raised rim. */
+.sc-coin {
+  z-index: 1;
+}
+
+.sc-coin::before {
+  content: "";
+  width: 48%;
+  height: 48%;
+  border: 2px solid var(--text);
+  border-radius: 50%;
+  background: radial-gradient(circle, transparent 0 38%, rgba(5, 3, 20, 0.28) 39% 50%, transparent 51%), var(--warm);
+}
+
+.sc-coin--got {
+  visibility: hidden;
+}
+
+/* You: a round critter with round ears and two eyes. */
+.sc-runner {
+  --step: 0ms;
+  --lag: 0ms;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.sc-runner__face {
+  position: relative;
+  width: 64%;
+  height: 60%;
+  margin-top: 10%;
+  border: 2.5px solid var(--on-accent);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 46%, var(--on-accent) 0 9%, transparent 10%),
+    radial-gradient(circle at 66% 46%, var(--on-accent) 0 9%, transparent 10%),
+    radial-gradient(circle at 50% 70%, var(--on-accent) 0 6%, transparent 7%),
+    var(--accent);
+  box-shadow: 0 3px 8px rgba(5, 3, 20, 0.4);
+}
+
+.sc-runner__face::before,
+.sc-runner__face::after {
+  content: "";
+  position: absolute;
+  top: -26%;
+  width: 40%;
+  height: 44%;
+  border: 2.5px solid var(--on-accent);
+  border-radius: 50%;
+  background: var(--accent);
+  z-index: -1;
+}
+
+.sc-runner__face::before {
+  left: -8%;
+}
+
+.sc-runner__face::after {
+  right: -8%;
+}
+
+.sc-runner--home {
+  opacity: 0;
+  transform: scale(0.5);
+}
+
+/* The chaser: a dark, square face with pointed ears and pale eyes. A ring
+   marks the turns it moves after your next step. */
+.sc-chaser {
+  --step: 0ms;
+  --lag: 0ms;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.sc-chaser::before {
+  content: "";
+  position: absolute;
+  width: 90%;
+  height: 90%;
+  border: 3px solid var(--near);
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.sc-chaser--ready::before {
+  opacity: 1;
+}
+
+.sc-chaser__face {
+  position: relative;
+  width: 62%;
+  height: 54%;
+  margin-top: 12%;
+  border: 2px solid var(--bg);
+  border-radius: 26%;
+  background:
+    linear-gradient(var(--bg), var(--bg)) 30% 42% / 18% 16% no-repeat,
+    linear-gradient(var(--bg), var(--bg)) 70% 42% / 18% 16% no-repeat,
+    var(--text);
+}
+
+.sc-chaser__face::before,
+.sc-chaser__face::after {
+  content: "";
+  position: absolute;
+  top: -36%;
+  width: 38%;
+  height: 44%;
+  background: var(--text);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.sc-chaser__face::before {
+  left: -4%;
+}
+
+.sc-chaser__face::after {
+  right: -4%;
+}
+
+.sc-ghost {
+  z-index: 2;
+  pointer-events: none;
+}
+
+.sc-ghost::before {
+  content: "";
+  width: 66%;
+  height: 66%;
+  border: 3px dashed var(--text);
+  border-radius: 50%;
+  opacity: 0.85;
+}
+
+.sc-ghost[hidden] {
+  display: none;
+}
+
+/* Caught: you fade under the chaser. */
+.sc-board--caught .sc-runner__face {
+  opacity: 0.45;
+}
+
+.sc-board--hidden .sc-cells,
+.sc-board--hidden .sc-runner,
+.sc-board--hidden .sc-chaser,
+.sc-board--hidden .sc-ghost {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]) .sc-runner,
+  :root:not([data-motion="reduce"]) .sc-chaser {
+    transition: top var(--step) ease-out var(--lag), left var(--step) ease-out var(--lag), opacity 0.4s ease 0.2s, transform 0.4s ease 0.2s;
+  }
+
+  :root:not([data-motion="reduce"]) .sc-chaser::before {
+    transition: opacity var(--dur) var(--ease);
+  }
+}
+
+/* Between mazes: the maze is covered until Next. */
+.sc-gate {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  text-align: center;
+}
+
+.sc-gate[hidden] {
+  display: none;
+}
+
+.sc-gate__title {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: var(--fs-xl);
+  font-weight: 800;
+}
+
+.sc-gate__text {
+  margin: 0;
+  color: var(--muted);
+}
+
+.sc-gate__go {
+  min-width: 180px;
+  min-height: 56px;
+  margin-top: 6px;
+  font-size: var(--fs-md);
+}
+
+/* ---------- Buttons ---------- */
+
+.sc-controls {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+}
+
+.sc-pad,
+.sc-tools {
+  display: flex;
+  gap: 8px;
+}
+
+.sc-pad__btn {
+  width: 52px;
+  min-height: 50px;
+  padding: 0;
+}
+
+.sc-pad__btn--hint {
+  border: 3px dashed var(--text);
+}
+
+/* Caught: Undo is the way out, so it gets a heavy outline. */
+.sc-tool--urge {
+  border: 3px solid var(--text);
+}
+
+.sc-tool {
+  gap: 6px;
+  min-height: 50px;
+}
+
+.sc-tool .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.sc-hint__cost {
+  padding: 2px 7px;
+  border-radius: var(--r-pill);
+  background: var(--surface-3);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+}
+
+/* Arrows drawn as triangles, pointing the way each button steps. */
+.sc-arrow {
+  width: 0;
+  height: 0;
+  border-top: 8px solid transparent;
+  border-bottom: 8px solid transparent;
+  border-left: 11px solid currentColor;
+}
+
+.sc-arrow--L { transform: rotate(180deg); }
+.sc-arrow--U { transform: rotate(-90deg); }
+.sc-arrow--D { transform: rotate(90deg); }
+
+/* ---------- The three mazes ---------- */
+
+.sc-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-self: start;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-top: 6px solid var(--accent);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.sc-side__title {
+  margin: 0;
+  font-size: var(--fs-md);
+}
+
+.sc-mazes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sc-maze {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--r-sm);
+  color: var(--muted);
+}
+
+.sc-maze--now {
+  border: 2px solid var(--text);
+  color: var(--text);
+}
+
+.sc-maze--done {
+  border-style: solid;
+  color: var(--text);
+}
+
+.sc-maze__name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.sc-maze__name strong {
+  font-family: var(--font-head);
+  font-weight: 800;
+}
+
+.sc-maze__par {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.sc-maze__status {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  text-align: right;
+}
+
+/* The mark: an empty ring while waiting; a filled square when cleared,
+   with a check for par, so it reads without color. */
+.sc-maze__mark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+}
+
+.sc-maze__mark--par,
+.sc-maze__mark--near,
+.sc-maze__mark--over {
+  border: 2px solid var(--text);
+  border-radius: 6px;
+}
+
+.sc-maze__mark--par {
+  background: var(--hit);
+}
+
+.sc-maze__mark--par::after {
+  content: "";
+  width: 9px;
+  height: 5px;
+  margin-top: -2px;
+  border-bottom: 2.5px solid var(--on-accent);
+  border-left: 2.5px solid var(--on-accent);
+  transform: rotate(-45deg);
+}
+
+.sc-maze__mark--near {
+  background: var(--warm);
+}
+
+.sc-maze__mark--over {
+  background: var(--near);
+}
+
+/* ---------- Results ---------- */
+
+.sc-results {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: min(100%, 520px);
+  min-height: 0;
+}
+
+.sc-results[hidden] {
+  display: none;
+}
+
+.sc-results__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+.sc-results__score {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  margin: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-head);
+  line-height: 1;
+  text-align: center;
+}
+
+.sc-results__score strong {
+  align-self: end;
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.sc-results__score span {
+  align-self: start;
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sc-results__title {
+  margin: 0;
+  font-size: var(--fs-xl);
+}
+
+.sc-results__title:focus {
+  outline: none;
+}
+
+.sc-results__sub {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.sc-mazes--results .sc-maze {
+  padding: 10px 14px;
+}
+
+.sc-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+
+.sc-help-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+/* ---------- Medium widths: buttons share one tight row ---------- */
+
+@media (max-width: 1100px) {
+  .sc-controls {
+    gap: 10px;
+  }
+
+  .sc-pad__btn {
+    width: 46px;
+  }
+
+  .sc-tool {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+}
+
+/* ---------- Narrow screens: one column ---------- */
+
+@media (max-width: 760px) {
+  .sc-layout {
+    grid-template-areas:
+      "status"
+      "side"
+      "board"
+      "controls";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    gap: 10px;
+    max-height: none;
+  }
+
+  .sc-side {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .sc-side__title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .sc-side .sc-mazes {
+    flex-direction: row;
+    gap: 6px;
+  }
+
+  .sc-side .sc-maze {
+    flex: 1 1 0;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px;
+    padding: 5px 8px;
+  }
+
+  .sc-side .sc-maze__status,
+  .sc-side .sc-maze__par {
+    display: none;
+  }
+
+  .sc-side .sc-maze__mark {
+    width: 18px;
+    height: 18px;
+  }
+
+  .sc-maze__name {
+    font-size: var(--fs-sm);
+  }
+
+  .sc-level {
+    font-size: var(--fs-md);
+  }
+
+  .sc-status {
+    gap: 8px;
+  }
+
+  .sc-count {
+    gap: 5px;
+  }
+
+  .sc-count__item,
+  .sc-turn {
+    padding: 4px 9px;
+  }
+
+  .sc-count__label {
+    font-size: var(--fs-xs);
+  }
+
+  /* The pips and the ring on the chaser still show whose turn it is. */
+  .sc-turn__text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* Seven buttons in one row: the tool names hide (they stay readable to
+     screen readers) and every button shares the width. */
+  .sc-controls,
+  .sc-pad,
+  .sc-tools {
+    gap: 6px;
+  }
+
+  .sc-controls {
+    width: 100%;
+  }
+
+  .sc-pad {
+    flex: 4 1 0;
+  }
+
+  .sc-tools {
+    flex: 3 1 0;
+  }
+
+  .sc-pad__btn,
+  .sc-tool {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    min-height: 46px;
+    padding: 0;
+  }
+
+  .sc-tool__text,
+  .sc-hint__cost {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .sc-results__score {
+    width: 78px;
+    height: 78px;
+  }
+
+  .sc-results__score strong {
+    font-size: 22px;
+  }
+
+  .sc-results__title {
+    font-size: var(--fs-lg);
+  }
+
+  .sc-results__sub {
+    font-size: var(--fs-sm);
+  }
+}
+
+/* ---------- Short, wide screens: the maze on the left ---------- */
+
+@media (max-height: 520px) and (min-width: 560px) {
+  .sc-layout {
+    grid-template-areas:
+      "board status"
+      "board side"
+      "board controls";
+    grid-template-columns: minmax(0, 50%) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 8px 20px;
+    max-height: none;
+  }
+
+  .sc-status {
+    gap: 8px;
+  }
+
+  .sc-count {
+    gap: 5px;
+  }
+
+  .sc-count__item,
+  .sc-turn {
+    padding: 4px 9px;
+  }
+
+  .sc-turn__text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .sc-side {
+    padding: 8px 12px;
+    border-top-width: 4px;
+    gap: 6px;
+  }
+
+  .sc-mazes {
+    gap: 4px;
+  }
+
+  .sc-maze {
+    padding: 4px 8px;
+  }
+
+  .sc-controls {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .sc-pad__btn,
+  .sc-tool {
+    min-height: 40px;
+  }
+
+  .sc-gate__title {
+    font-size: var(--fs-lg);
+  }
+
+  .sc-gate__go {
+    min-height: 46px;
+  }
+
+  .sc-results {
+    gap: 10px;
+  }
+
+  .sc-results__score {
+    width: 62px;
+    height: 62px;
+  }
+
+  .sc-results__score strong {
+    font-size: 18px;
+  }
+
+  .sc-results__score span {
+    font-size: 10px;
+  }
+
+  .sc-mazes--results .sc-maze {
+    padding: 4px 10px;
+  }
+
+  .sc-actions .btn {
+    min-height: 42px;
+  }
+}

@@ -135,7 +135,10 @@
     return !!v && typeof v === "object" && !Array.isArray(v);
   }
 
-  // Shape: { played, wins, streak, maxStreak, lastWonDay, dist: [], recorded: [] }
+  // Shape: { played, wins, streak, maxStreak, lastWonDay, dist: [], recorded: [],
+  //         best, total }
+  // best and total are only used by scored games (best score so far, and the
+  // sum of every daily score for the average); they are null and 0 otherwise.
   // Any missing or corrupted field is repaired. "recorded" remembers which
   // daily puzzles were already counted, so a refresh never counts one twice.
   function cleanStats(raw, buckets) {
@@ -152,7 +155,9 @@
       maxStreak: count(s.maxStreak),
       lastWonDay: typeof s.lastWonDay === "number" && isFinite(s.lastWonDay) ? Math.floor(s.lastWonDay) : null,
       dist: dist,
-      recorded: Array.isArray(s.recorded) ? s.recorded.filter(function (k) { return typeof k === "string"; }).slice(-60) : []
+      recorded: Array.isArray(s.recorded) ? s.recorded.filter(function (k) { return typeof k === "string"; }).slice(-60) : [],
+      best: typeof s.best === "number" && isFinite(s.best) && s.best >= 0 ? s.best : null,
+      total: typeof s.total === "number" && isFinite(s.total) && s.total >= 0 ? s.total : 0
     };
     if (out.wins > out.played) out.wins = out.played;
     if (out.maxStreak < out.streak) out.maxStreak = out.streak;
@@ -170,6 +175,10 @@
     next.recorded.push(key);
     next.recorded = next.recorded.slice(-60);
     next.played += 1;
+    if (typeof result.score === "number" && isFinite(result.score) && result.score >= 0) {
+      next.total += result.score;
+      if (next.best === null || result.score > next.best) next.best = result.score;
+    }
     if (result.won) {
       next.wins += 1;
       if (next.lastWonDay !== result.day) {
@@ -207,6 +216,11 @@
     return n;
   }
 
+  // Average daily score, rounded, for scored games.
+  function averageScore(stats) {
+    return stats.played ? Math.round(stats.total / stats.played) : 0;
+  }
+
   function winPercent(stats) {
     return stats.played ? Math.round((stats.wins / stats.played) * 100) : 0;
   }
@@ -229,6 +243,7 @@
     applyResult: applyResult,
     visibleStreak: visibleStreak,
     activeStreak: activeStreak,
+    averageScore: averageScore,
     winPercent: winPercent
   };
 

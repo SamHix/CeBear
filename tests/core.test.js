@@ -109,3 +109,20 @@ test("activeStreak counts days in a row with something finished", () => {
   assert.equal(core.activeStreak([10, 9, 9, 8, 6], 10), 3);
   assert.equal(core.activeStreak([7, 8, 9], 10), 3);
 });
+
+test("scored games keep a best score and an average", () => {
+  let s = core.cleanStats(null, 5);
+  assert.equal(s.best, null);
+  assert.equal(core.averageScore(s), 0);
+  s = core.applyResult(s, { day: 0, won: true, bucket: 2, score: 600 });
+  s = core.applyResult(s, { day: 0, won: true, bucket: 2, score: 900 }); // same day: ignored
+  s = core.applyResult(s, { day: 1, won: true, bucket: 4, score: 900 });
+  s = core.applyResult(s, { day: 2, won: true, bucket: 0, score: 0 });
+  assert.equal(s.best, 900);
+  assert.equal(s.total, 1500);
+  assert.equal(core.averageScore(s), 500);
+  assert.equal(s.streak, 3);
+  const bad = core.cleanStats({ best: "x", total: -4 }, 5);
+  assert.equal(bad.best, null);
+  assert.equal(bad.total, 0);
+});

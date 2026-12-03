@@ -680,6 +680,18 @@
     return null;
   }
 
+  // Games in their home/sidebar groups, in registry order. Groups with no
+  // games yet are left out.
+  function gameGroups() {
+    return (REG.groups || [{ id: "", name: "Games" }]).map(function (gr) {
+      return {
+        id: gr.id,
+        name: gr.name,
+        games: REG.games.filter(function (g) { return !REG.groups || g.group === gr.id; })
+      };
+    }).filter(function (gr) { return gr.games.length; });
+  }
+
   function gameUrl(id) {
     return BASE + "games/" + id + "/index.html";
   }
@@ -730,12 +742,14 @@
     var main = el("ul", { className: "nav__list" });
     main.appendChild(el("li", null, [navLink({ href: BASE + "index.html", icon: "home", label: "Home", current: page === "home", title: "Home" })]));
     scroll.appendChild(main);
-    scroll.appendChild(el("p", { className: "nav__heading", id: "nav-games-heading", text: "Games" }));
-    var list = el("ul", { className: "nav__list", "aria-labelledby": "nav-games-heading" });
-    REG.games.forEach(function (g) {
-      list.appendChild(el("li", null, [navLink({ href: gameUrl(g.id), icon: "g-" + g.id, label: g.name, accent: g.accent, current: page === "game" && gameId === g.id, title: g.name })]));
+    gameGroups().forEach(function (gr) {
+      var hid = "nav-group-" + gr.id;
+      var list = el("ul", { className: "nav__list", "aria-labelledby": hid });
+      gr.games.forEach(function (g) {
+        list.appendChild(el("li", null, [navLink({ href: gameUrl(g.id), icon: "g-" + g.id, label: g.name, accent: g.accent, current: page === "game" && gameId === g.id, title: g.name })]));
+      });
+      scroll.appendChild(el("div", { className: "nav__group" }, [el("p", { className: "nav__heading", id: hid, text: gr.name }), list]));
     });
-    scroll.appendChild(list);
     nav.appendChild(scroll);
 
     var foot = el("div", { className: "nav__foot" });
@@ -777,16 +791,19 @@
 
   function buildGamesSheet(gameId) {
     gamesSheet = createDialog("games", "Games", { wide: true });
-    var roster = el("div", { className: "game-roster" });
-    REG.games.forEach(function (g) {
-      var a = el("a", { href: gameUrl(g.id), "aria-current": g.id === gameId ? "page" : null });
-      var glyph = el("span", { className: "nav__glyph", html: icon("g-" + g.id) });
-      glyph.style.setProperty("--link-accent", g.accent);
-      a.appendChild(glyph);
-      a.appendChild(el("span", null, [el("strong", { text: g.name }), el("span", { className: "roster__tag", text: g.tagline })]));
-      roster.appendChild(a);
+    gameGroups().forEach(function (gr) {
+      gamesSheet.body.appendChild(el("h3", { className: "settings__group", text: gr.name }));
+      var roster = el("div", { className: "game-roster" });
+      gr.games.forEach(function (g) {
+        var a = el("a", { href: gameUrl(g.id), "aria-current": g.id === gameId ? "page" : null });
+        var glyph = el("span", { className: "nav__glyph", html: icon("g-" + g.id) });
+        glyph.style.setProperty("--link-accent", g.accent);
+        a.appendChild(glyph);
+        a.appendChild(el("span", null, [el("strong", { text: g.name }), el("span", { className: "roster__tag", text: g.tagline })]));
+        roster.appendChild(a);
+      });
+      gamesSheet.body.appendChild(roster);
     });
-    gamesSheet.body.appendChild(roster);
   }
 
   function buildFooter() {
@@ -949,7 +966,7 @@
   function maybeWelcome() {
     if (readProfile().welcomed) return;
     var d = createDialog("welcome", "Welcome to " + REG.site.name, { initialFocus: "#welcome-name" });
-    d.body.appendChild(el("p", { className: "modal__lead", text: "Ten daily puzzles, plus endless practice. Nothing to sign up for." }));
+    d.body.appendChild(el("p", { className: "modal__lead", text: REG.games.length + " daily games, plus endless practice. Nothing to sign up for." }));
     var label = el("label", { for: "welcome-name", className: "setting__label welcome__label", text: "What should we call you?" });
     var input = el("input", { className: "field welcome__field", id: "welcome-name", type: "text", maxlength: String(NAME_MAX), autocomplete: "given-name", spellcheck: "false", placeholder: "Your first name", "aria-describedby": "welcome-hint" });
     var hint = el("p", { className: "setting__hint welcome__hint", id: "welcome-hint", text: "Optional. Up to 20 characters. It's only used to greet you and stays on this device." });
@@ -1041,6 +1058,10 @@
    *   onPractice   function () that starts a new practice puzzle
    *   canSwitch    function () returning false while switching modes
    *                would interrupt something (optional)
+   *   scored       true for games that end with a score rather than a win
+   *                or loss. Stats then show Played, Best, Average, and the
+   *                streak; any finished daily keeps the streak going. Pass
+   *                score (and won: true) to frame.finish.
    */
   function setupGame(options) {
     var game = findGame(options.id);
@@ -1260,7 +1281,12 @@
       }
 
       if (!result || result.mode === "daily") {
-        var row = el("div", { className: "stat-row" }, [
+        var row = el("div", { className: "stat-row" }, options.scored ? [
+          statBox(stats.played, "Played"),
+          statBox(stats.best === null ? "–" : stats.best, "Best score"),
+          statBox(core.averageScore(stats), "Average"),
+          statBox(visibleStreak(stats, frame.today), "Current streak")
+        ] : [
           statBox(stats.played, "Played"),
           statBox(winPercent(stats), "Win %"),
           statBox(visibleStreak(stats, frame.today), "Current streak"),
@@ -1269,7 +1295,7 @@
         body.appendChild(row);
         body.appendChild(el("h3", { className: "section-title", text: options.distTitle }));
         if (!stats.wins) {
-          body.appendChild(el("p", { className: "empty-note", text: "Win a daily puzzle to start your chart." }));
+          body.appendChild(el("p", { className: "empty-note", text: options.scored ? "Finish a daily game to start your chart." : "Win a daily puzzle to start your chart." }));
         } else {
           var most = Math.max.apply(null, stats.dist) || 1;
           var list = el("ol", { className: "dist" });
@@ -1368,7 +1394,7 @@
       };
       frame.finished = r;
       if (frame.mode === "daily") {
-        recordStats(game.id, buckets, { day: frame.today, won: r.won, bucket: r.bucket, slot: result.slot });
+        recordStats(game.id, buckets, { day: frame.today, won: r.won, bucket: r.bucket, slot: result.slot, score: typeof result.score === "number" ? result.score : undefined });
         if (result.detail !== false) saveDailyStatus(game.id, frame.today, r.won ? "won" : "lost", result.detail || "");
       }
       if (result.silent) return;
@@ -1486,6 +1512,7 @@
     stats: { load: loadStats, clean: cleanStats, apply: applyResult, record: recordStats, visibleStreak: visibleStreak, winPercent: winPercent, activeDays: activeDays, activeStreak: core.activeStreak },
     daily: { status: dailyStatus, save: saveDailyStatus },
     findGame: findGame,
+    gameGroups: gameGroups,
     gameUrl: gameUrl,
     shell: { init: initShell, welcome: maybeWelcome },
     game: { setup: setupGame }

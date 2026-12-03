@@ -10,6 +10,11 @@
  *   tagline  One line for the home page tile.
  *   accent   The game's color. Used for fills, glows, and borders (always
  *            with dark text on top), never as text on the page background.
+ *            Run `node scripts/check-accents.js` after adding one: it checks
+ *            the color is far enough from every other game's and that dark
+ *            text on it passes WCAG AA.
+ *   group    One of the group ids below. Sets where the game is listed in
+ *            the sidebar and on the home page.
  */
 (function (root) {
   "use strict";
@@ -20,20 +25,28 @@
     launch: "2026-12-02"
   };
 
-  var games = [
-    { id: "hunch", name: "Hunch", tagline: "Five letters, six tries. Read the colors and close in.", accent: "#4ADE80" },
-    { id: "huddle", name: "Huddle", tagline: "Sort sixteen words into four secret groups.", accent: "#A78BFA" },
-    { id: "meander", name: "Meander", tagline: "Trace hidden words. One crosses the whole board.", accent: "#22D3EE" },
-    { id: "honeypot", name: "Honeypot", tagline: "Seven letters, one in the middle. How many words can you make?", accent: "#FBBF24" },
-    { id: "nibble", name: "Nibble", tagline: "A bite-size crossword against the clock.", accent: "#FB7185" },
-    { id: "feast", name: "Feast", tagline: "A full crossword for a longer sit.", accent: "#FB923C" },
-    { id: "ringside", name: "Ringside", tagline: "Chain words around the ring until every letter is used.", accent: "#C084FC" },
-    { id: "mosaic", name: "Mosaic", tagline: "Match tiles to peel away their layers.", accent: "#A3E635" },
-    { id: "ninefold", name: "Ninefold", tagline: "Place 1 to 9 in every row, column, and box.", accent: "#2DD4BF" },
-    { id: "kindred", name: "Kindred", tagline: "Find the secret word by how close in meaning you get.", accent: "#60A5FA" }
+  // Home page and sidebar sections, in this order. Empty groups are skipped.
+  var groups = [
+    { id: "words", name: "Words & Logic" },
+    { id: "facts", name: "Quick Facts" },
+    { id: "intuition", name: "Intuition" },
+    { id: "classics", name: "Classics" }
   ];
 
-  var registry = { site: site, games: games };
+  var games = [
+    { id: "hunch", name: "Hunch", tagline: "Five letters, six tries. Read the colors and close in.", accent: "#4ADE80", group: "words" },
+    { id: "huddle", name: "Huddle", tagline: "Sort sixteen words into four secret groups.", accent: "#A78BFA", group: "words" },
+    { id: "meander", name: "Meander", tagline: "Trace hidden words. One crosses the whole board.", accent: "#22D3EE", group: "words" },
+    { id: "honeypot", name: "Honeypot", tagline: "Seven letters, one in the middle. How many words can you make?", accent: "#FBBF24", group: "words" },
+    { id: "nibble", name: "Nibble", tagline: "A bite-size crossword against the clock.", accent: "#FB7185", group: "words" },
+    { id: "feast", name: "Feast", tagline: "A full crossword for a longer sit.", accent: "#FB923C", group: "words" },
+    { id: "ringside", name: "Ringside", tagline: "Chain words around the ring until every letter is used.", accent: "#C084FC", group: "words" },
+    { id: "mosaic", name: "Mosaic", tagline: "Match tiles to peel away their layers.", accent: "#A3E635", group: "words" },
+    { id: "ninefold", name: "Ninefold", tagline: "Place 1 to 9 in every row, column, and box.", accent: "#2DD4BF", group: "words" },
+    { id: "kindred", name: "Kindred", tagline: "Find the secret word by how close in meaning you get.", accent: "#60A5FA", group: "words" }
+  ];
+
+  var registry = { site: site, groups: groups, games: games };
 
   if (typeof module === "object" && module.exports) module.exports = registry;
   else root.CB_REGISTRY = registry;

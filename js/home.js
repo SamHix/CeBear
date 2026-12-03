@@ -317,17 +317,25 @@
 
   function render() {
     var today = CB.time.dayNumber(new Date());
-    var cards = document.querySelector("[data-cards]");
-    cards.innerHTML = "";
+    var holder = document.querySelector("[data-card-groups]");
+    holder.innerHTML = "";
     var done = 0;
     var list = [];
 
-    games.forEach(function (g) {
-      var daily = CB.daily.status(g.id, today);
-      if (daily.status === "won" || daily.status === "lost") done += 1;
-      var streak = CB.stats.visibleStreak(CB.stats.load(g.id, 1), today);
-      list.push({ game: g, daily: daily });
-      cards.appendChild(el("li", null, [gameCard(g, daily, streak)]));
+    CB.gameGroups().forEach(function (gr) {
+      var hid = "group-" + gr.id;
+      var cards = el("ul", { className: "cards", "aria-labelledby": hid });
+      gr.games.forEach(function (g) {
+        var daily = CB.daily.status(g.id, today);
+        if (daily.status === "won" || daily.status === "lost") done += 1;
+        var streak = CB.stats.visibleStreak(CB.stats.load(g.id, 1), today);
+        list.push({ game: g, daily: daily });
+        cards.appendChild(el("li", null, [gameCard(g, daily, streak)]));
+      });
+      holder.appendChild(el("section", { className: "card-group" }, [
+        el("h3", { className: "card-group__title", id: hid, text: gr.name }),
+        cards
+      ]));
     });
 
     renderResume(list);
@@ -338,10 +346,10 @@
       : done + " of " + games.length + " done";
 
     leadEl.textContent = done === 0
-      ? "Ten fresh puzzles are waiting. Pick one and settle in."
+      ? games.length + " fresh daily games are waiting. Pick one and settle in."
       : done === games.length
-        ? "You've cleared every daily puzzle. Practice mode is open any time."
-        : (games.length - done) + (games.length - done === 1 ? " daily puzzle is" : " daily puzzles are") + " still waiting for you.";
+        ? "You've cleared every daily game. Practice mode is open any time."
+        : (games.length - done) + (games.length - done === 1 ? " daily game is" : " daily games are") + " still waiting for you.";
   }
 
   renderGreeting();

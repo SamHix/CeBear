@@ -298,6 +298,17 @@
   font-weight: 600;
 }
 
+.card-group + .card-group {
+  margin-top: var(--sp-5);
+}
+
+.card-group__title {
+  margin-bottom: var(--sp-3);
+  color: var(--muted);
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));

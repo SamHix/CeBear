@@ -1,0 +1,730 @@
+/* ==========================================================================
+   Snug: a cushioned 9 by 9 board, its nine boxes in two soft shades, and
+   pieces made of rounded tiles in three tones of the game's color (light
+   for small pieces, deep for large ones). A piece being aimed shows as a
+   dashed outline; squares that would clear glow; a spot that won't take
+   the piece is striped. The tray sits beside the board, or below it on
+   narrow screens.
+   ========================================================================== */
+
+.sn-stage {
+  justify-content: center;
+}
+
+/* ---------- Layout ---------- */
+
+.sn-layout {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-areas:
+    "status side"
+    "board side";
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 250px);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px 32px;
+  width: min(100%, 860px);
+  min-height: 0;
+  max-height: 680px;
+}
+
+.sn-layout[hidden] {
+  display: none;
+}
+
+.sn-status {
+  grid-area: status;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: min(100%, 520px);
+  justify-self: center;
+}
+
+.sn-board-wrap {
+  grid-area: board;
+}
+
+.sn-side {
+  grid-area: side;
+}
+
+.sn-score {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--font-head);
+  white-space: nowrap;
+}
+
+.sn-score__label {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+.sn-score strong {
+  font-size: var(--fs-xl);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.sn-count {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+}
+
+.sn-count__item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 5px 12px;
+  border: 2px solid transparent;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  font-family: var(--font-head);
+  white-space: nowrap;
+}
+
+.sn-count__item--hot {
+  border-color: var(--text);
+}
+
+.sn-count__label {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.sn-count__item strong {
+  font-size: var(--fs-md);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- The board ---------- */
+
+.sn-board-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+
+.sn-board {
+  position: relative;
+  width: min(100cqw, 100cqh, 520px);
+  height: min(100cqw, 100cqh, 520px);
+  padding: clamp(5px, 1.6cqmin, 10px);
+  border-radius: var(--r-lg);
+  background: var(--surface-3);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.08), 0 6px 18px rgba(5, 3, 20, 0.25);
+  touch-action: none;
+  user-select: none;
+}
+
+.sn-board--aiming {
+  cursor: pointer;
+}
+
+.sn-board:focus {
+  outline: none;
+}
+
+.sn-board:focus-visible {
+  box-shadow: 0 0 0 4px var(--focus);
+}
+
+.sn-cells {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  grid-template-rows: repeat(9, 1fr);
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: calc(var(--r-lg) - 6px);
+}
+
+/* Empty squares: two shades of box, with faint seams between squares and
+   a heavier seam between boxes. */
+.sn-cell {
+  position: relative;
+  background: var(--surface-solid);
+  box-shadow: inset -1px -1px 0 var(--line);
+}
+
+.sn-cell--shade {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface-solid));
+}
+
+.sn-cell--edge-r {
+  box-shadow: inset -2px -1px 0 var(--line-strong);
+}
+
+.sn-cell--edge-b {
+  box-shadow: inset -1px -2px 0 var(--line-strong);
+}
+
+.sn-cell--edge-r.sn-cell--edge-b {
+  box-shadow: inset -2px -2px 0 var(--line-strong);
+}
+
+/* Filled squares: a rounded tile with a light top edge. */
+.sn-cell::before {
+  content: "";
+  position: absolute;
+  inset: 7%;
+  border-radius: 22%;
+  opacity: 0;
+}
+
+.sn-cell--t1::before,
+.sn-cell--t2::before,
+.sn-cell--t3::before {
+  opacity: 1;
+  border: 2px solid color-mix(in srgb, var(--text) 55%, transparent);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.35), inset 0 -3px 0 rgba(5, 3, 20, 0.2);
+}
+
+.sn-cell--t1::before {
+  background: color-mix(in srgb, var(--accent) 72%, #FFFFFF);
+}
+
+.sn-cell--t2::before {
+  background: var(--accent);
+}
+
+.sn-cell--t3::before {
+  background: color-mix(in srgb, var(--accent) 74%, #3A1A10);
+}
+
+/* Aiming: a dashed outline where the piece would go. */
+.sn-cell--ghost::before {
+  opacity: 1;
+  border: 2.5px dashed var(--text);
+  background: color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+/* Won't fit: stripes, so it reads without color. */
+.sn-cell--bad::after {
+  content: "";
+  position: absolute;
+  inset: 7%;
+  border: 2.5px solid var(--text);
+  border-radius: 22%;
+  background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--text) 45%, transparent) 0 3px, transparent 3px 8px);
+}
+
+/* Would clear: filled tiles brighten and get a ring; empty squares in the
+   line fill with a soft glow. */
+.sn-cell--clear::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border: 2.5px solid var(--text);
+  border-radius: 26%;
+}
+
+.sn-cell--clear:not(.sn-cell--ghost)::before {
+  filter: brightness(1.12);
+}
+
+/* Effects: a new tile settles; a cleared tile lifts away. */
+.sn-cell--new::before {
+  animation: sn-settle 0.26s ease-out;
+}
+
+.sn-cell--pop::after {
+  content: "";
+  position: absolute;
+  inset: 7%;
+  border-radius: 22%;
+  background: var(--accent);
+  animation: sn-lift 0.5s ease-out forwards;
+}
+
+@keyframes sn-settle {
+  from {
+    transform: scale(0.8);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes sn-lift {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sn-cell--new::before,
+  .sn-cell--pop::after {
+    animation: none;
+    display: none;
+  }
+}
+
+:root[data-motion="reduce"] .sn-cell--new::before,
+:root[data-motion="reduce"] .sn-cell--pop::after {
+  animation: none;
+  display: none;
+}
+
+.sn-board--over .sn-cells {
+  opacity: 0.4;
+}
+
+/* Nothing fits: a note over the board until the results come. */
+.sn-over {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.sn-over[hidden] {
+  display: none;
+}
+
+.sn-over__title {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: var(--fs-xl);
+  font-weight: 800;
+}
+
+.sn-over__text {
+  margin: 0;
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ---------- The tray ---------- */
+
+.sn-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-self: start;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-top: 6px solid var(--accent);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.sn-side__title {
+  margin: 0;
+  font-size: var(--fs-md);
+}
+
+.sn-tray {
+  --bit: 17px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sn-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 112px;
+  padding: 12px;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--r);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.sn-slot:hover:not(:disabled) {
+  border-color: var(--text);
+}
+
+.sn-slot:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.sn-slot--picked {
+  border: 3px solid var(--text);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
+}
+
+.sn-slot--lifted .sn-art {
+  opacity: 0.25;
+}
+
+.sn-slot--used {
+  border-style: dashed;
+  background: none;
+  cursor: default;
+}
+
+.sn-slot--stuck .sn-art {
+  opacity: 0.4;
+}
+
+.sn-slot:disabled {
+  cursor: default;
+}
+
+.sn-slot__key {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  color: var(--muted);
+  font-family: var(--font-head);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+}
+
+.sn-slot__key::before {
+  content: attr(data-key);
+}
+
+.sn-slot__empty {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.sn-slot__tag {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  background: var(--surface-3);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+}
+
+.sn-tray__note {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+/* A piece drawn as a grid of its squares, in the tray and while dragged. */
+.sn-art {
+  display: inline-grid;
+  grid-template-columns: repeat(var(--w), var(--bit));
+  grid-template-rows: repeat(var(--h), var(--bit));
+  gap: 2px;
+}
+
+.sn-bit--on {
+  border: 1.5px solid color-mix(in srgb, var(--text) 55%, transparent);
+  border-radius: 24%;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+
+.sn-bit--small {
+  background: color-mix(in srgb, var(--accent) 72%, #FFFFFF);
+}
+
+.sn-bit--medium {
+  background: var(--accent);
+}
+
+.sn-bit--large {
+  background: color-mix(in srgb, var(--accent) 74%, #3A1A10);
+}
+
+.sn-float {
+  --bit: var(--cell);
+  position: fixed;
+  z-index: 1000;
+  top: 0;
+  left: 0;
+  gap: 0;
+  pointer-events: none;
+  opacity: 0.9;
+  filter: drop-shadow(0 8px 14px rgba(5, 3, 20, 0.4));
+}
+
+.sn-float .sn-bit--on {
+  margin: 7%;
+  border-width: 2px;
+  border-radius: 22%;
+}
+
+.sn-help-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+/* ---------- Results ---------- */
+
+.sn-results {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: min(100%, 520px);
+  min-height: 0;
+}
+
+.sn-results[hidden] {
+  display: none;
+}
+
+.sn-results__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+.sn-results__score {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  margin: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-head);
+  line-height: 1;
+  text-align: center;
+}
+
+.sn-results__score strong {
+  align-self: end;
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.sn-results__score span {
+  align-self: start;
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sn-results__title {
+  margin: 0;
+  font-size: var(--fs-xl);
+}
+
+.sn-results__title:focus {
+  outline: none;
+}
+
+.sn-results__sub {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.sn-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.sn-fact {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  text-align: center;
+}
+
+.sn-fact dt {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.sn-fact dd {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: var(--fs-lg);
+  font-weight: 800;
+}
+
+.sn-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+
+/* ---------- Narrow screens: board, then the tray in a row ---------- */
+
+@media (max-width: 760px) {
+  .sn-layout {
+    grid-template-areas:
+      "status"
+      "board"
+      "side";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 10px;
+    max-height: none;
+  }
+
+  .sn-side {
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .sn-side__title,
+  .sn-tray__note {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .sn-tray {
+    --bit: 13px;
+    flex-direction: row;
+    gap: 8px;
+  }
+
+  .sn-slot {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 92px;
+    padding: 8px;
+  }
+
+  .sn-score strong {
+    font-size: var(--fs-lg);
+  }
+
+  .sn-count {
+    gap: 5px;
+  }
+
+  .sn-count__item {
+    padding: 4px 9px;
+  }
+
+  .sn-count__label {
+    font-size: var(--fs-xs);
+  }
+
+  .sn-results__score {
+    width: 84px;
+    height: 84px;
+  }
+
+  .sn-results__score strong {
+    font-size: 21px;
+  }
+
+  .sn-results__title {
+    font-size: var(--fs-lg);
+  }
+}
+
+/* ---------- Short, wide screens: the board on the left ---------- */
+
+@media (max-height: 520px) and (min-width: 560px) {
+  .sn-layout {
+    grid-template-areas:
+      "board status"
+      "board side";
+    grid-template-columns: minmax(0, 50%) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 8px 20px;
+    max-height: none;
+  }
+
+  .sn-side {
+    gap: 6px;
+    padding: 8px 12px;
+    border-top-width: 4px;
+  }
+
+  .sn-side__title,
+  .sn-tray__note {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .sn-tray {
+    --bit: 11px;
+    flex-direction: row;
+    gap: 6px;
+  }
+
+  .sn-slot {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 78px;
+    padding: 6px;
+  }
+
+  .sn-count__item {
+    padding: 4px 9px;
+  }
+
+  .sn-results {
+    gap: 10px;
+  }
+
+  .sn-results__score {
+    width: 64px;
+    height: 64px;
+  }
+
+  .sn-results__score strong {
+    font-size: 16px;
+  }
+
+  .sn-results__score span {
+    font-size: 10px;
+  }
+
+  .sn-fact {
+    padding: 6px;
+  }
+
+  .sn-actions .btn {
+    min-height: 42px;
+  }
+}

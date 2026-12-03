@@ -270,7 +270,8 @@
     "g-twine": '<rect x="3" y="3" width="18" height="18" rx="3.5"/><path d="M8 8l4 4h4v4"/><circle cx="8" cy="8" r="1.3"/><circle cx="16" cy="16" r="1.3"/>',
     "g-budge": '<path d="M21 9.5V5.5A2.5 2.5 0 0 0 18.5 3h-13A2.5 2.5 0 0 0 3 5.5v13A2.5 2.5 0 0 0 5.5 21h13a2.5 2.5 0 0 0 2.5-2.5v-4"/><rect x="5.8" y="10" width="8" height="4" rx="1.6"/><path d="M16.5 12h5M19.5 10l2 2-2 2"/>',
     "g-slipkey": '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h3M21 15h-3" stroke-width="3"/><circle cx="8" cy="15" r="2.4"/><path d="M10.4 15H15M15 13v4"/>',
-    "g-scurry": '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v7h5M15 21v-6h-5"/><circle cx="16.5" cy="7.5" r="1.8"/><circle cx="6.5" cy="16.5" r="1.8"/>'
+    "g-scurry": '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v7h5M15 21v-6h-5"/><circle cx="16.5" cy="7.5" r="1.8"/><circle cx="6.5" cy="16.5" r="1.8"/>',
+    "g-snug": '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h12v6H9v6M15 3v6"/><path d="M15 15h6"/>'
   };
 
   function icon(name) {

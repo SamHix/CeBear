@@ -52,7 +52,8 @@
     { id: "twine", name: "Twine", tagline: "Thread letters into words before time runs out.", accent: "#C1C5CD", group: "classics" },
     { id: "budge", name: "Budge", tagline: "Slide the cars aside and drive yours out.", accent: "#8BF9CB", group: "classics" },
     { id: "slipkey", name: "Slipkey", tagline: "Slide until you stop. Keys first, then out.", accent: "#94D1F9", group: "classics" },
-    { id: "scurry", name: "Scurry", tagline: "Grab every coin. Don't get caught.", accent: "#F434F4", group: "classics" }
+    { id: "scurry", name: "Scurry", tagline: "Grab every coin. Don't get caught.", accent: "#F434F4", group: "classics" },
+    { id: "snug", name: "Snug", tagline: "Fit the pieces, clear the lines, stay alive.", accent: "#F49B7B", group: "classics" }
   ];
 
   var registry = { site: site, groups: groups, games: games };

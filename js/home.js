@@ -320,6 +320,26 @@
       s += '<circle cx="115" cy="83" r="8" class="art-accent"/>';
       s += '<path d="M168 104l3 5h5l3-5 1 7v7a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-7z" class="art-guess"/>';
       return s;
+    },
+    snug: function () {
+      // A corner of the board with a nearly full row, and an L-shaped piece
+      // dropping into the gap that will clear it.
+      var x0 = 60;
+      var y0 = 14;
+      var c = 16;
+      var s = '<rect x="' + (x0 - 4) + '" y="' + (y0 - 4) + '" width="' + (7 * c + 8) + '" height="' + (7 * c + 8) + '" rx="8" class="art-soft"/>';
+      var filled = [[0, 6], [1, 6], [2, 6], [5, 6], [6, 6], [0, 5], [1, 5], [6, 5], [0, 4], [6, 4], [5, 5], [0, 3]];
+      filled.forEach(function (f) {
+        s += '<rect x="' + (x0 + f[0] * c + 1.5) + '" y="' + (y0 + f[1] * c + 1.5) + '" width="' + (c - 3) + '" height="' + (c - 3) + '" rx="3.5" class="art-wall"/>';
+      });
+      // The L-shaped gap the piece fits, as one dashed outline.
+      s += '<path d="M' + (x0 + 3 * c + 1.5) + " " + (y0 + 6 * c + 1.5) + "H" + (x0 + 4 * c + 1.5) + "V" + (y0 + 5 * c + 1.5) + "H" + (x0 + 5 * c - 1.5) +
+        "V" + (y0 + 7 * c - 1.5) + "H" + (x0 + 3 * c + 1.5) + 'Z" class="art-line art-dashed"/>';
+      [[3, 2], [4, 2], [4, 1]].forEach(function (f) {
+        s += '<rect x="' + (x0 + f[0] * c + 1.5) + '" y="' + (y0 + f[1] * c + 1.5) + '" width="' + (c - 3) + '" height="' + (c - 3) + '" rx="3.5" class="art-accent"/>';
+      });
+      s += '<path d="M' + (x0 + 4 * c) + " " + (y0 + 3.4 * c) + "v" + (1.2 * c) + "m-5-5 5 5 5-5" + '" class="art-line"/>';
+      return s;
     }
   };
 

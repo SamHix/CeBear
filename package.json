@@ -15,7 +15,8 @@
     "slipkey": "node scripts/build-slipkey.js",
     "validate:slipkey": "node scripts/validate-slipkey.js",
     "scurry": "node scripts/build-scurry.js",
-    "validate:scurry": "node scripts/validate-scurry.js"
+    "validate:scurry": "node scripts/validate-scurry.js",
+    "validate:snug": "node scripts/validate-snug.js"
   },
   "devDependencies": {
     "naughty-words": "1.2.0",

@@ -1,136 +1,194 @@
-# Brain Break
+# cebear
 
-Daily word puzzles in a clean, distraction-free site. No accounts, no ads,
-no tracking. Progress and stats stay in the player's browser.
+Ten daily and unlimited word and logic puzzles. No accounts, no ads, and no
+tracking. Progress, stats, and settings stay in the player's browser.
 
-Built with plain HTML, CSS, and JavaScript. There is no build step and no
-framework, so the folder can be opened or hosted as it is.
+The site is plain HTML, CSS, and JavaScript. There is no build step and no
+framework. Open `index.html` straight from a folder or host the folder as it
+is.
 
 ## Games
 
-| Game     | Puzzle                                  |
-| -------- | --------------------------------------- |
-| Hunch    | Guess the five-letter word in six tries |
-| Longshot | Guess the six-letter word in six tries  |
+| Game     | What you do                                                        | Daily content            |
+| -------- | ------------------------------------------------------------------ | ------------------------ |
+| Hunch    | Guess the five-letter word in six tries                            | 1,881 answer words       |
+| Huddle   | Sort sixteen words into four hidden groups                         | 34 puzzles               |
+| Meander  | Trace theme words on a letter board; one word spans the whole board | 35 themes                |
+| Honeypot | Make words from seven letters, always using the center one         | 40 letter sets           |
+| Nibble   | Solve a 5x5 crossword against the clock                            | 35 grids                 |
+| Feast    | Solve a full 11x11 crossword                                       | 34 grids                 |
+| Ringside | Chain words around a ring of twelve letters                        | 40 boards                |
+| Mosaic   | Match layered tiles to peel them away                              | 40 boards                |
+| Ninefold | Place 1 to 9 in every row, column, and box                         | 40 each of easy, medium, hard |
+| Kindred  | Find the secret word by how close in meaning your guesses are     | 70 answer words          |
 
-Every game gets a new puzzle at midnight in the player's local time. Puzzle
-No. 1 is on the launch date set in `js/registry.js`.
+Every game has a daily puzzle, which changes at midnight in the player's own
+time zone, and a practice mode with unlimited puzzles. Daily puzzle No. 1 is
+on 2 December 2026, set as `launch` in `js/games.js`. When a game runs past
+the end of its list, the daily puzzles start again from the top.
+
+Every puzzle, word group, theme, and clue was written for this site. Word
+lists are filtered from SCOWL. Kindred's word vectors come from GloVe. See
+`credits.html` for every source and license.
 
 ## Features
 
-- Works with a physical keyboard (letters, Enter, Backspace) and the
-  on-screen keyboard (mouse or touch).
-- Fits on one screen while playing, from phones up to 1920x1080 desktops.
-- Light and dark themes, plus a high-contrast option (orange and blue tiles)
-  for colorblind players.
-- Stats per game: played, win %, current and max streak, and a guess
+- A how-to-play popup for each game, shown the first time and from the `?`
+  button.
+- Hints in every game, plus give-up, win, and lose states.
+- Stats per game: played, win %, current and max streak, and a
   distribution chart.
-- Share button that copies a spoiler-free emoji grid.
-- Keyboard accessible, screen reader labels on every row and key, and
-  reduced motion respected.
+- Share buttons that copy a spoiler-free emoji summary.
+- Settings for theme (dark, light), colorblind colors, sound, reduced
+  motion, hard mode, and your name. You can also reset all saved data.
+- An optional welcome popup that asks for a name for the greeting. The
+  greeting changes with the time of day.
+- Full keyboard play, with mouse and touch as well. Screen reader labels and
+  live announcements, aiming for WCAG 2.1 AA.
+- Each game fits on one screen while playing, from phones up to 1920x1080
+  desktops.
 
-## Run it
+## Run it on a Chromebook
 
-Open `index.html` in a browser, or serve the folder:
+### Option 1: open the files (no internet needed after download)
+
+1. On the GitHub page for this repository, switch to the branch you want,
+   then choose **Code** > **Download ZIP**.
+2. Open the **Files** app, go to **Downloads**, and double-click the ZIP. It
+   opens like a folder.
+3. Copy the folder inside it into **My files** (drag it, or press
+   Ctrl+C and Ctrl+V). Games don't run reliably from inside the ZIP.
+4. Open the copied folder and double-click `index.html`. It opens in Chrome.
+5. Optional: bookmark the page (Ctrl+D) so you can get back to it.
+
+Progress saved this way belongs to that copy in Chrome. It isn't shared with
+a hosted copy of the site.
+
+### Option 2: host it
+
+Upload the whole folder to any static host, such as GitHub Pages, Netlify, or
+Cloudflare Pages. Nothing runs on a server.
+
+For GitHub Pages: in the repository, open **Settings** > **Pages**, set the
+source to **Deploy from a branch**, and pick the branch and `/ (root)`. The
+site appears at `https://<user>.github.io/<repo>/` after a minute or two.
+GitHub Pages for a private repository needs a paid GitHub plan.
+
+### Option 3: run a local server (for development)
+
+This needs Linux turned on (**Settings** > **Advanced** > **Developers** >
+**Linux development environment**). In the Terminal app, from the project
+folder:
 
 ```bash
-npm run serve
+python3 -m http.server 8000
 ```
 
-Then visit http://localhost:8000.
+Then open http://localhost:8000 in Chrome.
 
-## Host it
+### Chromebook keys
 
-Upload the whole folder to any static host (GitHub Pages, Netlify,
-Cloudflare Pages, a school web server). Nothing runs on the server.
+- Search+Left / Search+Right work as Home and End (used in the crosswords).
+- Search+Backspace works as Delete.
+- Ctrl+Shift+Plus and Ctrl+Minus zoom the page if you want things bigger or
+  smaller. The layouts adjust to fit.
 
 ## Project layout
 
 ```
-index.html          Home page with a card for each game
-play.html           The game page (play.html?game=<id>)
-css/                site.css (shared), home.css, game.css, fonts.css
-js/registry.js      Site name, launch date, and the list of games
-js/word-core.js     Game rules, daily puzzle, stats, share text (no DOM)
-js/word-game.js     The word game page
-js/home.js          The home page
-js/shell.js         Settings, dialogs, toasts, icons, saved data
-js/theme.js         Applies the theme before the page draws
-data/words-N.js     Word lists, generated by scripts/build-words.js
-scripts/            Word list and font build scripts
-tests/              Unit tests (node --test)
+index.html            Home: greeting, today's puzzles, and a tile per game
+about.html            About the site and how the games work
+credits.html          Fonts, word lists, data, and their licenses
+404.html              Self-contained "page not found" page
+games/<id>/           One folder per game: index.html, its scripts and data
+css/cebear.css        Design tokens (all colors are CSS variables) and shell
+css/game.css          Shared game page layout
+css/crossword.css     Shared crossword layout (Nibble and Feast)
+css/home.css          Home page
+css/fonts.css         Outfit and Inter, embedded so the site works offline
+js/games.js           Site name, launch date, and the list of games
+js/core.js            Dates, storage, stats, random numbers, share text (no DOM)
+js/cebear.js          Shell: navigation, settings, dialogs, toasts, game frame
+js/crossword-core.js  Crossword rules and grid checks (no DOM)
+js/crossword.js       Crossword page used by Nibble and Feast
+js/theme-boot.js      Applies the saved theme before the page draws
+data/                 Shared dictionary and crossword clues
+scripts/              Word list, puzzle, font, and Kindred vector builders
+tests/                Unit tests (node --test)
 ```
 
-## Add a game
+Each game keeps its rules in a `*-core.js` file with no DOM code, so the
+tests can run them in Node.
 
-A new word game with a different length or number of guesses needs two
-steps.
+## Add puzzles
 
-1. Add an entry to `games` in `js/registry.js`:
+Every data file has a comment at the top describing its format. Daily
+puzzles go through each list in order, so add new entries at the end. This
+keeps past days the same. Run `npm test` afterwards: it checks the format of
+every puzzle.
 
-   ```js
-   {
-     id: "my-game",            // used in the URL and saved data
-     name: "My Game",
-     tagline: "One line shown on the home page card.",
-     type: "word",
-     length: 7,
-     maxGuesses: 6,
-     words: "data/words-7.js"
-   }
-   ```
+| Game     | File                         | How to add                                                                            |
+| -------- | ---------------------------- | ------------------------------------------------------------------------------------- |
+| Huddle   | `games/huddle/puzzles.js`    | Four groups of four words, easiest first                                              |
+| Meander  | `games/meander/puzzles.js`   | A clue, a span word, and theme words that total exactly 48 letters                    |
+| Nibble   | `games/nibble/puzzles.js`    | Five rows of letters with `#` for black squares; add any new answers to `data/clues.js` |
+| Feast    | `games/feast/puzzles.js`     | Same as Nibble, with eleven rows                                                      |
+| Kindred  | `games/kindred/answers.js`   | Add a word, then rebuild the vectors (below)                                          |
+| Hunch    | `scripts/not-answers.txt`, `scripts/blocked-words.txt` | Edit, then `npm run words`                                    |
+| Honeypot, Ringside, Mosaic, Ninefold | `scripts/build-puzzles.js` | Raise `COUNT`, then `npm run puzzles`; existing puzzles stay the same |
 
-2. If no word list exists for that length yet, add the length to
-   `LENGTHS` in `scripts/build-words.js` and run `npm run words`.
+Crossword clues live in `data/clues.js` as `answer|clue` lines. A puzzle can
+override a clue with its own `clues` object, for example when an answer needs
+a different meaning in that grid.
 
-The home page card, game page, help, stats, and share text are created from
-the registry entry. Games that aren't word games need their own page script;
-use `js/word-game.js` as the pattern and give the game a new `type`.
+## Kindred's word vectors
 
-## Word lists
+`games/kindred/vectors.js` holds 3,000 words, each with a 100-number vector,
+stored as signed bytes. It's about 410 KB. A guess's rank comes from cosine
+similarity to the secret word. The game's "How Kindred measures closeness"
+popup explains the method and its limits to players.
 
-Answers come from the most common SCOWL words in US spelling. Any reasonable
-English spelling is accepted as a guess.
+To rebuild it, for example after adding answers:
 
-- `scripts/blocked-words.txt`: never accepted, as an answer or a guess.
-  Profanity from the `naughty-words` package is blocked too.
-- `scripts/not-answers.txt`: accepted as a guess but never chosen as an
-  answer (mature themes, slang, names, words with a second meaning).
+```bash
+npm install --no-save wink-embeddings-sg-100d@1.1.0
+```
 
-After editing either file, rebuild:
+```bash
+npm run kindred
+```
+
+To use better embeddings, write a file with the same shape (`dims`, `scale`,
+`words`, `data`; see the header `scripts/build-kindred.js` writes). Keep
+every answer in `words`. Set `KINDRED_VOCAB` to change the vocabulary size.
+
+## Tests
 
 ```bash
 npm install
 ```
 
 ```bash
-npm run words
-```
-
-Rebuilding reshuffles the answers, including today's. Anyone partway
-through today's puzzle will start it over, so publish new lists late in the
-evening. Saved stats and streaks are not affected.
-
-## Tests
-
-```bash
 npm test
 ```
 
-Covers scoring (including repeated letters), daily puzzle numbers across
-daylight saving changes, streaks, saved data recovery, share text, and the
-word lists.
+The unit tests cover scoring, daily numbering across daylight saving
+changes, streaks, recovery from damaged saved data, share text, every puzzle
+bank, the crossword grids and clues, and Kindred's ranking. `TESTING.md` has
+the checklist for testing by hand.
 
-## Fonts
+## Saved data
 
-The site uses Inter, embedded in `css/fonts.css` so it also works when
-opened straight from disk. To regenerate that file:
-
-```bash
-npm run fonts
-```
+Everything is stored in `localStorage` under keys starting with
+`cebear:v1:`. Damaged or unreadable entries are ignored and replaced, so a
+bad value never stops a game from loading. **Settings** > **Reset all data**
+clears everything after a confirmation.
 
 ## Licenses
 
-- Word lists: SCOWL, see `data/WORDS-LICENSE.txt`.
-- Inter font: SIL Open Font License, see `assets/fonts/LICENSE-inter.txt`.
+- Code and puzzle content: written for cebear.
+- Word lists: SCOWL. See `data/WORDS-LICENSE.txt`.
+- Fonts: Outfit and Inter, SIL Open Font License. See `assets/fonts/`.
+- Kindred vectors: derived from GloVe (Public Domain Dedication and License)
+  through wink-embeddings-sg-100d (MIT).
+- Icons and sounds: drawn and synthesized in code for cebear.

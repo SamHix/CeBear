@@ -129,8 +129,9 @@
 
   /*
    * Rebuilds trustworthy progress from saved data. The saved board must
-   * come from the starting board by clearing layers only, and must still
-   * be balanced; otherwise the puzzle starts over.
+   * come from the starting board by clearing layers only, must still be
+   * balanced, and must match the saved match count; otherwise the board
+   * starts over.
    */
   function cleanProgress(raw, start) {
     var out = { tiles: start.slice(), misses: 0, matches: 0, hints: 0 };
@@ -140,10 +141,16 @@
       for (var l = 0; l < LAYERS; l++) if (tile[l] !== EMPTY && tile[l] !== start[i][l]) return false;
       return true;
     });
-    if (fromStart && balanced(t)) out.tiles = t.slice();
     var whole = function (n, max) { return n === Math.floor(n) && n >= 0 ? Math.min(n, max) : 0; };
+    var matches = whole(raw.matches, 9999);
+    // Each match clears one to three layers from each of two tiles, so the
+    // layers gone must fit the number of matches played.
+    var gone = fromStart ? layersLeft(start) - layersLeft(t) : -1;
+    if (fromStart && balanced(t) && gone >= 2 * matches && gone <= 6 * matches) {
+      out.tiles = t.slice();
+      out.matches = matches;
+    }
     out.misses = whole(raw.misses, HEARTS);
-    out.matches = whole(raw.matches, 9999);
     out.hints = whole(raw.hints, MAX_HINTS);
     return out;
   }

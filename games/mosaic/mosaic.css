@@ -1,0 +1,266 @@
+/* ==========================================================================
+   Mosaic: a board of layered "sticker" tiles. Each layer kind has its own
+   shape and color (colors below, per theme). The board sizes itself to the
+   space it's given, so the whole game fits without scrolling.
+   ========================================================================== */
+
+.mo-stage {
+  /* Kind colors, shared by all three layers */
+  --mo-0: #FF7096;
+  --mo-1: #FFC24D;
+  --mo-2: #45E3D3;
+  --mo-3: #A78BFA;
+  --mo-4: #A3E635;
+  /* Outline drawn around every shape so layers stay apart */
+  --mo-ink: #17112E;
+  gap: 10px;
+}
+
+:root[data-theme="light"] .mo-stage {
+  --mo-0: #F0507A;
+  --mo-1: #F5A623;
+  --mo-2: #1FB8A8;
+  --mo-3: #8B6CF0;
+  --mo-4: #7CB518;
+}
+
+/* Colorblind mode: a palette chosen to stay distinct for common types of
+   color vision deficiency. Shapes already tell every kind apart. */
+:root[data-colorblind="on"] .mo-stage {
+  --mo-0: #E69F00;
+  --mo-1: #56B4E9;
+  --mo-2: #009E73;
+  --mo-3: #F0E442;
+  --mo-4: #CC79A7;
+}
+
+.mo-k0 { --c: var(--mo-0); }
+.mo-k1 { --c: var(--mo-1); }
+.mo-k2 { --c: var(--mo-2); }
+.mo-k3 { --c: var(--mo-3); }
+.mo-k4 { --c: var(--mo-4); }
+
+/* ---------- Status ---------- */
+
+.mo-status {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 24px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.mo-status strong {
+  color: var(--text);
+  font-family: var(--font-head);
+  font-size: 18px;
+}
+
+.mo-hearts {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.mo-heart {
+  display: inline-flex;
+  color: var(--danger);
+}
+
+.mo-heart .icon {
+  width: 26px;
+  height: 26px;
+  fill: currentColor;
+}
+
+.mo-heart--lost {
+  color: var(--faint);
+}
+
+.mo-heart--lost .icon {
+  fill: none;
+}
+
+/* ---------- Board ---------- */
+
+.mo-board-wrap {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  width: 100%;
+  min-height: 0;
+  container-type: size;
+}
+
+.mo-board {
+  --cols: 6;
+  --rows: 5;
+  --gap: clamp(6px, 1.6cqmin, 14px);
+  --t: min((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols), (100cqh - (var(--rows) - 1) * var(--gap)) / var(--rows), 128px);
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--t));
+  grid-template-rows: repeat(var(--rows), var(--t));
+  gap: var(--gap);
+}
+
+.mo-board:focus {
+  outline: none;
+}
+
+.mo-tile {
+  display: grid;
+  place-items: center;
+  width: var(--t);
+  height: var(--t);
+  padding: 7%;
+  border: 2px solid var(--line);
+  border-radius: 22%;
+  background: var(--surface-2);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: transform 140ms var(--ease), border-color 140ms var(--ease), box-shadow 140ms var(--ease), background-color 140ms var(--ease);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.mo-tile:hover:not(.mo-tile--cleared) {
+  border-color: var(--line-strong);
+  transform: translateY(-2px);
+}
+
+.mo-tile:focus {
+  outline: none;
+}
+
+.mo-tile:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.mo-tile--picked,
+.mo-tile--picked:hover:not(.mo-tile--cleared) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface-2));
+  box-shadow: 0 0 0 3px var(--accent), 0 10px 26px -8px var(--accent);
+  transform: translateY(-4px);
+}
+
+.mo-tile--hint {
+  border-style: dashed;
+  border-color: var(--text);
+  animation: mo-glow 1.4s var(--ease) infinite;
+}
+
+@keyframes mo-glow {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 70%, transparent); }
+  50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+
+.mo-tile--cleared {
+  border: 2px dashed var(--line);
+  background: transparent;
+  box-shadow: none;
+  cursor: default;
+}
+
+.mo-board--locked .mo-tile {
+  cursor: default;
+}
+
+/* ---------- Tile art ---------- */
+
+.mo-art {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.mo-art g[data-layer] {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.mo-base {
+  fill: var(--c);
+  stroke: var(--mo-ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.mo-mid {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mo-mid__halo {
+  stroke: var(--mo-ink);
+  stroke-width: 12;
+}
+
+.mo-mid__line {
+  stroke: var(--c);
+  stroke-width: 6;
+}
+
+.mo-center {
+  fill: var(--c);
+  stroke: var(--mo-ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.mo-line {
+  flex: none;
+}
+
+.mo-help-list {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  padding-left: 20px;
+  list-style: disc;
+}
+
+/* ---------- Tall, narrow screens: five columns, six rows ---------- */
+
+@media (max-width: 899px) and (orientation: portrait) {
+  .mo-board {
+    --cols: 5;
+    --rows: 6;
+  }
+}
+
+@media (max-width: 480px) {
+  .mo-tile {
+    padding: 6%;
+    border-radius: 20%;
+  }
+
+  .mo-status {
+    gap: 4px 16px;
+    font-size: 14px;
+  }
+
+  .mo-heart .icon {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+/* Phones held sideways: the board fills the height. */
+@media (max-height: 500px) and (min-aspect-ratio: 4/3) {
+  .mo-stage {
+    gap: 4px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .mo-line {
+    display: none;
+  }
+}

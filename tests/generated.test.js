@@ -225,4 +225,7 @@ test("mosaic: progress must come from the start board", () => {
   forged[0] = forged[0] === "000" ? "111" : "000";
   assert.deepEqual(Mosaic.cleanProgress({ tiles: forged }, start).tiles, start);
   assert.equal(Mosaic.cleanProgress({ misses: 99 }, start).misses, Mosaic.HEARTS);
+  const allGone = start.map(() => "---");
+  assert.deepEqual(Mosaic.cleanProgress({ tiles: allGone, matches: 0 }, start).tiles, start, "cleared layers need matches to explain them");
+  assert.deepEqual(Mosaic.cleanProgress({ tiles: after, matches: 0 }, start).tiles, start);
 });

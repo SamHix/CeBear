@@ -211,6 +211,17 @@
       s += '<rect x="148" y="104" width="72" height="22" rx="7" class="art-soft"/>';
       s += '<rect x="20" y="104" width="118" height="22" rx="7" class="art-soft"/>';
       return s;
+    },
+
+    sizewise: function () {
+      // A guess and the real size as bars on one scale, over the slider.
+      var s = '<rect x="18" y="98" width="204" height="3" rx="1.5" class="art-tick"/>';
+      s += '<rect x="64" y="56" width="40" height="40" rx="5" class="art-guess art-dashed"/>';
+      s += '<rect x="136" y="16" width="40" height="80" rx="5" class="art-accent"/>';
+      s += '<rect x="20" y="114" width="200" height="8" rx="4" class="art-soft"/>';
+      s += '<rect x="20" y="114" width="128" height="8" rx="4" class="art-accent-soft"/>';
+      s += '<circle cx="148" cy="118" r="10" class="art-guess"/>';
+      return s;
     }
   };
 

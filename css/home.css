@@ -630,6 +630,10 @@
   stroke-width: 3;
 }
 
+.art-dashed {
+  stroke-dasharray: 7 5;
+}
+
 .art-digit {
   fill: var(--text);
   font-family: var(--font-head);

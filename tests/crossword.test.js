@@ -80,13 +80,43 @@ test("crossword: moving after typing and between answers", () => {
   const p = X.parse(MINI);
   const letters = p.solution.map(() => "");
   const apart = p.entries[1];
+  const at = (entry, cell) => ({ entry, cell });
   letters[apart.cells[0]] = "a";
-  assert.equal(X.afterTyping(letters, p, 1, apart.cells[0]), apart.cells[1]);
+  assert.deepEqual(X.afterTyping(letters, p, 1, apart.cells[0]), at(1, apart.cells[1]));
   letters[apart.cells[2]] = "a";
   letters[apart.cells[1]] = "p";
-  assert.equal(X.afterTyping(letters, p, 1, apart.cells[1]), apart.cells[3], "skips filled squares");
+  assert.deepEqual(X.afterTyping(letters, p, 1, apart.cells[1]), at(1, apart.cells[3]), "skips filled squares");
+  assert.deepEqual(X.afterTyping(letters, p, 1, apart.cells[1], { skipFilled: false }), at(1, apart.cells[2]), "can stop on filled squares");
+  letters[apart.cells[4]] = "t";
+  assert.deepEqual(X.afterTyping(letters, p, 1, apart.cells[4]), at(1, apart.cells[3]), "goes back for an earlier gap");
   apart.cells.forEach((c) => (letters[c] = "x"));
-  assert.equal(X.afterTyping(letters, p, 1, apart.cells[4]), apart.cells[4], "stays at the end when full");
+  assert.deepEqual(X.afterTyping(letters, p, 1, apart.cells[4]), at(2, p.entries[2].cells[0]),
+    "a finished answer moves on to the next open one");
+  letters[p.entries[2].cells[0]] = "r";
+  assert.deepEqual(X.afterTyping(letters, p, 1, apart.cells[4]), at(2, p.entries[2].cells[1]), "lands on the first empty square of a part-filled answer");
+  letters[p.entries[2].cells[0]] = "";
+  assert.deepEqual(X.afterTyping(letters, p, 1, apart.cells[4], { autoAdvance: false }), at(1, apart.cells[4]), "stays put without auto-advance");
+  assert.deepEqual(X.afterTyping(letters, p, 1, apart.cells[2], { autoAdvance: false }), at(1, apart.cells[3]), "steps on inside a full answer");
+
+  // Across runs out, so the next open answer is a Down one; Down wraps to Across.
+  const across = p.solution.map((ch, i) => (ch && p.entries.slice(0, 5).some((e) => e.cells.includes(i)) ? ch : ""));
+  const lastAcross = p.entries[4];
+  const downOnly = across.slice();
+  p.entries.forEach((e, k) => { if (k !== 9) e.cells.forEach((c) => (downOnly[c] = downOnly[c] || "x")); });
+  downOnly[p.entries[9].cells[0]] = "";
+  assert.equal(X.afterTyping(downOnly, p, 4, lastAcross.cells[2]).entry, 9, "after the last Across, the next open Down");
+  const wrap = p.solution.map(() => "x");
+  wrap[p.entries[0].cells[1]] = "";
+  assert.deepEqual(X.afterTyping(wrap, p, 9, p.entries[9].cells[2]), at(0, p.entries[0].cells[1]), "after the last Down, back to Across");
+
+  const full = p.solution.slice();
+  full[apart.cells[0]] = "z";
+  assert.deepEqual(X.afterTyping(full, p, 1, apart.cells[4]), at(1, apart.cells[4]), "a full grid never moves on");
+
+  assert.deepEqual(X.stepBack(p, 1, apart.cells[2]), at(1, apart.cells[1]));
+  assert.deepEqual(X.stepBack(p, 1, apart.cells[0]), at(0, p.entries[0].cells[2]), "Backspace crosses into the previous answer");
+  assert.deepEqual(X.stepBack(p, 0, p.entries[0].cells[0]), at(0, p.entries[0].cells[0]), "the first square stays put");
+
   assert.equal(X.nextEntry(letters, p, 0, 1), 2, "skips a full answer");
   assert.equal(X.nextEntry(letters, p, 0, -1), 9, "wraps backwards");
   assert.equal(X.moveFrom(p, 1, 0, -1), -1, "nothing left of 1 Across");

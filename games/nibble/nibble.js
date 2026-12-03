@@ -16,9 +16,9 @@
     shareGrid: true,
     help: [
       "Fill the small grid by answering the clues, as fast as you can.",
-      "Click a square or a clue to choose where to type. Click the square again, or press Space, to switch between Across and Down.",
-      "Arrow keys move, Backspace erases, and Enter jumps to the next clue.",
-      "Check marks wrong letters. Hint fills in one square.",
+      "Click a square or a clue to type there. Click the square again, or press Space, to switch direction.",
+      "Finish an answer and the cursor moves on to the next open one.",
+      "Arrows move. Tab or Enter goes to the next clue; add Shift to go back. Escape leaves the grid.",
       "The clock stops when you solve it. There's a new puzzle every day."
     ]
   });

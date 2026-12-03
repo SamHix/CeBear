@@ -330,8 +330,27 @@
 
     function goEntry(k) {
       var e = p.entries[k];
+      var from = entry();
       dir = e.dir;
       select(X.firstOpen(letters, e), true);
+      if (from !== k) flashWord();
+    }
+
+    // A quick glow on the answer the cursor just jumped to.
+    function flashWord() {
+      gridEl.classList.remove("xw-grid--jump");
+      void gridEl.offsetWidth; // restart the animation
+      gridEl.classList.add("xw-grid--jump");
+    }
+    gridEl.addEventListener("animationend", function () { gridEl.classList.remove("xw-grid--jump"); });
+
+    function cursorOptions() {
+      var s = CB.settings.get();
+      return { skipFilled: s.skipFilled, autoAdvance: s.autoAdvance };
+    }
+
+    function isRevealed(i) {
+      return revealed.indexOf(i) !== -1;
     }
 
     function stepEntry(delta) {
@@ -364,33 +383,38 @@
       var cur = entry();
       if (cur === null) return;
       var i = selected;
-      if (revealed.indexOf(i) === -1 && letters[i] !== ch) {
+      if (!isRevealed(i) && letters[i] !== ch) {
         letters[i] = ch;
         delete wrong[i];
       }
       CB.sound.play("tap");
-      selected = X.afterTyping(letters, p, cur, i);
+      var next = X.afterTyping(letters, p, cur, i, cursorOptions());
+      dir = p.entries[next.entry].dir;
+      selected = next.cell;
       afterChange();
-      if (!locked()) CB.fx.pop(cells[i], 1.08);
+      if (!locked()) {
+        CB.fx.pop(cells[i], 1.08);
+        if (next.entry !== cur) flashWord();
+      }
     }
 
     function backspace() {
       if (locked()) return;
       if (selected < 0) return;
       var i = selected;
-      if (letters[i] && revealed.indexOf(i) === -1) {
+      if (letters[i] && !isRevealed(i)) {
         letters[i] = "";
         delete wrong[i];
       } else {
+        // An empty (or hint-filled) square: step back one and erase there.
         var cur = entry();
-        var e = cur !== null ? p.entries[cur] : null;
-        var at = e ? e.cells.indexOf(i) : -1;
-        if (at > 0) {
-          selected = e.cells[at - 1];
-          if (revealed.indexOf(selected) === -1) {
-            letters[selected] = "";
-            delete wrong[selected];
-          }
+        if (cur === null) return;
+        var back = X.stepBack(p, cur, i);
+        dir = p.entries[back.entry].dir;
+        selected = back.cell;
+        if (!isRevealed(selected)) {
+          letters[selected] = "";
+          delete wrong[selected];
         }
       }
       afterChange();
@@ -648,6 +672,7 @@
         selected = -1;
       } else {
         dir = "across";
+        selected = -1;
         goEntry(X.nextEntry(letters, p, p.entries.length - 1, 1));
       }
       saveProgress();
@@ -697,6 +722,20 @@
       if (key === "Delete") {
         event.preventDefault();
         erase();
+        return;
+      }
+      // Inside the grid, Tab moves between clues and Escape hands focus
+      // back to the page, so keyboard users can always leave the grid.
+      var inGrid = !!(event.target && event.target.closest && event.target.closest("[data-grid]"));
+      if (key === "Tab" && inGrid && !locked()) {
+        event.preventDefault();
+        stepEntry(event.shiftKey ? -1 : 1);
+        focusSelected();
+        return;
+      }
+      if (key === "Escape" && inGrid) {
+        event.preventDefault();
+        barClue.focus();
         return;
       }
       if (onControl) return;

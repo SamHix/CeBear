@@ -104,7 +104,11 @@
       sound: raw.sound !== false,
       // null means "follow the device setting"
       reduceMotion: typeof raw.reduceMotion === "boolean" ? raw.reduceMotion : null,
-      hardMode: raw.hardMode === true
+      hardMode: raw.hardMode === true,
+      hideTimer: raw.hideTimer === true,
+      // Crosswords: both on unless the player turned them off.
+      autoAdvance: raw.autoAdvance !== false,
+      skipFilled: raw.skipFilled !== false
     };
   }
 
@@ -788,6 +792,16 @@
       ["hardMode", "Hard mode", "No hints in any game, and crosswords can't check squares. Hunch makes you reuse letters you've found, and Huddle stops telling you when you're one away.", function () { return readSettings().hardMode; }]
     ];
     toggles.forEach(function (t) {
+      var sw = makeSwitch(t[3], function (on) { setSetting(t[0], on); });
+      syncers.push(sw.sync);
+      body.appendChild(settingRow(t[1], t[2], sw));
+    });
+
+    body.appendChild(el("h3", { className: "settings__group", text: "Crosswords" }));
+    [
+      ["autoAdvance", "Auto-advance to next word", "When you finish an answer, jump to the next one that still has empty squares.", function () { return readSettings().autoAdvance; }],
+      ["skipFilled", "Skip filled cells", "While typing, jump over squares that already have a letter.", function () { return readSettings().skipFilled; }]
+    ].forEach(function (t) {
       var sw = makeSwitch(t[3], function (on) { setSetting(t[0], on); });
       syncers.push(sw.sync);
       body.appendChild(settingRow(t[1], t[2], sw));

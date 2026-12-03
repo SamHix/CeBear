@@ -191,16 +191,45 @@
     return -1;
   }
 
-  // Where to go after typing into `cell`: the next empty square of the
-  // entry (wrapping round), or the next square if the entry is full.
-  function afterTyping(letters, p, entryIndex, cell) {
+  // Where the cursor goes after a letter is typed into `cell` of an entry.
+  // Returns { entry, cell }; the entry changes when the cursor moves on to
+  // another answer.
+  //   skipFilled   jump over squares that already hold a letter (default on)
+  //   autoAdvance  when the answer is complete, move to the next answer that
+  //                still has an empty square (default on)
+  // Once every square is full the cursor never leaves the answer, so the
+  // player isn't sent round the grid while they look for a mistake.
+  function afterTyping(letters, p, entryIndex, cell, options) {
+    var opts = options || {};
+    var skipFilled = opts.skipFilled !== false;
+    var autoAdvance = opts.autoAdvance !== false;
     var e = p.entries[entryIndex];
     var at = e.cells.indexOf(cell);
+    var stay = { entry: entryIndex, cell: at + 1 < e.cells.length ? e.cells[at + 1] : cell };
+    var moveOn = function () {
+      if (!autoAdvance || isFull(letters, p)) return stay;
+      var next = nextEntry(letters, p, entryIndex, 1);
+      return { entry: next, cell: firstOpen(letters, p.entries[next]) };
+    };
+    if (!skipFilled) return at + 1 < e.cells.length ? stay : moveOn();
+    // The next empty square after this one, then any earlier one.
     for (var step = 1; step < e.cells.length; step++) {
       var j = e.cells[(at + step) % e.cells.length];
-      if (!letters[j]) return j;
+      if (!letters[j]) return { entry: entryIndex, cell: j };
     }
-    return at + 1 < e.cells.length ? e.cells[at + 1] : cell;
+    return moveOn();
+  }
+
+  // Where Backspace goes from an empty square: the square before it in the
+  // same answer, or the last square of the previous answer. The very first
+  // square of the first answer stays put.
+  function stepBack(p, entryIndex, cell) {
+    var e = p.entries[entryIndex];
+    var at = e.cells.indexOf(cell);
+    if (at > 0) return { entry: entryIndex, cell: e.cells[at - 1] };
+    if (entryIndex === 0) return { entry: 0, cell: cell };
+    var prev = p.entries[entryIndex - 1];
+    return { entry: entryIndex - 1, cell: prev.cells[prev.cells.length - 1] };
   }
 
   function entryHasGap(letters, e) {
@@ -250,6 +279,7 @@
     wrongCells: wrongCells,
     hintCell: hintCell,
     afterTyping: afterTyping,
+    stepBack: stepBack,
     nextEntry: nextEntry,
     firstOpen: firstOpen,
     moveFrom: moveFrom

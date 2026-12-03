@@ -16,10 +16,10 @@
     shareGrid: false,
     help: [
       "Fill the whole grid by answering the Across and Down clues.",
-      "Click a square or a clue to choose where to type. Click the square again, or press Space, to switch direction.",
-      "Arrow keys move, Backspace erases, and Enter jumps to the next open clue.",
-      "Check marks wrong letters. Hint fills in one square.",
-      "Your progress saves as you go, so you can come back later. There's a new puzzle every day."
+      "Click a square or a clue to type there. Click the square again, or press Space, to switch direction.",
+      "Finish an answer and the cursor moves on to the next open one.",
+      "Arrows move. Tab or Enter goes to the next clue; add Shift to go back. Escape leaves the grid.",
+      "Progress saves as you go. There's a new puzzle every day."
     ]
   });
 })();

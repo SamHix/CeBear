@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <title>Twine | cebear</title>
+  <meta name="description" content="Thread letters into words before time runs out. Two minutes on a four by four board of letters, with a new board every day. A daily game from cebear.">
+  <meta name="theme-color" content="#14102A">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../css/fonts.css">
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/cebear.css">
+  <link rel="stylesheet" href="../../css/game.css">
+  <link rel="stylesheet" href="twine.css">
+  <script src="../../js/theme-boot.js"></script>
+</head>
+<body class="page-game">
+  <a class="skip-link" href="#stage">Skip to the game</a>
+  <div class="app">
+    <nav class="nav" data-nav aria-label="Main"></nav>
+    <div class="main">
+      <main class="game" id="main">
+        <header class="game-head" data-game-head></header>
+        <div class="stage tw-stage" id="stage" data-stage>
+          <div class="tw-layout" data-layout>
+            <div class="tw-status">
+              <div class="timer tw-timer" data-timer>
+                <span class="tw-timer__bar" aria-hidden="true"><span class="tw-timer__fill" data-timer-fill></span></span>
+                <span class="visually-hidden">Time left </span>
+                <span class="tw-timer__text" data-clock></span>
+              </div>
+              <p class="tw-score" data-score-line></p>
+            </div>
+            <p class="tw-word" data-word aria-hidden="true"><span class="tw-word__text" data-word-text></span><span class="tw-word__note" data-feedback></span></p>
+            <div class="tw-board-wrap">
+              <div class="tw-board" data-board role="group" aria-label="Letter board" aria-describedby="tw-board-help">
+                <svg class="tw-thread" data-thread aria-hidden="true" focusable="false"></svg>
+              </div>
+              <div class="tw-gate" data-gate hidden>
+                <p class="tw-gate__title">Two minutes on the clock.</p>
+                <p class="tw-gate__text">The letters show when you start.</p>
+                <button type="button" class="btn btn--accent tw-gate__go" data-start>Start</button>
+              </div>
+              <p class="visually-hidden" id="tw-board-help">Type a word and press Enter, or move between tiles with the arrow keys and press Space to add a letter.</p>
+            </div>
+            <div class="tw-controls" data-controls>
+              <button type="button" class="btn btn--ghost tw-shuffle" data-shuffle></button>
+              <button type="button" class="btn btn--ghost" data-clear>Clear</button>
+              <button type="button" class="btn btn--accent tw-enter" data-enter>Enter</button>
+            </div>
+            <div class="tw-side">
+              <h2 class="tw-found__title" data-found-title></h2>
+              <p class="tw-found__empty" data-found-empty>Words you find show up here, newest first.</p>
+              <ol class="tw-found__list" data-found-list aria-label="Words found, newest first"></ol>
+            </div>
+          </div>
+          <section class="tw-results" data-results hidden aria-labelledby="tw-results-title">
+            <div class="tw-results__head">
+              <p class="tw-results__score" data-results-score></p>
+              <div>
+                <h2 class="tw-results__title" id="tw-results-title" data-results-title tabindex="-1"></h2>
+                <p class="tw-results__sub" data-results-sub></p>
+              </div>
+            </div>
+            <div class="tw-results__body">
+              <div class="tw-mini" data-mini aria-hidden="true"></div>
+              <div class="tw-all">
+                <h3 class="tw-all__title">Every common word on this board</h3>
+                <p class="tw-all__key"><span class="tw-all__swatch tw-all__swatch--found" aria-hidden="true"></span> found <span class="tw-all__swatch" aria-hidden="true"></span> missed</p>
+                <div class="tw-all__groups" data-all></div>
+              </div>
+            </div>
+            <div class="tw-actions">
+              <button type="button" class="btn btn--accent" data-again></button>
+              <button type="button" class="btn btn--ghost" data-show-stats>See stats</button>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="../../js/games.js"></script>
+  <script src="../../js/core.js"></script>
+  <script src="../../js/cebear.js"></script>
+  <script src="../../data/dict-common.js"></script>
+  <script src="../../data/dict-extra.js"></script>
+  <script src="twine-core.js"></script>
+  <script src="twine.js"></script>
+</body>
+</html>

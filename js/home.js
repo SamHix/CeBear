@@ -249,6 +249,22 @@
       s += '<rect x="180" y="60" width="34" height="22" rx="3" class="art-accent"/>';
       s += '</g>';
       return s;
+    },
+    twine: function () {
+      // A board of tiles with a thread through the ones in a word.
+      var on = { 0: true, 5: true, 6: true, 11: true };
+      var s = "";
+      var centers = {};
+      for (var i = 0; i < 16; i++) {
+        var x = 64 + (i % 4) * 28;
+        var y = 13 + Math.floor(i / 4) * 28;
+        centers[i] = [x + 11, y + 11];
+        s += '<rect x="' + x + '" y="' + y + '" width="22" height="22" rx="5" class="' + (on[i] ? "art-accent" : "art-soft") + '"/>';
+      }
+      var d = [0, 5, 6, 11].map(function (i, k) { return (k ? "L" : "M") + centers[i][0] + " " + centers[i][1]; }).join("");
+      s += '<path d="' + d + '" class="art-thread"/>';
+      s += '<circle cx="' + centers[0][0] + '" cy="' + centers[0][1] + '" r="4" class="art-knot"/>';
+      return s;
     }
   };
 

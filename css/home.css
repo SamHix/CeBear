@@ -620,6 +620,19 @@
   font-weight: 800;
 }
 
+.art-thread {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.75;
+}
+
+.art-knot {
+  fill: var(--text);
+}
+
 .art-tick {
   fill: var(--line-strong);
 }

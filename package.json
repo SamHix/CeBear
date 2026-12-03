@@ -8,7 +8,8 @@
     "words": "node scripts/build-words.js",
     "fonts": "node scripts/build-fonts.js",
     "puzzles": "node scripts/build-puzzles.js",
-    "kindred": "node scripts/build-kindred.js"
+    "kindred": "node scripts/build-kindred.js",
+    "validate:twine": "node scripts/validate-twine.js"
   },
   "devDependencies": {
     "naughty-words": "1.2.0",

@@ -7,7 +7,8 @@
     "serve": "python3 -m http.server 8000",
     "words": "node scripts/build-words.js",
     "fonts": "node scripts/build-fonts.js",
-    "puzzles": "node scripts/build-puzzles.js"
+    "puzzles": "node scripts/build-puzzles.js",
+    "kindred": "node scripts/build-kindred.js"
   },
   "devDependencies": {
     "naughty-words": "1.2.0",

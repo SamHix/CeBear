@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <title>Slipkey | cebear</title>
+  <meta name="description" content="Slide until you stop. Pick up the keys in order, then slide out the door. Three rooms a day, easy to hard. A daily game from cebear.">
+  <meta name="theme-color" content="#14102A">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../css/fonts.css">
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/cebear.css">
+  <link rel="stylesheet" href="../../css/game.css">
+  <link rel="stylesheet" href="slipkey.css">
+  <script src="../../js/theme-boot.js"></script>
+</head>
+<body class="page-game">
+  <a class="skip-link" href="#stage">Skip to the game</a>
+  <div class="app">
+    <nav class="nav" data-nav aria-label="Main"></nav>
+    <div class="main">
+      <main class="game" id="main">
+        <header class="game-head" data-game-head></header>
+        <div class="stage sk-stage" id="stage" data-stage>
+          <div class="sk-layout" data-layout>
+            <div class="sk-status">
+              <p class="sk-level" data-level></p>
+              <p class="sk-count" data-count></p>
+            </div>
+            <div class="sk-board-wrap">
+              <div class="sk-board" data-board tabindex="0" role="group" aria-label="Room" aria-describedby="sk-board-help">
+                <div class="sk-cells" data-cells aria-hidden="true"></div>
+                <div class="sk-ghost" data-ghost aria-hidden="true" hidden></div>
+                <div class="sk-puck" data-puck aria-hidden="true"></div>
+              </div>
+              <div class="sk-gate" data-gate hidden>
+                <p class="sk-gate__title" data-gate-title></p>
+                <p class="sk-gate__text" data-gate-text></p>
+                <button type="button" class="btn btn--accent sk-gate__go" data-gate-go></button>
+              </div>
+              <p class="visually-hidden" id="sk-board-help">Press an arrow key to slide until something stops you. Pick up the keys in number order, then slide out through the door.</p>
+            </div>
+            <div class="sk-controls">
+              <div class="sk-pad" role="group" aria-label="Slide">
+                <button type="button" class="btn btn--ghost sk-pad__btn" data-dir="L" aria-label="Slide left"><span class="sk-arrow sk-arrow--L" aria-hidden="true"></span></button>
+                <button type="button" class="btn btn--ghost sk-pad__btn" data-dir="U" aria-label="Slide up"><span class="sk-arrow sk-arrow--U" aria-hidden="true"></span></button>
+                <button type="button" class="btn btn--ghost sk-pad__btn" data-dir="D" aria-label="Slide down"><span class="sk-arrow sk-arrow--D" aria-hidden="true"></span></button>
+                <button type="button" class="btn btn--ghost sk-pad__btn" data-dir="R" aria-label="Slide right"><span class="sk-arrow sk-arrow--R" aria-hidden="true"></span></button>
+              </div>
+              <div class="sk-tools">
+                <button type="button" class="btn btn--ghost sk-tool" data-undo data-sk-icon="undo"><span class="sk-tool__text">Undo</span></button>
+                <button type="button" class="btn btn--ghost sk-tool" data-reset data-sk-icon="refresh"><span class="sk-tool__text">Reset</span></button>
+                <button type="button" class="btn btn--ghost sk-tool" data-hint data-sk-icon="hint"><span class="sk-tool__text">Hint</span><span class="sk-hint__cost"><span class="visually-hidden">, costs </span>+1</span></button>
+              </div>
+            </div>
+            <div class="sk-side">
+              <h2 class="sk-side__title" data-side-title></h2>
+              <ol class="sk-rooms" data-rooms></ol>
+            </div>
+          </div>
+          <section class="sk-results" data-results hidden aria-labelledby="sk-results-title">
+            <div class="sk-results__head">
+              <p class="sk-results__score" data-results-score></p>
+              <div>
+                <h2 class="sk-results__title" id="sk-results-title" data-results-title tabindex="-1"></h2>
+                <p class="sk-results__sub" data-results-sub></p>
+              </div>
+            </div>
+            <ol class="sk-rooms sk-rooms--results" data-results-rooms></ol>
+            <div class="sk-actions">
+              <button type="button" class="btn btn--accent" data-again></button>
+              <button type="button" class="btn btn--ghost" data-show-stats>See stats</button>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="../../js/games.js"></script>
+  <script src="../../js/core.js"></script>
+  <script src="../../js/cebear.js"></script>
+  <script src="levels.js"></script>
+  <script src="slipkey-core.js"></script>
+  <script src="slipkey.js"></script>
+</body>
+</html>

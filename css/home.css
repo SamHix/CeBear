@@ -643,6 +643,19 @@
   stroke-width: 3;
 }
 
+/* An open line, such as a path or an arrow: never filled. */
+.art-line {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.art-wall {
+  fill: var(--line-strong);
+}
+
 .art-dashed {
   stroke-dasharray: 7 5;
 }

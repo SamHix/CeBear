@@ -275,7 +275,7 @@
       var gapTop = y0 + 2 * c;
       var s = '<path d="M' + (x0 + 6 * c) + " " + gapTop + "V" + (y0 + 6) + "a6 6 0 0 0-6-6H" + (x0 + 6) + "a6 6 0 0 0-6 6V" + (y0 + 6 * c - 6) +
         "a6 6 0 0 0 6 6H" + (x0 + 6 * c - 6) + "a6 6 0 0 0 6-6V" + (gapTop + c) + '" fill="none" class="art-frame"/>';
-      s += '<path d="M' + (x0 + 2 * c + 6) + " " + (gapTop + c / 2) + "H" + (x0 + 6 * c + 16) + '" class="art-guess art-dashed" fill="none"/>';
+      s += '<path d="M' + (x0 + 2 * c + 6) + " " + (gapTop + c / 2) + "H" + (x0 + 6 * c + 16) + '" class="art-line art-dashed"/>';
       // [row, column, length, across]
       [[0, 0, 2, false], [0, 1, 2, true], [1, 3, 3, false], [1, 5, 2, false], [4, 0, 3, true], [5, 3, 2, true]].forEach(function (v) {
         var w = v[3] ? v[2] * c : c;
@@ -284,7 +284,24 @@
       });
       s += '<rect x="' + (x0 + 2) + '" y="' + (gapTop + 2) + '" width="' + (2 * c - 4) + '" height="' + (c - 4) + '" rx="4" class="art-accent"/>';
       s += '<path d="M' + (x0 + 16) + " " + (gapTop + 5) + "l6 4.5-6 4.5z" + '" class="art-dot"/>';
-      s += '<path d="M' + (x0 + 6 * c + 12) + " " + (gapTop + 3) + "l7 6.5-7 6.5" + '" class="art-guess" fill="none"/>';
+      s += '<path d="M' + (x0 + 6 * c + 12) + " " + (gapTop + 3) + "l7 6.5-7 6.5" + '" class="art-line"/>';
+      return s;
+    },
+    slipkey: function () {
+      // A room with walls, a puck that has slid along a dashed track,
+      // two numbered keys, and the open door in the right wall.
+      var x0 = 66;
+      var y0 = 10;
+      var c = 15;
+      var s = '<rect x="' + x0 + '" y="' + y0 + '" width="' + 8 * c + '" height="' + 8 * c + '" rx="6" class="art-soft"/>';
+      [[1, 2], [4, 1], [6, 3], [2, 5], [5, 6]].forEach(function (b) {
+        s += '<rect x="' + (x0 + b[0] * c + 1) + '" y="' + (y0 + b[1] * c + 1) + '" width="' + (c - 2) + '" height="' + (c - 2) + '" rx="3" class="art-wall"/>';
+      });
+      s += '<path d="M' + (x0 + 8 * c - 3) + " " + (y0 + 4 * c) + "h6v" + c + "h-6z" + '" class="art-accent"/>';
+      s += '<path d="M' + (x0 + 1.5 * c) + " " + (y0 + 7.5 * c) + "V" + (y0 + 4.5 * c) + "H" + (x0 + 6.5 * c) + '" class="art-line art-dashed"/>';
+      s += '<circle cx="' + (x0 + 1.5 * c) + '" cy="' + (y0 + 1.5 * c) + '" r="5" class="art-warm"/>';
+      s += '<circle cx="' + (x0 + 6.5 * c) + '" cy="' + (y0 + 6.5 * c) + '" r="5" class="art-warm"/>';
+      s += '<circle cx="' + (x0 + 6.5 * c) + '" cy="' + (y0 + 4.5 * c) + '" r="6.5" class="art-accent"/>';
       return s;
     }
   };

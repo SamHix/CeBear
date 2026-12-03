@@ -11,7 +11,9 @@
     "kindred": "node scripts/build-kindred.js",
     "validate:twine": "node scripts/validate-twine.js",
     "budge": "node scripts/build-budge.js",
-    "validate:budge": "node scripts/validate-budge.js"
+    "validate:budge": "node scripts/validate-budge.js",
+    "slipkey": "node scripts/build-slipkey.js",
+    "validate:slipkey": "node scripts/validate-slipkey.js"
   },
   "devDependencies": {
     "naughty-words": "1.2.0",

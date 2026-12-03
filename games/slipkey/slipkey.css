@@ -1,0 +1,820 @@
+/* ==========================================================================
+   Slipkey: an icy room seen from above. Walls are raised blocks, keys are
+   numbered tokens, and the door is a slot in the outer wall that shows a
+   lock until it opens. The puck glides from square to square. The room
+   takes whatever room is left on screen.
+   ========================================================================== */
+
+.sk-stage {
+  justify-content: center;
+}
+
+/* ---------- Layout ---------- */
+
+.sk-layout {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-areas:
+    "status side"
+    "board side"
+    "controls side";
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 270px);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px 32px;
+  width: min(100%, 860px);
+  min-height: 0;
+  max-height: 660px;
+}
+
+.sk-layout[hidden] {
+  display: none;
+}
+
+.sk-status {
+  grid-area: status;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: min(100%, 480px);
+  justify-self: center;
+}
+
+.sk-board-wrap {
+  grid-area: board;
+}
+
+.sk-controls {
+  grid-area: controls;
+}
+
+.sk-side {
+  grid-area: side;
+}
+
+.sk-level {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: var(--fs-lg);
+  font-weight: 800;
+}
+
+.sk-count {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+}
+
+.sk-count__item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 5px 12px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  font-family: var(--font-head);
+  white-space: nowrap;
+}
+
+.sk-count__label {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.sk-count__item strong {
+  font-size: var(--fs-md);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- The room ---------- */
+
+.sk-board-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+
+.sk-board {
+  --w: 9;
+  --h: 9;
+  position: relative;
+  width: min(100cqw, 100cqh, 480px);
+  height: min(100cqw, 100cqh, 480px);
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: var(--surface-solid);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.sk-board:focus {
+  outline: none;
+}
+
+.sk-board:focus-visible {
+  box-shadow: 0 0 0 4px var(--focus);
+}
+
+.sk-cells {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--w), 1fr);
+  grid-template-rows: repeat(var(--h), 1fr);
+}
+
+/* Ice: a pale sheet with faint tile seams. */
+.sk-cell {
+  position: relative;
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface-2));
+  box-shadow: inset 0 0 0 0.5px var(--line);
+}
+
+.sk-cell--wall {
+  z-index: 1;
+  border-radius: 4px;
+  background: var(--surface-3);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.1), inset 0 -3px 0 rgba(5, 3, 20, 0.28);
+}
+
+/* The door: a dark slot with a lock while shut, and the accent color with
+   an arrow pointing out once open, so it reads without color too. */
+.sk-cell--door {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  background: var(--surface-3);
+}
+
+.sk-door {
+  display: grid;
+  place-items: center;
+  width: 72%;
+  height: 72%;
+  border: 2px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--bg);
+}
+
+.sk-door__lock {
+  position: relative;
+  width: 42%;
+  height: 32%;
+  margin-top: 18%;
+  border-radius: 2px;
+  background: var(--text);
+}
+
+.sk-door__lock::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 18%;
+  width: 64%;
+  height: 90%;
+  border: 2px solid var(--text);
+  border-bottom: 0;
+  border-radius: 50% 50% 0 0;
+  box-sizing: border-box;
+}
+
+.sk-door--open {
+  border-color: var(--text);
+  background: var(--accent);
+}
+
+.sk-door--open .sk-door__lock {
+  width: 0;
+  height: 0;
+  margin: 0;
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+  border-left: 9px solid var(--on-accent);
+  border-radius: 0;
+  background: none;
+}
+
+.sk-door--open .sk-door__lock::before {
+  display: none;
+}
+
+.sk-door--U .sk-door__lock { transform: rotate(-90deg); }
+.sk-door--D .sk-door__lock { transform: rotate(90deg); }
+.sk-door--L .sk-door__lock { transform: rotate(180deg); }
+.sk-door--R .sk-door__lock { transform: none; }
+
+.sk-door--U:not(.sk-door--open) .sk-door__lock,
+.sk-door--D:not(.sk-door--open) .sk-door__lock,
+.sk-door--L:not(.sk-door--open) .sk-door__lock {
+  transform: none;
+}
+
+/* Keys, the puck, and the hint ghost sit on squares by --x and --y. */
+.sk-key,
+.sk-puck,
+.sk-ghost {
+  position: absolute;
+  top: calc(var(--y, 0) * 100% / var(--h));
+  left: calc(var(--x, 0) * 100% / var(--w));
+  width: calc(100% / var(--w));
+  height: calc(100% / var(--h));
+  display: grid;
+  place-items: center;
+}
+
+.sk-key {
+  z-index: 2;
+}
+
+.sk-key__ring {
+  position: absolute;
+  width: 64%;
+  height: 64%;
+  border: 2px solid var(--text);
+  border-radius: 50%;
+  background: var(--warm);
+}
+
+.sk-key__num {
+  position: relative;
+  color: var(--on-accent);
+  font-family: var(--font-head);
+  font-size: clamp(11px, 3.4cqmin, 20px);
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* The next key gets a thick ring. Keys out of order are faded. */
+.sk-key--next .sk-key__ring {
+  box-shadow: 0 0 0 3px var(--surface-2), 0 0 0 6px var(--text);
+}
+
+.sk-key:not(.sk-key--next):not(.sk-key--got) .sk-key__ring {
+  opacity: 0.55;
+}
+
+.sk-key--got .sk-key__ring {
+  border-style: dashed;
+  background: none;
+  opacity: 0.6;
+}
+
+.sk-key--got .sk-key__num {
+  color: var(--muted);
+}
+
+.sk-puck {
+  --slide: 0ms;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.sk-puck::before {
+  content: "";
+  width: 72%;
+  height: 72%;
+  border: 3px solid var(--on-accent);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, rgba(255, 255, 255, 0.85) 0 12%, transparent 13%), var(--accent);
+  box-shadow: 0 4px 10px rgba(5, 3, 20, 0.4);
+}
+
+.sk-puck--out {
+  opacity: 0;
+  transform: scale(0.4);
+}
+
+.sk-ghost {
+  z-index: 2;
+  pointer-events: none;
+}
+
+.sk-ghost::before {
+  content: "";
+  width: 66%;
+  height: 66%;
+  border: 3px dashed var(--text);
+  border-radius: 50%;
+  opacity: 0.85;
+}
+
+.sk-ghost[hidden] {
+  display: none;
+}
+
+.sk-board--hidden .sk-cells,
+.sk-board--hidden .sk-puck,
+.sk-board--hidden .sk-ghost {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]) .sk-puck {
+    transition: top var(--slide) cubic-bezier(0.3, 0.7, 0.4, 1), left var(--slide) cubic-bezier(0.3, 0.7, 0.4, 1), opacity 0.35s ease var(--slide), transform 0.35s ease var(--slide);
+  }
+
+  :root:not([data-motion="reduce"]) .sk-key__ring,
+  :root:not([data-motion="reduce"]) .sk-door {
+    transition: opacity var(--dur) var(--ease), background-color var(--dur) var(--ease);
+  }
+}
+
+/* Between rooms: the room is covered until Next. */
+.sk-gate {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  text-align: center;
+}
+
+.sk-gate[hidden] {
+  display: none;
+}
+
+.sk-gate__title {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: var(--fs-xl);
+  font-weight: 800;
+}
+
+.sk-gate__text {
+  margin: 0;
+  color: var(--muted);
+}
+
+.sk-gate__go {
+  min-width: 180px;
+  min-height: 56px;
+  margin-top: 6px;
+  font-size: var(--fs-md);
+}
+
+/* ---------- Buttons ---------- */
+
+.sk-controls {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+}
+
+.sk-pad,
+.sk-tools {
+  display: flex;
+  gap: 8px;
+}
+
+.sk-pad__btn {
+  width: 52px;
+  min-height: 50px;
+  padding: 0;
+}
+
+.sk-pad__btn--hint {
+  border: 3px dashed var(--text);
+}
+
+.sk-tool {
+  gap: 6px;
+  min-height: 50px;
+}
+
+.sk-tool .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.sk-hint__cost {
+  padding: 2px 7px;
+  border-radius: var(--r-pill);
+  background: var(--surface-3);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+}
+
+/* Arrows drawn as triangles, pointing the way each button slides. */
+.sk-arrow {
+  width: 0;
+  height: 0;
+  border-top: 8px solid transparent;
+  border-bottom: 8px solid transparent;
+  border-left: 11px solid currentColor;
+}
+
+.sk-arrow--L { transform: rotate(180deg); }
+.sk-arrow--U { transform: rotate(-90deg); }
+.sk-arrow--D { transform: rotate(90deg); }
+
+/* ---------- The three rooms ---------- */
+
+.sk-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-self: start;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-top: 6px solid var(--accent);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.sk-side__title {
+  margin: 0;
+  font-size: var(--fs-md);
+}
+
+.sk-rooms {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-room {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--r-sm);
+  color: var(--muted);
+}
+
+.sk-room--now {
+  border: 2px solid var(--text);
+  color: var(--text);
+}
+
+.sk-room--done {
+  border-style: solid;
+  color: var(--text);
+}
+
+.sk-room__name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.sk-room__name strong {
+  font-family: var(--font-head);
+  font-weight: 800;
+}
+
+.sk-room__par {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.sk-room__status {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  text-align: right;
+}
+
+/* The mark: an empty ring while waiting; a filled square when cleared,
+   with a check for par, so it reads without color. */
+.sk-room__mark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+}
+
+.sk-room__mark--par,
+.sk-room__mark--near,
+.sk-room__mark--over {
+  border: 2px solid var(--text);
+  border-radius: 6px;
+}
+
+.sk-room__mark--par {
+  background: var(--hit);
+}
+
+.sk-room__mark--par::after {
+  content: "";
+  width: 9px;
+  height: 5px;
+  margin-top: -2px;
+  border-bottom: 2.5px solid var(--on-accent);
+  border-left: 2.5px solid var(--on-accent);
+  transform: rotate(-45deg);
+}
+
+.sk-room__mark--near {
+  background: var(--warm);
+}
+
+.sk-room__mark--over {
+  background: var(--near);
+}
+
+/* ---------- Results ---------- */
+
+.sk-results {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: min(100%, 520px);
+  min-height: 0;
+}
+
+.sk-results[hidden] {
+  display: none;
+}
+
+.sk-results__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+.sk-results__score {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  margin: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-head);
+  line-height: 1;
+  text-align: center;
+}
+
+.sk-results__score strong {
+  align-self: end;
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.sk-results__score span {
+  align-self: start;
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sk-results__title {
+  margin: 0;
+  font-size: var(--fs-xl);
+}
+
+.sk-results__title:focus {
+  outline: none;
+}
+
+.sk-results__sub {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.sk-rooms--results .sk-room {
+  padding: 10px 14px;
+}
+
+.sk-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+
+.sk-help-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+/* ---------- Medium widths: buttons share one tight row ---------- */
+
+@media (max-width: 1100px) {
+  .sk-controls {
+    gap: 10px;
+  }
+
+  .sk-pad__btn {
+    width: 46px;
+  }
+
+  .sk-tool {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+}
+
+/* ---------- Narrow screens: one column ---------- */
+
+@media (max-width: 760px) {
+  .sk-layout {
+    grid-template-areas:
+      "status"
+      "side"
+      "board"
+      "controls";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    gap: 10px;
+    max-height: none;
+  }
+
+  .sk-side {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .sk-side__title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .sk-side .sk-rooms {
+    flex-direction: row;
+    gap: 6px;
+  }
+
+  .sk-side .sk-room {
+    flex: 1 1 0;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px;
+    padding: 5px 8px;
+  }
+
+  .sk-side .sk-room__status,
+  .sk-side .sk-room__par {
+    display: none;
+  }
+
+  .sk-side .sk-room__mark {
+    width: 18px;
+    height: 18px;
+  }
+
+  .sk-room__name {
+    font-size: var(--fs-sm);
+  }
+
+  .sk-level {
+    font-size: var(--fs-md);
+  }
+
+  /* Seven buttons in one row: the tool names hide (they stay readable to
+     screen readers) and every button shares the width. */
+  .sk-controls,
+  .sk-pad,
+  .sk-tools {
+    gap: 6px;
+  }
+
+  .sk-controls {
+    width: 100%;
+  }
+
+  .sk-pad {
+    flex: 4 1 0;
+  }
+
+  .sk-tools {
+    flex: 3 1 0;
+  }
+
+  .sk-pad__btn,
+  .sk-tool {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    min-height: 46px;
+    padding: 0;
+  }
+
+  .sk-tool__text,
+  .sk-hint__cost {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .sk-results__score {
+    width: 78px;
+    height: 78px;
+  }
+
+  .sk-results__score strong {
+    font-size: 22px;
+  }
+
+  .sk-results__title {
+    font-size: var(--fs-lg);
+  }
+
+  .sk-results__sub {
+    font-size: var(--fs-sm);
+  }
+}
+
+/* ---------- Short, wide screens: the room on the left ---------- */
+
+@media (max-height: 520px) and (min-width: 560px) {
+  .sk-layout {
+    grid-template-areas:
+      "board status"
+      "board side"
+      "board controls";
+    grid-template-columns: minmax(0, 50%) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 8px 20px;
+    max-height: none;
+  }
+
+  .sk-side {
+    padding: 8px 12px;
+    border-top-width: 4px;
+    gap: 6px;
+  }
+
+  .sk-rooms {
+    gap: 4px;
+  }
+
+  .sk-room {
+    padding: 4px 8px;
+  }
+
+  .sk-controls {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .sk-pad__btn,
+  .sk-tool {
+    min-height: 40px;
+  }
+
+  .sk-gate__title {
+    font-size: var(--fs-lg);
+  }
+
+  .sk-gate__go {
+    min-height: 46px;
+  }
+
+  .sk-results {
+    gap: 10px;
+  }
+
+  .sk-results__score {
+    width: 62px;
+    height: 62px;
+  }
+
+  .sk-results__score strong {
+    font-size: 18px;
+  }
+
+  .sk-results__score span {
+    font-size: 10px;
+  }
+
+  .sk-rooms--results .sk-room {
+    padding: 4px 10px;
+  }
+
+  .sk-actions .btn {
+    min-height: 42px;
+  }
+}

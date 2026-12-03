@@ -268,7 +268,8 @@
     "g-sizewise": '<path d="M3 20h18"/><rect x="5" y="14" width="4.5" height="6" rx="1"/><rect x="13" y="5" width="6" height="15" rx="1.2"/><path d="M7.25 11V5.5M5.5 7.2l1.75-1.7 1.75 1.7"/>',
     "g-fulcrum": '<path d="M2 20.5h20"/><path d="M3 14.5h18"/><path d="M9 14.5l-3.2 6h6.4z"/><rect x="4" y="9" width="5" height="5.5" rx="1"/>',
     "g-twine": '<rect x="3" y="3" width="18" height="18" rx="3.5"/><path d="M8 8l4 4h4v4"/><circle cx="8" cy="8" r="1.3"/><circle cx="16" cy="16" r="1.3"/>',
-    "g-budge": '<path d="M21 9.5V5.5A2.5 2.5 0 0 0 18.5 3h-13A2.5 2.5 0 0 0 3 5.5v13A2.5 2.5 0 0 0 5.5 21h13a2.5 2.5 0 0 0 2.5-2.5v-4"/><rect x="5.8" y="10" width="8" height="4" rx="1.6"/><path d="M16.5 12h5M19.5 10l2 2-2 2"/>'
+    "g-budge": '<path d="M21 9.5V5.5A2.5 2.5 0 0 0 18.5 3h-13A2.5 2.5 0 0 0 3 5.5v13A2.5 2.5 0 0 0 5.5 21h13a2.5 2.5 0 0 0 2.5-2.5v-4"/><rect x="5.8" y="10" width="8" height="4" rx="1.6"/><path d="M16.5 12h5M19.5 10l2 2-2 2"/>',
+    "g-slipkey": '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h3M21 15h-3" stroke-width="3"/><circle cx="8" cy="15" r="2.4"/><path d="M10.4 15H15M15 13v4"/>'
   };
 
   function icon(name) {

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <title>Fulcrum | cebear</title>
+  <meta name="description" content="Find where it balances, then let go. Five objects made of heavy and light parts each day, scored by how close your support is to the true balance point. A daily game from cebear.">
+  <meta name="theme-color" content="#14102A">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../css/fonts.css">
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/cebear.css">
+  <link rel="stylesheet" href="../../css/game.css">
+  <link rel="stylesheet" href="fulcrum.css">
+  <script src="../../js/theme-boot.js"></script>
+</head>
+<body class="page-game">
+  <a class="skip-link" href="#stage">Skip to the game</a>
+  <div class="app">
+    <nav class="nav" data-nav aria-label="Main"></nav>
+    <div class="main">
+      <main class="game" id="main">
+        <header class="game-head" data-game-head></header>
+        <div class="stage fc-stage" id="stage" data-stage>
+          <div class="fc-top">
+            <ol class="fc-pips" data-pips aria-label="Points for each object"></ol>
+            <p class="fc-total" data-total></p>
+          </div>
+          <section class="fc-play" data-play aria-labelledby="fc-name">
+            <article class="fc-card">
+              <div class="fc-card__head">
+                <h2 class="fc-name" id="fc-name" data-name tabindex="-1"></h2>
+                <ul class="fc-legend" data-legend aria-label="Materials, lightest first"></ul>
+              </div>
+              <div class="fc-scene" data-scene tabindex="0" role="slider" aria-label="Support position" aria-valuemin="0" aria-valuemax="100" aria-describedby="fc-hint">
+                <svg class="fc-svg" data-svg aria-hidden="true" focusable="false" preserveAspectRatio="xMidYMax meet"></svg>
+              </div>
+              <div class="fc-dock">
+                <div class="fc-controls" data-controls>
+                  <button type="button" class="btn btn--ghost fc-nudge" data-nudge="-1" aria-label="Move the support left"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button>
+                  <button type="button" class="btn btn--accent fc-go" data-go>Let go</button>
+                  <button type="button" class="btn btn--ghost fc-nudge" data-nudge="1" aria-label="Move the support right"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg></button>
+                </div>
+                <p class="fc-hint" id="fc-hint" data-hint>Drag the support, or use the arrow keys. Shift moves faster.</p>
+                <div class="fc-reveal" data-reveal hidden>
+                  <p class="fc-points" data-points></p>
+                  <div class="fc-reveal__facts">
+                    <p class="fc-verdict" data-verdict></p>
+                    <p class="fc-detail" data-detail></p>
+                  </div>
+                  <button type="button" class="btn btn--accent fc-next" data-next></button>
+                </div>
+              </div>
+            </article>
+          </section>
+          <section class="fc-summary" data-summary hidden aria-labelledby="fc-summary-title">
+            <div class="fc-summary__head">
+              <p class="fc-summary__score" data-score></p>
+              <h2 class="fc-summary__title" id="fc-summary-title" data-summary-title tabindex="-1"></h2>
+            </div>
+            <ol class="fc-review" data-review></ol>
+            <div class="fc-actions">
+              <button type="button" class="btn btn--accent" data-again></button>
+              <button type="button" class="btn btn--ghost" data-show-stats>See stats</button>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="../../js/games.js"></script>
+  <script src="../../js/core.js"></script>
+  <script src="../../js/cebear.js"></script>
+  <script src="objects.js"></script>
+  <script src="fulcrum-core.js"></script>
+  <script src="fulcrum.js"></script>
+</body>
+</html>

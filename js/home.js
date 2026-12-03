@@ -236,6 +236,19 @@
       s += '<rect x="20" y="114" width="128" height="8" rx="4" class="art-accent-soft"/>';
       s += '<circle cx="148" cy="118" r="10" class="art-guess"/>';
       return s;
+    },
+    fulcrum: function () {
+      // A plank tipping off its support, with a dashed outline of the
+      // support where it would have balanced.
+      var s = '<rect x="14" y="112" width="212" height="3" rx="1.5" class="art-tick"/>';
+      s += '<path d="M176 28 V108" class="art-guess art-dashed"/>';
+      s += '<path d="M176 76 L162 112 H190 Z" class="art-guess art-dashed"/>';
+      s += '<path d="M84 92 L70 112 H98 Z" class="art-accent"/>';
+      s += '<g transform="rotate(8 84 92)">';
+      s += '<rect x="24" y="82" width="192" height="10" rx="3" class="art-guess"/>';
+      s += '<rect x="180" y="60" width="34" height="22" rx="3" class="art-accent"/>';
+      s += '</g>';
+      return s;
     }
   };
 

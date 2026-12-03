@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <title>Meander | cebear</title>
+  <meta name="description" content="Trace hidden theme words on a board of letters. One word stretches across the whole board. A daily word search from cebear.">
+  <meta name="theme-color" content="#14102A">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../css/fonts.css">
+  <link rel="stylesheet" href="../../css/cebear.css">
+  <link rel="stylesheet" href="../../css/game.css">
+  <link rel="stylesheet" href="meander.css">
+  <script src="../../js/theme-boot.js"></script>
+</head>
+<body class="page-game">
+  <a class="skip-link" href="#stage">Skip to the game</a>
+  <div class="app">
+    <nav class="nav" data-nav aria-label="Main"></nav>
+    <div class="main">
+      <main class="game" id="main">
+        <header class="game-head" data-game-head></header>
+        <div class="stage md-stage" id="stage">
+          <section class="md-side" aria-label="Theme and progress">
+            <div class="md-clue">
+              <p class="md-clue__label">Theme clue</p>
+              <p class="md-clue__text" data-clue></p>
+            </div>
+            <p class="md-progress" data-progress></p>
+            <p class="md-entry" data-entry></p>
+            <div class="md-meter" data-meter></div>
+            <div class="controls md-controls">
+              <button type="button" class="btn btn--ghost" data-action="clear"></button>
+              <button type="button" class="btn btn--accent" data-action="enter"></button>
+            </div>
+          </section>
+          <div class="md-board-wrap">
+            <div class="md-board" data-board role="group" aria-label="Letter board" tabindex="-1"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="../../js/games.js"></script>
+  <script src="../../js/core.js"></script>
+  <script src="../../js/cebear.js"></script>
+  <script src="../../data/dict-common.js"></script>
+  <script src="../../data/dict-extra.js"></script>
+  <script src="puzzles.js"></script>
+  <script src="meander-core.js"></script>
+  <script src="meander.js"></script>
+</body>
+</html>

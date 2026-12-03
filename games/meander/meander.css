@@ -1,0 +1,436 @@
+/* ==========================================================================
+   Meander: a 6 x 8 board of letters with traced lines for found words, and
+   a side panel with the clue, progress, the current word, and the hint
+   meter. The board sizes itself to the space it's given.
+   ========================================================================== */
+
+.md-stage {
+  flex-direction: row;
+  justify-content: center;
+  gap: clamp(20px, 3.5vw, 52px);
+}
+
+/* ---------- Side panel ---------- */
+
+.md-side {
+  display: flex;
+  flex: 0 1 340px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.md-clue {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.md-clue__label {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.md-clue__text {
+  margin-top: 4px;
+  font-family: var(--font-head);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.md-progress {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.md-progress strong {
+  color: var(--text);
+}
+
+.md-entry {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  overflow: hidden;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--line-strong);
+  font-family: var(--font-head);
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.md-entry__placeholder {
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.md-meter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.md-meter__pips {
+  display: inline-flex;
+  flex: none;
+  gap: 5px;
+}
+
+.md-pip {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+}
+
+.md-pip--on {
+  background: var(--accent);
+}
+
+.md-controls {
+  justify-content: flex-start;
+}
+
+.md-meter__brief {
+  display: none;
+}
+
+.md-help-list {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  padding-left: 20px;
+  list-style: disc;
+}
+
+/* ---------- Board ---------- */
+
+.md-board-wrap {
+  display: grid;
+  flex: 0 1 560px;
+  place-items: center;
+  min-width: 0;
+  height: 100%;
+  container-type: size;
+}
+
+.md-board {
+  --cell: min(100cqw / 6, 100cqh / 8, 88px);
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, var(--cell));
+  grid-template-rows: repeat(8, var(--cell));
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.md-board:focus {
+  outline: none;
+}
+
+.md-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.md-line {
+  fill: none;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.md-line--theme {
+  stroke: var(--accent);
+}
+
+.md-line--span {
+  stroke: var(--honey);
+}
+
+.md-line--revealed {
+  opacity: 0.45;
+}
+
+.md-line--sel {
+  stroke: var(--muted);
+  stroke-width: 2.6;
+}
+
+.md-cell {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--cell);
+  height: var(--cell);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.md-cell__letter {
+  display: grid;
+  place-items: center;
+  width: 74%;
+  height: 74%;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--surface-2);
+  font-family: var(--font-head);
+  font-size: calc(var(--cell) * 0.38);
+  font-weight: 800;
+  line-height: 1;
+  transition: background-color 120ms var(--ease), border-color 120ms var(--ease), transform 120ms var(--ease);
+}
+
+.md-cell:hover .md-cell__letter {
+  border-color: var(--line-strong);
+}
+
+.md-cell:focus {
+  outline: none;
+}
+
+.md-cell:focus-visible .md-cell__letter {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.md-cell--sel .md-cell__letter {
+  border-color: var(--accent);
+  background: var(--surface-3);
+  transform: scale(1.06);
+}
+
+.md-cell--last .md-cell__letter {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.md-cell--theme .md-cell__letter,
+.md-cell--theme:hover .md-cell__letter {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* The span gets its own color and a ring, so it stands apart without color. */
+.md-cell--span .md-cell__letter,
+.md-cell--span:hover .md-cell__letter {
+  border-color: transparent;
+  background: var(--honey);
+  color: var(--on-accent);
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--honey);
+}
+
+.md-cell--revealed .md-cell__letter {
+  border: 2px dashed var(--on-accent);
+}
+
+.md-cell--hint .md-cell__letter {
+  border: 2px dashed var(--text);
+}
+
+.md-cell[aria-disabled="true"] {
+  cursor: default;
+}
+
+/* ---------- Narrow screens: one column ---------- */
+
+@media (max-width: 899px) {
+  .md-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "clue clue"
+      "progress progress"
+      "entry entry"
+      "board board"
+      "meter controls";
+    align-items: center;
+    gap: 8px 12px;
+    width: min(100%, 560px);
+    margin: 0 auto;
+  }
+
+  .md-side {
+    display: contents;
+  }
+
+  .md-clue {
+    grid-area: clue;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+    padding: 10px 14px;
+    border-radius: var(--r-sm);
+  }
+
+  .md-clue__text {
+    margin: 0;
+    font-size: 20px;
+  }
+
+  .md-progress {
+    grid-area: progress;
+    font-size: 14px;
+    text-align: center;
+  }
+
+  .md-entry {
+    grid-area: entry;
+    justify-content: center;
+    min-height: 40px;
+    font-size: 24px;
+  }
+
+  .md-board-wrap {
+    grid-area: board;
+    width: 100%;
+    height: 100%;
+  }
+
+  .md-meter {
+    grid-area: meter;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.25;
+  }
+
+  .md-controls {
+    grid-area: controls;
+    flex-wrap: nowrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .md-clue__label {
+    font-size: 12px;
+  }
+
+  .md-clue__text {
+    font-size: 18px;
+  }
+
+  .md-entry__placeholder {
+    font-size: 15px;
+  }
+
+  .md-controls .btn {
+    min-height: 40px;
+    padding: 0 14px;
+  }
+
+  .md-controls .btn .icon {
+    display: none;
+  }
+
+  .md-meter {
+    min-width: 0;
+  }
+
+  /* Swap in the short meter text; the long one stays for screen readers. */
+  .md-meter__text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .md-meter__brief {
+    display: inline;
+  }
+}
+
+@media (max-width: 899px) and (max-height: 700px) {
+  .md-progress {
+    display: none;
+  }
+
+  .md-meter {
+    font-size: 13px;
+  }
+
+  .md-entry {
+    min-height: 34px;
+    padding-bottom: 2px;
+    font-size: 20px;
+  }
+}
+
+/* Phones held sideways: board left, everything else right. */
+@media (max-height: 500px) and (min-aspect-ratio: 4/3) {
+  .md-stage {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+  }
+
+  .md-side {
+    display: flex;
+    flex: 1 1 0;
+    gap: 6px;
+    order: 2;
+  }
+
+  .md-board-wrap {
+    flex: 1 1 0;
+    height: 100%;
+    order: 1;
+  }
+
+  .md-clue {
+    padding: 6px 12px;
+  }
+
+  .md-clue__text {
+    font-size: 17px;
+  }
+
+  .md-progress {
+    display: block;
+    font-size: 13px;
+  }
+
+  .md-entry {
+    justify-content: flex-start;
+    min-height: 30px;
+    font-size: 19px;
+  }
+
+  .md-meter,
+  .md-controls {
+    justify-content: flex-start;
+  }
+
+  .md-controls .btn {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 14px;
+  }
+}

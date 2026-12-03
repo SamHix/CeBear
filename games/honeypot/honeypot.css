@@ -1,0 +1,502 @@
+/* ==========================================================================
+   Honeypot: a flower of seven letters, a rank track, and a word list.
+   On wide screens the word list sits beside the game; on narrow screens
+   it folds into a bar that opens over the game.
+   ========================================================================== */
+
+.hp-stage {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 24px;
+}
+
+.hp-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.hp-play {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 0;
+}
+
+/* ---------- Rank ---------- */
+
+.hp-rank {
+  flex: none;
+  width: min(100%, 540px);
+}
+
+.hp-rank__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.hp-rank__name {
+  font-family: var(--font-head);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.hp-rank__points {
+  color: var(--muted);
+  font-size: 14px;
+  text-align: right;
+}
+
+.hp-rank__points strong {
+  color: var(--text);
+  font-size: 16px;
+}
+
+.hp-rank__next {
+  display: block;
+  font-size: 13px;
+}
+
+.hp-rank__track {
+  position: relative;
+  height: 8px;
+  margin: 0 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.hp-rank__fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--fill, 0%);
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 400ms var(--ease);
+}
+
+.hp-rank__dot {
+  position: absolute;
+  top: 50%;
+  left: var(--at);
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  background: var(--surface-3);
+  transform: translate(-50%, -50%);
+}
+
+.hp-rank__dot.is-reached {
+  background: var(--accent);
+}
+
+/* Big Bear, the winning rank, gets a ring. */
+.hp-rank__dot.is-goal {
+  width: 16px;
+  height: 16px;
+  box-shadow: 0 0 0 2px var(--text);
+}
+
+/* ---------- Typed word ---------- */
+
+.hp-entry {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  max-width: 100%;
+  overflow: hidden;
+  font-family: var(--font-head);
+  font-size: clamp(26px, 4vh, 36px);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.hp-entry:focus {
+  outline: none;
+}
+
+.hp-entry__center {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 4px;
+  text-underline-offset: 6px;
+}
+
+.hp-entry__placeholder {
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.hp-entry__caret {
+  width: 3px;
+  height: 1.1em;
+  margin-left: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+  animation: hp-blink 1.1s steps(1) infinite;
+}
+
+@keyframes hp-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* ---------- Letter flower ---------- */
+
+.hp-flower-wrap {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  width: 100%;
+  min-height: 0;
+  container-type: size;
+}
+
+.hp-flower {
+  --size: min(100cqw, 100cqh, 340px);
+  position: relative;
+  width: var(--size);
+  height: var(--size);
+}
+
+.hp-cell {
+  position: absolute;
+  top: calc(var(--y) - 15%);
+  left: calc(var(--x) - 15%);
+  display: grid;
+  place-items: center;
+  width: 30%;
+  height: 30%;
+  padding: 0;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--key);
+  color: var(--key-text);
+  font-family: var(--font-head);
+  font-size: calc(var(--size) * 0.12);
+  font-weight: 800;
+  box-shadow: var(--shadow-sm);
+  transition: background-color 150ms var(--ease), transform 120ms var(--ease);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.hp-cell:hover:not(:disabled) {
+  background: var(--key-hover);
+}
+
+.hp-cell:active:not(:disabled) {
+  transform: scale(0.93);
+}
+
+.hp-cell--center {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent), 0 10px 30px -10px var(--accent);
+}
+
+.hp-cell--center:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 88%, #FFFFFF);
+}
+
+.hp-cell:disabled {
+  opacity: 0.55;
+}
+
+/* ---------- Buttons and hints ---------- */
+
+.hp-controls {
+  flex: none;
+}
+
+.hp-controls .btn {
+  min-width: 118px;
+}
+
+.hp-hints:empty {
+  display: none;
+}
+
+.hp-swatch {
+  width: auto;
+  min-width: 36px;
+  padding: 0 6px;
+  background: var(--accent);
+  font-size: 14px;
+}
+
+/* ---------- Word list ---------- */
+
+.hp-words {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 300px;
+  min-height: 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.hp-words__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.hp-words__title {
+  font-size: 18px;
+}
+
+.hp-words__toggle {
+  display: none;
+}
+
+.hp-words__toggle .icon {
+  transition: transform 200ms var(--ease);
+}
+
+.hp-words[data-open="true"] .hp-words__toggle .icon {
+  transform: rotate(180deg);
+}
+
+.hp-words__list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  columns: 2;
+  column-gap: 16px;
+  overscroll-behavior: contain;
+}
+
+.hp-word {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+  font-weight: 500;
+  text-transform: capitalize;
+  break-inside: avoid;
+}
+
+.hp-word .icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: var(--accent);
+  stroke: var(--text);
+  stroke-width: 1.4;
+}
+
+.hp-word--full {
+  font-weight: 800;
+}
+
+.hp-word--missed {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.hp-words__empty {
+  color: var(--muted);
+  font-size: 15px;
+  column-span: all;
+}
+
+/* ---------- Narrow screens: the word list folds into a bar ---------- */
+
+@media (max-width: 899px) {
+  .hp-stage {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .hp-words {
+    order: -1;
+    width: 100%;
+    padding: 6px 8px 6px 16px;
+    border-radius: var(--r-md, 18px);
+  }
+
+  .hp-words__head {
+    margin: 0;
+  }
+
+  .hp-words__title {
+    font-size: 16px;
+  }
+
+  .hp-words__toggle {
+    display: inline-grid;
+  }
+
+  .hp-words__list {
+    display: none;
+  }
+
+  /* Opened: the list covers the game area until it's closed again. */
+  .hp-words[data-open="true"] .hp-words__list {
+    position: absolute;
+    top: 66px;
+    right: 10px;
+    bottom: 10px;
+    left: 10px;
+    z-index: 5;
+    display: block;
+    padding: 12px 16px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-lg);
+    background: var(--surface-solid);
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+@media (max-width: 480px) {
+  .hp-controls {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .hp-controls .btn {
+    min-width: 0;
+    min-height: 42px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+
+  .hp-controls .btn .icon {
+    display: none;
+  }
+
+  .hp-rank__name {
+    font-size: 19px;
+  }
+}
+
+@media (max-height: 640px) {
+  .hp-main,
+  .hp-play {
+    gap: 8px;
+  }
+
+  .hp-entry {
+    min-height: 40px;
+  }
+
+  .hp-controls .btn {
+    min-height: 40px;
+  }
+}
+
+/* Phones held sideways: the flower on the left, everything else on the
+   right. The wrappers step aside so their parts join one grid. */
+@media (max-height: 500px) and (min-aspect-ratio: 4/3) {
+  .hp-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-rows: repeat(5, auto);
+    align-content: center;
+    gap: 8px 18px;
+  }
+
+  .hp-main,
+  .hp-play {
+    display: contents;
+  }
+
+  .hp-flower-wrap {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    align-self: stretch;
+    height: auto;
+    min-height: 0;
+  }
+
+  .hp-words {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .hp-rank {
+    grid-column: 2;
+    grid-row: 2;
+    width: 100%;
+  }
+
+  .hp-rank__top {
+    margin-bottom: 6px;
+  }
+
+  .hp-rank__name {
+    font-size: 17px;
+  }
+
+  .hp-rank__next {
+    display: none;
+  }
+
+  .hp-entry {
+    grid-column: 2;
+    grid-row: 3;
+    min-height: 34px;
+    font-size: 24px;
+  }
+
+  .hp-entry__placeholder {
+    font-size: 15px;
+  }
+
+  .hp-controls {
+    grid-column: 2;
+    grid-row: 4;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .hp-controls .btn {
+    min-width: 0;
+    min-height: 38px;
+    padding: 0 12px;
+    font-size: 14px;
+  }
+
+  .hp-controls .btn .icon {
+    display: none;
+  }
+
+  .hp-hints {
+    grid-column: 2;
+    grid-row: 5;
+    font-size: 13px;
+  }
+
+  .hp-words[data-open="true"] .hp-words__list {
+    top: 56px;
+  }
+}

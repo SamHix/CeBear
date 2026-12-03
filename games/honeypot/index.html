@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <title>Honeypot | cebear</title>
+  <meta name="description" content="Make words from seven letters, always using the center one. A daily word puzzle from cebear.">
+  <meta name="theme-color" content="#14102A">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../css/fonts.css">
+  <link rel="stylesheet" href="../../css/cebear.css">
+  <link rel="stylesheet" href="../../css/game.css">
+  <link rel="stylesheet" href="honeypot.css">
+  <script src="../../js/theme-boot.js"></script>
+</head>
+<body class="page-game">
+  <a class="skip-link" href="#stage">Skip to the game</a>
+  <div class="app">
+    <nav class="nav" data-nav aria-label="Main"></nav>
+    <div class="main">
+      <main class="game" id="main">
+        <header class="game-head" data-game-head></header>
+        <div class="stage hp-stage" id="stage">
+          <section class="hp-main" aria-label="Make words">
+            <div class="hp-rank" data-rank></div>
+            <div class="hp-play">
+              <p class="hp-entry" data-entry tabindex="-1"></p>
+              <div class="hp-flower-wrap">
+                <div class="hp-flower" data-flower role="group" aria-label="Letters"></div>
+              </div>
+              <div class="controls hp-controls">
+                <button type="button" class="btn btn--ghost" data-action="delete"></button>
+                <button type="button" class="btn btn--ghost" data-action="shuffle"></button>
+                <button type="button" class="btn btn--accent" data-action="enter"></button>
+              </div>
+              <p class="status-line hp-hints" data-hint-line aria-live="polite"></p>
+            </div>
+          </section>
+          <aside class="hp-words" data-words-panel aria-labelledby="hp-words-title">
+            <div class="hp-words__head">
+              <h2 class="hp-words__title" id="hp-words-title" data-words-title></h2>
+              <button type="button" class="icon-btn hp-words__toggle" data-words-toggle aria-expanded="false" aria-controls="hp-word-list"></button>
+            </div>
+            <ul class="hp-words__list" id="hp-word-list" data-word-list></ul>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="../../js/games.js"></script>
+  <script src="../../js/core.js"></script>
+  <script src="../../js/cebear.js"></script>
+  <script src="../../data/dict-common.js"></script>
+  <script src="puzzles.js"></script>
+  <script src="honeypot-core.js"></script>
+  <script src="honeypot.js"></script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <title>Nibble | cebear</title>
+  <meta name="description" content="A bite-size 5 by 5 crossword against the clock. A new one every day from cebear.">
+  <meta name="theme-color" content="#14102A">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../css/fonts.css">
+  <link rel="stylesheet" href="../../css/cebear.css">
+  <link rel="stylesheet" href="../../css/game.css">
+  <link rel="stylesheet" href="../../css/crossword.css">
+  <script src="../../js/theme-boot.js"></script>
+</head>
+<body class="page-game">
+  <a class="skip-link" href="#stage">Skip to the game</a>
+  <div class="app">
+    <nav class="nav" data-nav aria-label="Main"></nav>
+    <div class="main">
+      <main class="game" id="main">
+        <header class="game-head" data-game-head></header>
+        <div class="stage xw-stage xw-stage--mini" id="stage" data-stage>
+          <div class="xw-bar" data-bar>
+            <button type="button" class="xw-bar__step xw-bar__step--prev" data-action="prev" aria-label="Previous clue"></button>
+            <button type="button" class="xw-bar__clue" data-bar-clue title="Switch between across and down">
+              <span class="visually-hidden">Switch direction. Current clue: </span>
+              <span class="xw-bar__num" data-bar-num></span>
+              <span class="xw-bar__text" data-bar-text></span>
+            </button>
+            <button type="button" class="xw-bar__step" data-action="next" aria-label="Next clue"></button>
+            <p class="timer xw-timer" data-timer></p>
+            <p class="visually-hidden" data-bar-live aria-live="polite"></p>
+          </div>
+          <div class="xw-grid-wrap">
+            <div class="xw-grid" data-grid role="grid" tabindex="-1"></div>
+          </div>
+          <div class="xw-lists">
+            <section class="xw-list" aria-labelledby="xw-across">
+              <h2 class="xw-list__title" id="xw-across">Across</h2>
+              <ol class="xw-list__items" data-list="across"></ol>
+            </section>
+            <section class="xw-list" aria-labelledby="xw-down">
+              <h2 class="xw-list__title" id="xw-down">Down</h2>
+              <ol class="xw-list__items" data-list="down"></ol>
+            </section>
+          </div>
+          <div class="kbd xw-kbd" data-keyboard role="group" aria-label="Keyboard"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="../../js/games.js"></script>
+  <script src="../../js/core.js"></script>
+  <script src="../../js/cebear.js"></script>
+  <script src="../../data/clues.js"></script>
+  <script src="../../js/crossword-core.js"></script>
+  <script src="../../js/crossword.js"></script>
+  <script src="puzzles.js"></script>
+  <script src="nibble.js"></script>
+</body>
+</html>

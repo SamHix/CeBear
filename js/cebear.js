@@ -262,7 +262,8 @@
     "g-mosaic": '<path d="M12 3l9 9-9 9-9-9z"/><path d="M12 8l4 4-4 4-4-4z"/>',
     "g-ninefold": '<rect x="3.5" y="3.5" width="17" height="17" rx="2.4"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17" stroke-width="1.2"/><path d="M11 10.6h2.2v3.2" stroke-width="1.6"/>',
     "g-kindred": '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
-    "g-hearsay": '<path d="M6.5 4.5h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11.5l-5 3.6v-3.6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/><path d="M8.8 10.6l2.2 2.2 4.2-4.4"/>'
+    "g-hearsay": '<path d="M6.5 4.5h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11.5l-5 3.6v-3.6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/><path d="M8.8 10.6l2.2 2.2 4.2-4.4"/>',
+    "g-ballpark": '<path d="M3.5 17.5h17"/><path d="M5 17.5v-3M9 17.5v-2M12 17.5v-4.5M15 17.5v-2M19 17.5v-3"/><path d="M12 9.5V4.5M9.8 6.8 12 4.5l2.2 2.3"/>'
   };
 
   function icon(name) {

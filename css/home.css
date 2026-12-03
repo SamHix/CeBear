@@ -620,6 +620,16 @@
   font-weight: 800;
 }
 
+.art-tick {
+  fill: var(--line-strong);
+}
+
+.art-guess {
+  fill: var(--surface-solid);
+  stroke: var(--text);
+  stroke-width: 3;
+}
+
 .art-digit {
   fill: var(--text);
   font-family: var(--font-head);

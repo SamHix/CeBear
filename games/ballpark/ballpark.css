@@ -1,0 +1,598 @@
+/* ==========================================================================
+   Ballpark: a question card, one big number field, and a log ruler that
+   shows how far off the guess was. Each points tile fills up like a
+   gauge with its score.
+   ========================================================================== */
+
+.bp-stage {
+  justify-content: center;
+  gap: clamp(12px, 2.4vh, 22px);
+}
+
+/* ---------- Points tiles and running total ---------- */
+
+.bp-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 18px;
+}
+
+.bp-pips {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bp-pip {
+  --fill: 0%;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  color: var(--muted);
+  font-family: var(--font-head);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+/* A small gauge under the number fills with the question's points. */
+.bp-pip::before {
+  position: absolute;
+  bottom: 5px;
+  left: 15%;
+  width: calc(var(--fill) * 0.7);
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  content: "";
+  transition: width var(--dur-slow) var(--ease);
+}
+
+.bp-pip__num {
+  position: relative;
+  margin-bottom: 4px;
+}
+
+.bp-pip--done {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.bp-pip--current {
+  border-color: var(--text);
+  color: var(--text);
+}
+
+.bp-total {
+  margin: 0;
+  font-family: var(--font-head);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bp-total strong {
+  font-size: var(--fs-lg);
+  font-weight: 800;
+}
+
+.bp-total span {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* ---------- Question card ---------- */
+
+.bp-play {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: clamp(12px, 2.4vh, 20px);
+  width: min(100%, 660px);
+  min-height: 0;
+}
+
+.bp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: clamp(20px, 3.6vh, 32px) clamp(20px, 3.6vw, 36px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-top: 6px solid var(--accent);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.bp-card__count {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.bp-card__question {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: clamp(21px, 3.2vh, 28px);
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.bp-card__question:focus {
+  outline: none;
+}
+
+/* ---------- Estimate field ---------- */
+
+.bp-form {
+  display: flex;
+  gap: 10px;
+}
+
+.bp-form[hidden] {
+  display: none;
+}
+
+.bp-field {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--r);
+  background: var(--bg);
+  transition: border-color var(--dur) var(--ease);
+}
+
+.bp-field:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--focus);
+}
+
+.bp-input {
+  flex: 1;
+  min-width: 0;
+  height: 56px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-head);
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.bp-input:focus {
+  outline: none;
+}
+
+.bp-input::placeholder {
+  color: var(--faint);
+  font-weight: 600;
+}
+
+.bp-unit {
+  flex: none;
+  max-width: 45%;
+  padding-right: 14px;
+  overflow: hidden;
+  color: var(--muted);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bp-unit[hidden] {
+  display: none;
+}
+
+.bp-go {
+  flex: none;
+  min-height: 60px;
+  padding: 0 22px;
+  font-size: var(--fs-md);
+}
+
+.bp-reads {
+  min-height: 1.4em;
+  margin: -4px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.bp-reads[hidden] {
+  display: none;
+}
+
+.bp-reads--error {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* ---------- Reveal ---------- */
+
+.bp-reveal {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bp-reveal[hidden] {
+  display: none;
+}
+
+.bp-reveal__top {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.bp-points {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  margin: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-head);
+  line-height: 1;
+  text-align: center;
+}
+
+.bp-points strong {
+  align-self: end;
+  font-size: 30px;
+  font-weight: 800;
+}
+
+.bp-points span {
+  align-self: start;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.bp-reveal__facts {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bp-answer {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: var(--fs-lg);
+  line-height: 1.2;
+}
+
+.bp-answer__label {
+  color: var(--muted);
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.bp-answer strong {
+  font-weight: 800;
+}
+
+.bp-yours {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.bp-explain {
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* The log ruler: 1/100 of the answer on the left, 100 times on the right. */
+.bp-ruler {
+  position: relative;
+  height: 58px;
+  margin: 4px 22px 0;
+}
+
+.bp-ruler__track {
+  position: absolute;
+  top: 26px;
+  right: 0;
+  left: 0;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(90deg, var(--surface-3), color-mix(in srgb, var(--accent) 55%, var(--surface-3)) 50%, var(--surface-3));
+}
+
+.bp-ruler__tick {
+  position: absolute;
+  top: 40px;
+  left: var(--at);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  transform: translateX(-50%);
+}
+
+.bp-ruler__tick::before {
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  width: 2px;
+  height: 10px;
+  background: var(--line-strong);
+  content: "";
+}
+
+.bp-ruler__mark {
+  position: absolute;
+  top: 0;
+  left: var(--at);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  transform: translateX(-50%);
+  transition: left var(--dur-slow) var(--ease);
+}
+
+.bp-ruler__mark::after {
+  width: 16px;
+  height: 16px;
+  margin-top: 4px;
+  content: "";
+}
+
+.bp-ruler__mark--answer {
+  z-index: 1;
+  color: var(--text);
+}
+
+.bp-ruler__mark--answer::after {
+  border: 2px solid var(--text);
+  background: var(--accent);
+  transform: rotate(45deg) scale(0.9);
+}
+
+.bp-ruler__mark--you {
+  top: 26px;
+  flex-direction: column-reverse;
+  color: var(--text);
+}
+
+.bp-ruler__mark--you::after {
+  margin: -4px 0 2px;
+  border: 3px solid var(--text);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+/* A guess off the end of the ruler gets an arrow instead of a dot. */
+.bp-ruler__mark--low::after,
+.bp-ruler__mark--high::after {
+  border: 0;
+  border-radius: 0;
+  background: var(--text);
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+}
+
+.bp-ruler__mark--high::after {
+  clip-path: polygon(100% 50%, 0 0, 0 100%);
+}
+
+/* Keep "You" clear of the tick labels under the track. */
+.bp-ruler__mark--you span {
+  position: absolute;
+  top: 18px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+.bp-ruler__mark--answer span {
+  margin-bottom: 0;
+}
+
+/* ---------- Buttons ---------- */
+
+.bp-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+
+.bp-actions[hidden] {
+  display: none;
+}
+
+.bp-next {
+  min-width: 220px;
+  min-height: 52px;
+  font-size: var(--fs-md);
+}
+
+/* ---------- Summary ---------- */
+
+.bp-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(100%, 680px);
+  min-height: 0;
+}
+
+.bp-summary[hidden] {
+  display: none;
+}
+
+.bp-summary__head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: 14px;
+}
+
+.bp-summary__score {
+  margin: 0;
+  font-family: var(--font-head);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.bp-summary__score strong {
+  font-size: 56px;
+}
+
+.bp-summary__score span {
+  color: var(--muted);
+  font-size: 24px;
+}
+
+.bp-summary__title {
+  margin: 0;
+  font-size: var(--fs-xl);
+}
+
+.bp-summary__title:focus {
+  outline: none;
+}
+
+/* position: relative keeps screen-reader text inside the list's scroll area. */
+.bp-review {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.bp-review__item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+}
+
+.bp-review__points {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-sm);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-head);
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.bp-review__body {
+  min-width: 0;
+}
+
+.bp-review__q {
+  margin: 0 0 2px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.bp-review__a {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.bp-review__a strong {
+  color: var(--text);
+}
+
+.bp-help-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+/* ---------- Small and short screens ---------- */
+
+@media (max-width: 560px) {
+  .bp-top {
+    gap: 10px;
+  }
+
+  .bp-pip {
+    width: 34px;
+    height: 34px;
+  }
+
+  .bp-form {
+    flex-direction: column;
+  }
+
+  .bp-go {
+    min-height: 52px;
+  }
+
+  .bp-reveal__top {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .bp-points {
+    width: 64px;
+    height: 64px;
+  }
+
+  .bp-yours {
+    font-size: var(--fs-sm);
+  }
+
+  .bp-points strong {
+    font-size: 24px;
+  }
+
+  .bp-answer {
+    font-size: var(--fs-md);
+  }
+
+  .bp-summary__score strong {
+    font-size: 44px;
+  }
+}
+
+@media (max-height: 600px) {
+  .bp-input {
+    height: 48px;
+  }
+
+  .bp-go {
+    min-height: 52px;
+  }
+}

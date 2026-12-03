@@ -196,6 +196,21 @@
       s += '<rect x="150" y="86" width="76" height="28" rx="4" fill="none" class="art-stamp-line"/>';
       s += letter(188, 100.5, "True", "art-stamp-text", 17) + "</g>";
       return s;
+    },
+    ballpark: function () {
+      // A log ruler with the answer and a guess, and a points tile.
+      var s = '<rect x="20" y="70" width="200" height="8" rx="4" class="art-soft"/>';
+      s += '<rect x="70" y="70" width="100" height="8" rx="4" class="art-accent-soft"/>';
+      [20, 70, 120, 170, 220].forEach(function (x) {
+        s += '<rect x="' + (x - 1) + '" y="84" width="2" height="9" rx="1" class="art-tick"/>';
+      });
+      s += '<rect x="111" y="44" width="18" height="18" rx="3" transform="rotate(45 120 53)" class="art-accent"/>';
+      s += '<circle cx="152" cy="74" r="9" class="art-guess"/>';
+      s += '<rect x="24" y="14" width="64" height="40" rx="10" class="art-accent"/>';
+      s += letter(56, 34.5, "+87", "art-letter", 19);
+      s += '<rect x="148" y="104" width="72" height="22" rx="7" class="art-soft"/>';
+      s += '<rect x="20" y="104" width="118" height="22" rx="7" class="art-soft"/>';
+      return s;
     }
   };
 

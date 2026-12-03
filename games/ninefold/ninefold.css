@@ -1,0 +1,514 @@
+/* ==========================================================================
+   Ninefold: a 9x9 number grid with a level picker, a timer, mistake pips,
+   tools (undo, erase, notes), and a digit pad. The grid sizes itself to
+   the space it's given, so the whole game fits without scrolling.
+   ========================================================================== */
+
+.nf-stage {
+  /* Player-entered digits: the game accent blended toward the text color
+     so they stay readable in every theme. */
+  --nf-ink: color-mix(in srgb, var(--accent) 62%, var(--text));
+  display: grid;
+  grid-template-columns: minmax(0, 780px) 320px;
+  grid-template-rows: 1fr auto auto 1fr;
+  grid-template-areas:
+    "grid ."
+    "grid top"
+    "grid side"
+    "grid .";
+  column-gap: clamp(24px, 4vw, 56px);
+  row-gap: 18px;
+  justify-content: center;
+  align-items: stretch;
+}
+
+:root[data-theme="light"] .nf-stage {
+  --nf-ink: color-mix(in srgb, var(--accent) 38%, var(--text));
+}
+
+.nf-top {
+  display: grid;
+  grid-area: top;
+  gap: 14px;
+  min-width: 0;
+}
+
+.nf-side {
+  display: grid;
+  grid-area: side;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* ---------- Level picker and status ---------- */
+
+.nf-levels {
+  display: flex;
+  width: 100%;
+}
+
+.nf-levels button {
+  flex: 1 1 0;
+  min-height: 38px;
+  font-size: 15px;
+}
+
+.nf-level--done::after {
+  content: "✓";
+  margin-left: 6px;
+  font-weight: 800;
+}
+
+.nf-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+}
+
+.nf-mistakes {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.nf-mistakes__pips {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.nf-pip {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--danger);
+  border-radius: 50%;
+}
+
+.nf-pip--used {
+  background: var(--danger);
+}
+
+/* ---------- Grid ---------- */
+
+.nf-grid-wrap {
+  display: grid;
+  grid-area: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+}
+
+.nf-grid {
+  --size: min(100cqw, 100cqh, 780px);
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-rows: repeat(9, minmax(0, 1fr));
+  width: var(--size);
+  height: var(--size);
+  overflow: hidden;
+  border: 3px solid var(--cell-filled-line);
+  border-radius: var(--r-sm);
+  background: var(--cell);
+  box-shadow: var(--shadow);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.nf-grid:focus {
+  outline: none;
+}
+
+.nf-row {
+  display: contents;
+}
+
+.nf-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--cell-line);
+  border-bottom: 1px solid var(--cell-line);
+  background: var(--cell);
+  color: var(--nf-ink);
+  font-family: var(--font-head);
+  font-size: calc(var(--size) * 0.058);
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.nf-row:last-child .nf-cell {
+  border-bottom: 0;
+}
+
+.nf-cell:nth-child(9) {
+  border-right: 0;
+}
+
+.nf-cell--edge-r {
+  border-right: 2px solid var(--cell-filled-line);
+}
+
+.nf-cell--edge-b {
+  border-bottom: 2px solid var(--cell-filled-line);
+}
+
+.nf-cell:focus {
+  outline: none;
+}
+
+.nf-cell:focus-visible {
+  z-index: 1;
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+
+.nf-cell--clue {
+  color: var(--text);
+  font-weight: 800;
+}
+
+.nf-cell--hint::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  border-top: calc(var(--size) * 0.022) solid var(--accent);
+  border-left: calc(var(--size) * 0.022) solid transparent;
+}
+
+.nf-cell--wrong {
+  background: color-mix(in srgb, var(--danger) 16%, var(--cell));
+  color: var(--danger);
+  text-decoration: underline wavy;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.nf-cell--revealed {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.nf-cell--peer {
+  background: color-mix(in srgb, var(--accent) 9%, var(--cell));
+}
+
+.nf-cell--same {
+  background: color-mix(in srgb, var(--accent) 26%, var(--cell));
+}
+
+.nf-cell--selected {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.nf-cell--selected.nf-cell--wrong {
+  background: var(--danger-fill);
+  color: var(--on-danger);
+}
+
+.nf-cell--selected.nf-cell--hint::after {
+  border-top-color: var(--on-accent);
+}
+
+.nf-grid--locked .nf-cell {
+  cursor: default;
+}
+
+/* Pencil notes: a 3x3 mini grid inside the cell */
+.nf-cell__notes {
+  position: absolute;
+  inset: 6%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  place-items: center;
+  font-family: var(--font-body);
+  font-size: calc(var(--size) * 0.024);
+  font-weight: 600;
+}
+
+.nf-cell__notes[hidden] {
+  display: none;
+}
+
+.nf-cell__note {
+  color: var(--muted);
+  visibility: hidden;
+}
+
+.nf-cell__note--on {
+  visibility: visible;
+}
+
+.nf-cell__note--match {
+  color: var(--text);
+  font-weight: 800;
+}
+
+.nf-cell--selected .nf-cell__note {
+  color: var(--on-accent);
+}
+
+/* ---------- Tools and digit pad ---------- */
+
+.nf-tools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.nf-tool {
+  min-width: 0;
+  padding: 0 10px;
+}
+
+.nf-tool[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.nf-pad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.nf-key {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  height: 62px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--key);
+  color: var(--key-text);
+  box-shadow: var(--shadow-sm);
+  transition: background-color 150ms var(--ease), transform 120ms var(--ease);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.nf-key:hover:not(:disabled) {
+  background: var(--key-hover);
+}
+
+.nf-key:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.nf-key:disabled {
+  opacity: 0.4;
+}
+
+.nf-key__digit {
+  font-family: var(--font-head);
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.nf-key--notes .nf-key__digit {
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.nf-key__left {
+  position: absolute;
+  top: 5px;
+  right: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.nf-note {
+  min-height: 22px;
+}
+
+.nf-next-row {
+  margin-top: 14px;
+}
+
+.nf-help-list {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  padding-left: 20px;
+  list-style: disc;
+}
+
+/* ---------- Narrow screens: one column ---------- */
+
+@media (max-width: 899px) {
+  .nf-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .nf-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    width: min(100%, 640px);
+    gap: 8px 14px;
+  }
+
+  .nf-levels {
+    width: auto;
+    flex: 1 1 260px;
+  }
+
+  .nf-status {
+    flex: 0 1 auto;
+    gap: 18px;
+  }
+
+  .nf-grid-wrap {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+
+  .nf-side {
+    width: min(100%, 640px);
+    gap: 8px;
+  }
+
+  .nf-pad {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .nf-key {
+    height: 52px;
+    border-radius: 10px;
+  }
+
+  .nf-key__left {
+    top: 3px;
+    right: 5px;
+    font-size: 10px;
+  }
+
+  .nf-tools .btn {
+    min-height: 40px;
+  }
+
+  .nf-note:empty {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .nf-levels button {
+    min-height: 34px;
+    padding: 0 8px;
+    font-size: 14px;
+  }
+
+  .nf-key {
+    height: 48px;
+  }
+
+  .nf-key__digit {
+    font-size: 22px;
+  }
+
+  /* Still read aloud, just not shown */
+  .nf-mistakes__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+@media (max-height: 700px) and (min-width: 900px) {
+  .nf-key {
+    height: 54px;
+  }
+
+  .nf-stage {
+    row-gap: 12px;
+  }
+}
+
+/* Phones held sideways: grid left, everything else right. */
+@media (max-height: 500px) and (min-aspect-ratio: 4/3) {
+  .nf-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "grid top"
+      "grid side";
+    gap: 8px 16px;
+  }
+
+  .nf-top {
+    display: grid;
+    width: auto;
+    gap: 6px;
+  }
+
+  .nf-levels {
+    flex: none;
+  }
+
+  .nf-levels button {
+    min-height: 30px;
+  }
+
+  .nf-status {
+    min-height: 22px;
+  }
+
+  .nf-side {
+    width: auto;
+    align-content: start;
+    gap: 6px;
+  }
+
+  .nf-tools .btn {
+    min-height: 34px;
+    font-size: 14px;
+  }
+
+  .nf-tools .btn .icon {
+    display: none;
+  }
+
+  .nf-pad {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .nf-key {
+    height: 38px;
+  }
+
+  .nf-key__digit {
+    font-size: 19px;
+  }
+
+  .nf-note {
+    display: none;
+  }
+}

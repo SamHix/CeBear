@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <title>Ninefold | cebear</title>
+  <meta name="description" content="Place the digits 1 to 9 in every row, column, and box. Three daily number puzzles from cebear: easy, medium, and hard.">
+  <meta name="theme-color" content="#14102A">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../css/fonts.css">
+  <link rel="stylesheet" href="../../css/cebear.css">
+  <link rel="stylesheet" href="../../css/game.css">
+  <link rel="stylesheet" href="ninefold.css">
+  <script src="../../js/theme-boot.js"></script>
+</head>
+<body class="page-game">
+  <a class="skip-link" href="#stage">Skip to the game</a>
+  <div class="app">
+    <nav class="nav" data-nav aria-label="Main"></nav>
+    <div class="main">
+      <main class="game" id="main">
+        <header class="game-head" data-game-head></header>
+        <div class="stage nf-stage" id="stage">
+          <div class="nf-top">
+            <div class="segmented nf-levels" data-levels role="group" aria-label="Difficulty"></div>
+            <p class="nf-status" data-status></p>
+          </div>
+          <div class="nf-grid-wrap">
+            <div class="nf-grid" data-grid role="grid" aria-label="Number grid" tabindex="-1"></div>
+          </div>
+          <section class="nf-side" aria-label="Enter digits">
+            <div class="nf-tools">
+              <button type="button" class="btn btn--ghost nf-tool" data-action="undo"></button>
+              <button type="button" class="btn btn--ghost nf-tool" data-action="erase"></button>
+              <button type="button" class="btn btn--ghost nf-tool" data-action="notes" aria-pressed="false"></button>
+            </div>
+            <div class="nf-pad" data-pad role="group" aria-label="Digits"></div>
+            <p class="status-line nf-note" data-note aria-live="polite"></p>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="../../js/games.js"></script>
+  <script src="../../js/core.js"></script>
+  <script src="../../js/cebear.js"></script>
+  <script src="puzzles.js"></script>
+  <script src="ninefold-core.js"></script>
+  <script src="ninefold.js"></script>
+</body>
+</html>

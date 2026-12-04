@@ -1,6 +1,7 @@
 // Unit tests for Bearings: great-circle distance, which country a point is
-// in (islands, enclaves, the 180° meridian), distance to a border, and the
-// scoring curve, hints, and bands.
+// in (islands, enclaves, the 180° meridian), distance to a border, the
+// scoring curve, hints, and bands, and (against the real places.js) the
+// daily pick, Unlimited dealing, and saved games.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const B = require("../games/bearings/bearings-core.js");
@@ -255,4 +256,115 @@ test("bearings: distance bands and wording", () => {
   assert.equal(B.formatDistance(1.609344, "mi"), "1 mile");
   assert.equal(B.formatDistance(0.5, "km"), "less than 1 kilometer");
   assert.equal(B.formatDistance(12345, "km", true), "12,345 km");
+});
+
+// ---------- Places, the daily pick, Unlimited, and saves ----------
+
+const rawPlaces = require("../games/bearings/places.js");
+const places = B.loadPlaces(rawPlaces, world);
+
+test("bearings: every place in places.js loads, with enough of each type", () => {
+  const total = rawPlaces.countries.length + rawPlaces.cities.length + rawPlaces.landmarks.length;
+  assert.equal(places.all.length, total, "an entry was dropped as invalid; run npm run bearings:check");
+  assert.ok(places.byType.country.length >= 200);
+  assert.ok(places.byType.city.length >= 250);
+  assert.ok(places.byType.landmark.length >= 150);
+  for (const list of [rawPlaces.countries, rawPlaces.cities, rawPlaces.landmarks]) {
+    for (const raw of list) assert.deepEqual(B.placeProblems(raw, world), [], raw.id);
+  }
+});
+
+test("bearings: the daily pick is fixed, mixed, and spread out", () => {
+  const again = B.loadPlaces(rawPlaces, world);
+  const seen = {};
+  for (let day = 0; day < 400; day++) {
+    const ids = B.dailyIds(places, day);
+    assert.deepEqual(B.dailyIds(again, day), ids, "same day, same places");
+    assert.equal(ids.length, C.ROUNDS);
+    const ps = ids.map((id) => places.byId[id]);
+    for (const type of B.TYPES) assert.ok(ps.some((p) => p.type === type), "day " + day + " has a " + type);
+    assert.equal(new Set(ps.map((p) => p.country)).size, 5, "one place per country on day " + day);
+    assert.ok(ps.filter((p) => p.difficulty === 3).length <= 2, "at most two hard places on day " + day);
+    for (let i = 1; i < ps.length; i++) assert.ok(ps[i - 1].difficulty <= ps[i].difficulty, "easiest first on day " + day);
+    for (const id of ids) {
+      if (seen[id] !== undefined) assert.ok(day - seen[id] >= 30, id + " came back after only " + (day - seen[id]) + " days");
+      seen[id] = day;
+    }
+  }
+  // Asking for a far day first gives the same answer as walking up to it.
+  const fresh = B.loadPlaces(rawPlaces, world);
+  assert.deepEqual(B.dailyIds(fresh, 399), B.dailyIds(places, 399));
+  assert.throws(() => B.dailyIds(places, NaN));
+});
+
+test("bearings: Unlimited deals no repeats until the pool is used up", () => {
+  const rand = B.mulberry32(7);
+  let seen = [];
+  const pool = places.byType.landmark.length;
+  const got = new Set();
+  let prev = null;
+  for (let i = 0; i < pool; i++) {
+    const d = B.dealUnlimited(places, seen, "landmarks", prev, rand);
+    assert.equal(places.byId[d.id].type, "landmark");
+    assert.ok(!got.has(d.id), "no repeat within the pool");
+    got.add(d.id);
+    seen = d.seen;
+    prev = d.id;
+  }
+  assert.equal(B.unseenCount(places, seen, "landmarks"), 0);
+  // Then it starts over, and never deals the place just shown.
+  const next = B.dealUnlimited(places, seen, "landmarks", prev, rand);
+  assert.notEqual(next.id, prev);
+  assert.equal(B.unseenCount(places, next.seen, "landmarks"), pool - 1);
+  // Other kinds are untouched by the reset.
+  assert.equal(B.unseenCount(places, next.seen, "cities"), places.byType.city.length);
+});
+
+test("bearings: scoring a guess for each kind of place", () => {
+  const france = places.all.find((p) => p.type === "country" && p.country === "FRA");
+  const inParis = B.scoreGuess(world, france, [2.35, 48.85], false);
+  assert.equal(inParis.inside, true);
+  assert.equal(inParis.points, C.MAX);
+  assert.equal(inParis.target, null);
+  const hinted = B.scoreGuess(world, france, [2.35, 48.85], true);
+  assert.equal(hinted.points, C.MAX - C.HINT.cost);
+  const fromLondon = B.scoreGuess(world, france, [-0.13, 51.51], false);
+  assert.equal(fromLondon.inside, false);
+  assert.ok(fromLondon.km > 100 && fromLondon.km < 200);
+  assert.ok(Array.isArray(fromLondon.target));
+  const city = places.byType.city[0];
+  const onIt = B.scoreGuess(world, city, city.at, false);
+  assert.equal(onIt.km, 0);
+  assert.equal(onIt.points, C.MAX);
+  const far = B.scoreGuess(world, city, [city.at[0] + 180, -city.at[1]], false);
+  assert.equal(far.points, 0);
+  assert.equal(B.isStrike(far), true);
+  assert.equal(B.isStrike(onIt), false);
+});
+
+test("bearings: saved runs are checked and cleaned", () => {
+  const ids = B.dailyIds(places, 3);
+  const good = { day: 3, ids, guesses: [{ pin: [10, 20], hint: true }], acked: 1, pending: { pin: [1, 2], hint: false } };
+  assert.deepEqual(B.cleanRun(good, places), good);
+  for (const bad of [null, 5, "x", {}, { ids, guesses: "no" }, { ids: ["nope"], guesses: [] },
+    { ids, guesses: [{ pin: [500, 0] }] }, { ids, guesses: [{ pin: "x" }] },
+    { ids: ids.slice(0, 1), guesses: [{ pin: [0, 0] }, { pin: [1, 1] }] },
+    { ids, guesses: [], length: 7, kinds: "all" }, { ids, guesses: [], length: 5, kinds: "planets" }]) {
+    assert.equal(B.cleanRun(bad, places), null, JSON.stringify(bad));
+  }
+  // A bad acked count or pending pin is repaired rather than rejected.
+  const fixed = B.cleanRun({ ids, guesses: [{ pin: [0, 0] }], acked: 9, pending: { pin: [0, 999] } }, places);
+  assert.equal(fixed.acked, 1);
+  assert.equal(fixed.pending.pin, null);
+});
+
+test("bearings: daily totals, titles, and the share row", () => {
+  assert.equal(B.bucket(0), 0);
+  assert.equal(B.bucket(399), 0);
+  assert.equal(B.bucket(400), 1);
+  assert.equal(B.bucket(899), 3);
+  assert.equal(B.bucket(1000), 4);
+  assert.equal(B.verdictTitle(950, 1000), "Right on the map");
+  assert.equal(B.verdictTitle(0, 1000), "Lost at sea");
+  assert.equal(B.shareRow([{ band: 0 }, { band: 4 }]), C.BANDS[0].emoji + C.BANDS[4].emoji);
 });

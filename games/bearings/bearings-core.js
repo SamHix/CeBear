@@ -493,6 +493,7 @@
     if (!text(p.fact)) out.push("missing fact");
     if (p.alt !== undefined && (!Array.isArray(p.alt) || !p.alt.every(text))) out.push("alt must be a list of names");
     if (p.clue !== undefined && !text(p.clue)) out.push("clue must be text");
+    if (p.sea !== undefined && (p.sea !== true || p.type !== "landmark")) out.push("sea can only be true, on a landmark out at sea");
     if (p.type === "city" && (!num(p.pop) || p.pop <= 0)) out.push("cities need a population (pop)");
     if (p.features !== undefined) {
       if (!Array.isArray(p.features) || !p.features.length || !p.features.every(function (f) { return text(f); })) out.push("features must be a list of country ids");
@@ -539,6 +540,16 @@
     return places;
   }
 
+  /*
+   * A country's name as it reads after "in": "the United States", "the
+   * Netherlands", but "France".
+   */
+  var THE = ["Netherlands", "Philippines", "Bahamas", "Gambia", "Maldives", "Seychelles", "Comoros", "Isle of Man"];
+  function inName(name) {
+    if (THE.indexOf(name) !== -1 || /^(United|Republic|Democratic|Central African|Dominican|Czech Republic)\b/.test(name) || /\b(Islands|Emirates)$/.test(name)) return "the " + name;
+    return name;
+  }
+
   // ==========================================================================
   // Guesses
   // ==========================================================================
@@ -579,6 +590,7 @@
    * every three days and every day has at least one of each.
    */
   var DAY_MIX = [[2, 2, 1], [2, 1, 2], [1, 2, 2]];
+  var MAX_HARD = 2;
 
   function mod(a, n) {
     return ((a % n) + n) % n;
@@ -604,6 +616,26 @@
   }
 
   /*
+   * A shuffled order in which easy, medium, and hard places are spread
+   * evenly, so a day rarely gets several hard ones of a type at once.
+   * Each difficulty's places are shuffled, then dealt into evenly spaced
+   * slots with a little jitter.
+   */
+  function spreadByDifficulty(list, rand) {
+    var groups = { 1: [], 2: [], 3: [] };
+    list.slice().sort(function (a, b) { return a.id < b.id ? -1 : 1; }).forEach(function (p) { groups[p.difficulty].push(p.id); });
+    var keyed = [];
+    [1, 2, 3].forEach(function (d) {
+      var ids = shuffle(groups[d], rand);
+      ids.forEach(function (id, k) {
+        keyed.push({ id: id, key: (k + 0.25 + rand() * 0.5) / ids.length });
+      });
+    });
+    keyed.sort(function (a, b) { return a.key - b.key; });
+    return keyed.map(function (e) { return e.id; });
+  }
+
+  /*
    * One pass of a type's sequence: its places in a shuffled order seeded
    * by the pass number. Places from the last third of the previous pass
    * are moved out of the first third of this one, so a place never comes
@@ -613,7 +645,7 @@
     var key = type + ":" + pass;
     if (cache[key]) return cache[key];
     var n = list.length;
-    var order = shuffle(list.map(function (p) { return p.id; }).sort(), mulberry32(hash("bearings:" + type + ":" + pass)));
+    var order = spreadByDifficulty(list, mulberry32(hash("bearings:" + type + ":" + pass)));
     if (pass > 0 && n >= 3) {
       var prev = passOrder(cache, list, type, pass - 1);
       var m = Math.floor(n / 3);
@@ -642,9 +674,10 @@
 
   /*
    * The daily picks are worked out day by day from day 0, so that a place
-   * skipped because it clashes (its country is already in that day) waits
-   * for the next day instead of being lost or repeated. The result is kept
-   * per places list.
+   * skipped because it doesn't fit (its country is already in that day,
+   * or the day has its two hard places) waits for the next day instead of
+   * being lost or repeated. The days worked out are kept on the places
+   * object, so later calls only add the days since.
    */
   function simulate(places, upTo) {
     var sim = places._daily;
@@ -659,6 +692,11 @@
       var mix = DAY_MIX[mod(day, 3)];
       var picks = [];
       var countries = {};
+      var hard = 0;
+      // A day takes one place per country and at most MAX_HARD hard ones.
+      var fits = function (p) {
+        return !countries[p.country] && picks.indexOf(p.id) === -1 && (p.difficulty < 3 || hard < MAX_HARD);
+      };
       TYPES.forEach(function (type, t) {
         var list = places.byType[type];
         var st = sim.state[t];
@@ -668,7 +706,7 @@
           // Places that waited go first, if they fit today.
           for (var w = 0; w < st.waiting.length && !chosen; w++) {
             var wp = places.byId[st.waiting[w]];
-            if (!countries[wp.country] && picks.indexOf(wp.id) === -1) {
+            if (fits(wp)) {
               chosen = wp;
               st.waiting.splice(w, 1);
             }
@@ -681,13 +719,14 @@
             if (st.waiting.indexOf(id) !== -1 || picks.indexOf(id) !== -1) continue;
             if (st.used[id] !== undefined && st.pos - st.used[id] < list.length / 3) continue;
             var p = places.byId[id];
-            if (countries[p.country]) st.waiting.push(id);
-            else chosen = p;
+            if (fits(p)) chosen = p;
+            else st.waiting.push(id);
           }
           if (!chosen) chosen = places.byId[st.waiting.shift() || sequenceAt(sim.cache, list, type, st.pos++)];
           st.used[chosen.id] = st.pos;
           picks.push(chosen.id);
           countries[chosen.country] = true;
+          if (chosen.difficulty === 3) hard++;
         }
       });
       sim.days.push(picks);
@@ -697,11 +736,13 @@
 
   /*
    * The five place ids for a day number: the same for everyone on the same
-   * local date. Two places from one country never share a day, nothing
+   * local date. Two places from one country never share a day, a day has
+   * at most two hard places, nothing
    * repeats until every place of its type has had a turn, and the rounds
    * run from easiest to hardest.
    */
   function dailyIds(places, day) {
+    if (typeof day !== "number" || !isFinite(day)) throw new Error("dailyIds needs a day number");
     var picks = simulate(places, Math.floor(day)).slice();
     // Easiest first; ties keep a fixed, shuffled order for the day.
     var order = shuffle(picks, mulberry32(hash("bearings:order:" + day)));
@@ -856,6 +897,7 @@
     mulberry32: mulberry32,
     TYPES: TYPES,
     TYPE_NAMES: TYPE_NAMES,
+    inName: inName,
     KINDS: KINDS,
     DAY_MIX: DAY_MIX,
     placeProblems: placeProblems,

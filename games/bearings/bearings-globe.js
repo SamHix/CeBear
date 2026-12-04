@@ -812,9 +812,16 @@
     }
 
     // Animated zoom for buttons and keys: smooth unless motion is reduced.
+    // Quick presses build on the zoom still on its way, so none are lost.
+    var stepTarget = null;
     function zoomStep(dir) {
-      var target = clamp(view.zoom * Math.pow(opts.zoomStep || 1.6, dir), minZoom, maxZoom);
-      return flyTo(view.center, target, { duration: 220 });
+      var from = anims.fly && stepTarget !== null ? stepTarget : view.zoom;
+      var target = clamp(from * Math.pow(opts.zoomStep || 1.6, dir), minZoom, maxZoom);
+      stepTarget = target;
+      return flyTo(view.center, target, { duration: 220 }).then(function (done) {
+        if (done) stepTarget = null;
+        return done;
+      });
     }
 
     function rotateBy(dLon, dLat) {

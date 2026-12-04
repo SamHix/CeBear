@@ -17,7 +17,9 @@
     "scurry": "node scripts/build-scurry.js",
     "validate:scurry": "node scripts/validate-scurry.js",
     "validate:snug": "node scripts/validate-snug.js",
-    "bearings": "node scripts/build-bearings.js"
+    "bearings": "node scripts/build-bearings.js",
+    "bearings:check": "node scripts/validate-bearings.js",
+    "bearings:days": "node scripts/bearings-days.js"
   },
   "devDependencies": {
     "d3-array": "3.2.4",

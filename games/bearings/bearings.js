@@ -219,7 +219,7 @@
 
   function clueFor(p) {
     if (p.clue) return p.clue;
-    return p.type === "country" ? "" : "in " + places.countryName(p.country);
+    return p.type === "country" ? "" : "in " + B.inName(places.countryName(p.country));
   }
 
   function hintKey(i) {
@@ -505,9 +505,9 @@
   function resultSentence(i) {
     var p = place(i), r = results[i];
     var where;
-    if (r.how === "inside" || r.how === "zone") where = "Inside " + p.name + ".";
-    else if (r.how === "near") where = "Close enough to " + p.name + " to count as inside.";
-    else if (p.type === "country") where = "You were " + dist(r.km) + " from " + p.name + ".";
+    if (r.how === "inside" || r.how === "zone") where = "Inside " + B.inName(p.name) + ".";
+    else if (r.how === "near") where = "Close enough to " + B.inName(p.name) + " to count as inside.";
+    else if (p.type === "country") where = "You were " + dist(r.km) + " from " + B.inName(p.name) + ".";
     else where = "You were " + dist(r.km) + " away.";
     var pts = r.points + (r.points === 1 ? " point" : " points");
     var extra = endless() && B.isStrike(r) ? " That's a strike." : "";
@@ -761,7 +761,7 @@
     pointsEl.setAttribute("aria-label", r.points + (r.points === 1 ? " point" : " points"));
     resultName.textContent = placeTitle(p);
     var line;
-    if (r.how === "inside" || r.how === "zone") line = "Your pin is inside " + p.name + ".";
+    if (r.how === "inside" || r.how === "zone") line = "Your pin is inside " + B.inName(p.name) + ".";
     else if (r.how === "near") line = "Within " + dist(C.SMALL.reachKm) + " of a small island country, so it counts as inside.";
     else if (p.type === "country") line = dist(r.km) + " from the border.";
     else line = dist(r.km) + " away.";

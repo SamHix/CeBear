@@ -25,6 +25,7 @@
   --globe-arc: #FFF6E6;
   --globe-hint: rgba(242, 195, 139, 0.16);
   --globe-hint-line: #F2C38B;
+  --globe-highlight: rgba(91, 187, 255, 0.4);
 }
 
 :root[data-theme="light"] .br-globe {
@@ -45,6 +46,7 @@
   --globe-arc: #1B1538;
   --globe-hint: rgba(214, 140, 50, 0.16);
   --globe-hint-line: #B8681A;
+  --globe-highlight: rgba(29, 99, 214, 0.32);
 }
 
 /* Colorblind: orange pin and blue spot, the pair that stays apart for every
@@ -52,11 +54,13 @@
 :root[data-colorblind="on"] .br-globe {
   --globe-pin: #FFA43D;
   --globe-truth: #4A9BFF;
+  --globe-highlight: rgba(74, 155, 255, 0.4);
 }
 
 :root[data-colorblind="on"][data-theme="light"] .br-globe {
   --globe-pin: #F28C1A;
   --globe-truth: #1F5FCC;
+  --globe-highlight: rgba(31, 95, 204, 0.32);
 }
 
 /* Distance bands, nearest first. Colorblind mode runs blue to orange. */
@@ -735,9 +739,50 @@
   justify-content: center;
 }
 
-.br-start {
-  justify-self: center;
+.br-setup__actions {
+  justify-content: center;
+}
+
+.br-setup__actions .btn {
+  flex: 0 1 auto;
   min-width: 160px;
+}
+
+/* Unlimited's last runs, in the stats panel. */
+.br-history {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.br-history__item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 12px;
+  padding: 6px 10px;
+  border-radius: var(--r);
+  background: var(--surface-2);
+}
+
+.br-history__what {
+  font-weight: 600;
+}
+
+.br-history__when {
+  grid-row: 2;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.br-history__score {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+  font-family: var(--font-head);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
 .br-error h2 {

@@ -207,6 +207,7 @@
       arc: null, arcT: 1,
       hint: null,
       marks: null,
+      highlight: [],
       labels: [], hidden: {},
       showLabels: true, showGrid: false
     };
@@ -247,6 +248,7 @@
         truthInk: get("--globe-truth-ink", "#0B1A33"),
         arc: get("--globe-arc", "#FFFFFF"),
         hint: get("--globe-hint", "rgba(242, 195, 139, 0.18)"),
+        highlight: get("--globe-highlight", "rgba(79, 179, 255, 0.45)"),
         hintLine: get("--globe-hint-line", "#F2C38B"),
         sky1: get("--globe-sky-1", "#120E26"),
         sky2: get("--globe-sky-2", "#1B1636"),
@@ -344,8 +346,8 @@
 
     // Draw rings or lines that are wholly in view straight from their unit
     // vectors: no clipping or resampling needed, so it's much faster than
-    // going through d3. Rings aren't closed here: fill() closes them.
-    function fastPath(vecList) {
+    // going through d3. Rings aren't closed unless asked: fill() closes them.
+    function fastPath(vecList, close) {
       var r = radius(), cx = size.w / 2, cy = size.h / 2;
       for (var k = 0; k < vecList.length; k++) {
         var v = vecList[k];
@@ -357,6 +359,7 @@
           if (i === 0) ctx.moveTo(sx, sy);
           else ctx.lineTo(sx, sy);
         }
+        if (close) ctx.closePath();
       }
     }
 
@@ -484,6 +487,23 @@
       var borderAlpha = clamp((view.zoom - 1) / 2.2, 0.35, 1);
       strokeArcs(level, world.borderArcs, reach, colors.border, view.zoom > 6 ? 1.2 : 0.9, borderAlpha);
 
+      // A revealed country, tinted and outlined.
+      if (state.highlight.length) {
+        ctx.beginPath();
+        for (var h = 0; h < polys.length; h++) {
+          var hp = polys[h];
+          if (state.highlight.indexOf(hp.feature) === -1) continue;
+          var hc = capClass(hp.cap, reach);
+          if (hc === 1) fastPath(hp.vecs, true);
+          else if (hc === 2) path(hp.geo);
+        }
+        ctx.fillStyle = colors.highlight;
+        ctx.fill();
+        ctx.strokeStyle = colors.truth;
+        ctx.lineWidth = 1.6;
+        ctx.lineJoin = "round";
+        ctx.stroke();
+      }
     }
 
     function strokeArcs(level, list, reach, color, width, alpha) {
@@ -1027,6 +1047,26 @@
       setHint: function (hint) {
         state.hint = hint ? { center: hint.center.slice(), radiusDeg: hint.radiusDeg } : null;
         changed();
+      },
+      // Tint these countries (feature indexes in the border data).
+      setHighlight: function (indexes) {
+        state.highlight = (indexes || []).slice();
+        changed();
+      },
+      /*
+       * A view that frames these points and caps ({ center, radius } in
+       * radians), centered between them and as close as it can get.
+       */
+      fitView: function (points, caps, most) {
+        var all = points.slice();
+        (caps || []).forEach(function (c) { all.push(c.center); });
+        var center = all.length === 1 ? all[0].slice() : d3.geoCentroid({ type: "MultiPoint", coordinates: all });
+        var spread = 0;
+        points.forEach(function (p) { spread = Math.max(spread, d3.geoDistance(center, p)); });
+        (caps || []).forEach(function (c) { spread = Math.max(spread, d3.geoDistance(center, c.center) + c.radius); });
+        var room = Math.min(size.w, size.h) / 2 * 0.6;
+        var zoom = spread >= Math.PI / 2 ? 1 : room / (baseRadius() * Math.max(Math.sin(spread), 1e-3));
+        return { center: center, zoom: clamp(zoom, minZoom, most || 8) };
       },
       setMarks: function (marks) {
         state.marks = marks && marks.length ? marks : null;

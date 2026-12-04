@@ -4,6 +4,8 @@
  *
  *   Geometry   decode the borders (borders.js), great-circle distance,
  *              point-in-country, distance to the nearest border
+ *   Scoring    the points curve (see bearings-config.js), hints, bands,
+ *              and how distances are written
  *
  * Coordinates are [longitude, latitude] in degrees, as in GeoJSON.
  */
@@ -61,23 +63,29 @@
   }
 
   /*
-   * Shortest angle (radians) from point p to the great-circle segment a–b,
-   * all unit vectors. If the nearest point of the full circle lies between
-   * a and b, it's the distance to the circle; otherwise to the nearer end.
+   * The nearest point to p on the great-circle segment a–b (all unit
+   * vectors), and the angle to it in radians. If the nearest point of the
+   * full circle lies between a and b, that's it; otherwise the nearer end.
    */
-  function segmentAngle(p, a, b) {
+  function segmentNearest(p, a, b) {
     var n = cross(a, b);
     var len = Math.sqrt(dot(n, n));
-    if (len < 1e-12) return angle(p, a);
-    n = [n[0] / len, n[1] / len, n[2] / len];
-    var s = dot(p, n);
-    var c = [p[0] - s * n[0], p[1] - s * n[1], p[2] - s * n[2]];
-    var cl = Math.sqrt(dot(c, c));
-    if (cl > 1e-12) {
-      c = [c[0] / cl, c[1] / cl, c[2] / cl];
-      if (dot(cross(a, c), n) >= 0 && dot(cross(c, b), n) >= 0) return Math.asin(Math.min(1, Math.abs(s)));
+    if (len > 1e-12) {
+      n = [n[0] / len, n[1] / len, n[2] / len];
+      var s = dot(p, n);
+      var c = [p[0] - s * n[0], p[1] - s * n[1], p[2] - s * n[2]];
+      var cl = Math.sqrt(dot(c, c));
+      if (cl > 1e-12) {
+        c = [c[0] / cl, c[1] / cl, c[2] / cl];
+        if (dot(cross(a, c), n) >= 0 && dot(cross(c, b), n) >= 0) return { angle: Math.asin(Math.min(1, Math.abs(s))), point: c };
+      }
     }
-    return Math.min(angle(p, a), angle(p, b));
+    var da = angle(p, a), db = angle(p, b);
+    return da <= db ? { angle: da, point: a } : { angle: db, point: b };
+  }
+
+  function fromVec(v) {
+    return [Math.atan2(v[1], v[0]) / RAD, Math.asin(Math.max(-1, Math.min(1, v[2]))) / RAD];
   }
 
   // The point d km from p, heading bearing degrees clockwise from north.
@@ -283,32 +291,58 @@
     });
   }
 
+  /*
+   * An arc's points for measuring distance, as unit vectors. Borders are
+   * straight lines in longitude and latitude (the 49th parallel, say), but
+   * distance is measured along great circles, so long segments get extra
+   * points every EDGE_STEP degrees to keep the two the same.
+   */
+  var EDGE_STEP = 0.25;
+
   function arcVectors(world, i) {
-    if (!world.vectors[i]) world.vectors[i] = world.arcs[i].map(vec);
+    if (!world.vectors[i]) {
+      var pts = world.arcs[i], out = [pts[0]];
+      for (var k = 1; k < pts.length; k++) {
+        var a = pts[k - 1], b = pts[k];
+        var n = Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) / EDGE_STEP);
+        for (var j = 1; j < n; j++) out.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]);
+        out.push(b);
+      }
+      world.vectors[i] = { raw: out, vecs: out.map(vec) };
+    }
     return world.vectors[i];
+  }
+
+  // The nearest point of a country's coast or border to p: { km, point }.
+  function nearestEdge(world, f, p) {
+    var v = vec(p);
+    var best = Infinity, at = null;
+    f.edges.forEach(function (ai) {
+      var arc = arcVectors(world, ai);
+      var pts = arc.vecs, raw = arc.raw;
+      for (var k = 0; k + 1 < pts.length; k++) {
+        // The bottom edge of Antarctica runs along the pole: not a coast.
+        if (raw[k][1] <= -89.99 && raw[k + 1][1] <= -89.99) continue;
+        var near = segmentNearest(v, pts[k], pts[k + 1]);
+        if (near.angle < best) {
+          best = near.angle;
+          at = near.point;
+        }
+      }
+    });
+    return { km: best * R, point: at ? fromVec(at) : null };
   }
 
   // Shortest distance (km) from a point to a country's coast or border.
   function edgeDistanceKm(world, f, p) {
-    var v = vec(p);
-    var best = Infinity;
-    f.edges.forEach(function (ai) {
-      var pts = arcVectors(world, ai);
-      var raw = world.arcs[ai];
-      for (var k = 0; k + 1 < pts.length; k++) {
-        // The bottom edge of Antarctica runs along the pole: not a coast.
-        if (raw[k][1] <= -89.99 && raw[k + 1][1] <= -89.99) continue;
-        var a = segmentAngle(v, pts[k], pts[k + 1]);
-        if (a < best) best = a;
-      }
-    });
-    return best * R;
+    return nearestEdge(world, f, p).km;
   }
 
   /*
    * How far a pin is from a country, for scoring.
-   *   { km, inside, how }  how: "inside", "zone", "near" (at sea within a
-   *   small country's fair zone), or "outside"
+   *   { km, inside, how, nearest }  how: "inside", "zone", "near" (at
+   *   sea within a small country's fair zone), or "outside"; nearest is the
+   *   closest point of the country's edge, when outside or near
    */
   function countryDistance(world, ids, p) {
     var fs = ids.map(function (id) { return world.byId[id]; }).filter(Boolean);
@@ -318,16 +352,482 @@
       return z.claimants.some(function (c) { return ids.indexOf(c) !== -1; });
     });
     if (claimed) return { km: 0, inside: true, how: "zone" };
-    var best = Infinity, small = false;
+    var best = Infinity, nearest = null, small = false;
     fs.forEach(function (f) {
-      var d = edgeDistanceKm(world, f, p);
-      if (d < best) best = d;
+      var e = nearestEdge(world, f, p);
+      if (e.km < best) {
+        best = e.km;
+        nearest = e.point;
+      }
       if (f.small) small = true;
     });
     // The fair zone is open sea only: a pin on a neighbor's land never
     // counts as inside a small country.
-    if (small && best <= C.SMALL.reachKm && !featureAt(world, p)) return { km: 0, inside: true, how: "near" };
-    return { km: best, inside: false, how: "outside" };
+    if (small && best <= C.SMALL.reachKm && !featureAt(world, p)) return { km: 0, inside: true, how: "near", nearest: nearest };
+    return { km: best, inside: false, how: "outside", nearest: nearest };
+  }
+
+  // ==========================================================================
+  // Scoring
+  // ==========================================================================
+
+  /*
+   * Points for a distance, before any hint. The curve and its constants are
+   * documented in bearings-config.js:
+   *   points(d) = MAX × (e^(−d/K) − e^(−D/K)) / (1 − e^(−D/K))
+   */
+  function curve(km) {
+    if (typeof km !== "number" || isNaN(km)) return 0;
+    if (km <= 0) return C.MAX;
+    if (km >= C.HALF_KM) return 0;
+    var floor = Math.exp(-C.HALF_KM / C.K);
+    var v = (Math.exp(-km / C.K) - floor) / (1 - floor);
+    return Math.max(0, Math.min(C.MAX, Math.round(C.MAX * v)));
+  }
+
+  // Points for a round: the curve, less the hint's cost, never below 0.
+  function roundPoints(km, hinted) {
+    return Math.max(0, curve(km) - (hinted ? C.HINT.cost : 0));
+  }
+
+  /*
+   * The hint circle's angular radius θ. A cap of radius θ covers
+   * (1 − cos θ) of the half of the globe you can see, so for HINT.share of
+   * it, θ = arccos(1 − share).
+   */
+  function hintRadiusDeg() {
+    return Math.acos(1 - C.HINT.share) / RAD;
+  }
+
+  function hash(str) {
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h >>> 0;
+  }
+
+  function mulberry32(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /*
+   * The hint for a place: a circle around it, shifted off center by a
+   * share of its radius (HINT.offset) in a direction fixed by seedKey, so
+   * the same round always shows the same circle.
+   *   { center, radiusDeg, radiusKm }
+   */
+  function hintCircle(at, seedKey) {
+    var rand = mulberry32(hash("bearings-hint:" + seedKey));
+    var radiusDeg = hintRadiusDeg();
+    var radiusKm = radiusDeg * RAD * R;
+    var share = C.HINT.offset[0] + rand() * (C.HINT.offset[1] - C.HINT.offset[0]);
+    var bearing = rand() * 360;
+    return { center: destination(at, share * radiusKm, bearing), radiusDeg: radiusDeg, radiusKm: radiusKm };
+  }
+
+  // Which distance band (index into config BANDS) a result falls in.
+  function band(km, inside) {
+    if (inside) return 0;
+    for (var i = 0; i < C.BANDS.length; i++) if (km <= C.BANDS[i].upToKm) return i;
+    return C.BANDS.length - 1;
+  }
+
+  function withCommas(n) {
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+
+  /*
+   * A distance in words, in "mi" or "km": "412 miles", "1 kilometer",
+   * "less than 1 mile". short: true gives "412 mi".
+   */
+  function formatDistance(km, units, short) {
+    var mi = units === "mi";
+    var v = mi ? toMiles(km) : km;
+    var unit = mi ? "mi" : "km";
+    if (v < 1) return short ? "<1 " + unit : "less than 1 " + (mi ? "mile" : "kilometer");
+    var n = Math.round(v);
+    if (short) return withCommas(n) + " " + unit;
+    return withCommas(n) + " " + (mi ? (n === 1 ? "mile" : "miles") : (n === 1 ? "kilometer" : "kilometers"));
+  }
+
+
+  // ==========================================================================
+  // Places
+  // ==========================================================================
+
+  var TYPES = ["country", "city", "landmark"];
+  var TYPE_NAMES = { country: "Country", city: "City", landmark: "Landmark" };
+
+  function num(v) {
+    return typeof v === "number" && isFinite(v);
+  }
+
+  function text(v) {
+    return typeof v === "string" && v.trim() !== "";
+  }
+
+  /*
+   * Checks one entry of places.js. Returns a list of problems (empty when
+   * it's fine). world, when given, also checks that country ids exist.
+   */
+  function placeProblems(p, world) {
+    var out = [];
+    if (!p || typeof p !== "object") return ["not an object"];
+    if (!text(p.id) || !/^[a-z0-9-]+$/.test(p.id)) out.push("id must be lowercase letters, digits, and hyphens");
+    if (!text(p.name)) out.push("missing name");
+    if (TYPES.indexOf(p.type) === -1) out.push("type must be country, city, or landmark");
+    if (!num(p.lat) || p.lat < -90 || p.lat > 90) out.push("lat must be a number from -90 to 90");
+    if (!num(p.lon) || p.lon < -180 || p.lon > 180) out.push("lon must be a number from -180 to 180");
+    if (!text(p.country) || !/^[A-Z0-9]{3}$/.test(p.country)) out.push("country must be a three-character id");
+    else if (world && !world.byId[p.country]) out.push("country " + p.country + " isn't in the border data");
+    if ([1, 2, 3].indexOf(p.difficulty) === -1) out.push("difficulty must be 1, 2, or 3");
+    if (!text(p.fact)) out.push("missing fact");
+    if (p.alt !== undefined && (!Array.isArray(p.alt) || !p.alt.every(text))) out.push("alt must be a list of names");
+    if (p.clue !== undefined && !text(p.clue)) out.push("clue must be text");
+    if (p.type === "city" && (!num(p.pop) || p.pop <= 0)) out.push("cities need a population (pop)");
+    if (p.features !== undefined) {
+      if (!Array.isArray(p.features) || !p.features.length || !p.features.every(function (f) { return text(f); })) out.push("features must be a list of country ids");
+      else if (world) p.features.forEach(function (f) { if (!world.byId[f]) out.push("feature " + f + " isn't in the border data"); });
+    }
+    return out;
+  }
+
+  /*
+   * Reads places.js ({ countries, cities, landmarks }). Entries with
+   * problems, or a repeated id, are left out (the validator reports them).
+   *   { all, byId, byType: { country, city, landmark }, countryName(id) }
+   */
+  function loadPlaces(data, world) {
+    var places = { all: [], byId: {}, byType: { country: [], city: [], landmark: [] }, names: {} };
+    data = data && typeof data === "object" ? data : {};
+    [["countries", "country"], ["cities", "city"], ["landmarks", "landmark"]].forEach(function (group) {
+      (Array.isArray(data[group[0]]) ? data[group[0]] : []).forEach(function (raw) {
+        if (!raw || raw.type !== group[1] || placeProblems(raw, world).length || places.byId[raw.id]) return;
+        var p = {
+          id: raw.id,
+          name: raw.name,
+          type: raw.type,
+          at: [raw.lon, raw.lat],
+          country: raw.country,
+          features: raw.type === "country" ? (raw.features || [raw.country]).slice() : null,
+          difficulty: raw.difficulty,
+          fact: raw.fact,
+          clue: raw.clue || "",
+          alt: raw.alt || [],
+          pop: raw.pop || null
+        };
+        places.all.push(p);
+        places.byId[p.id] = p;
+        places.byType[p.type].push(p);
+        if (p.type === "country") places.names[p.country] = p.name;
+      });
+    });
+    places.countryName = function (id) {
+      if (places.names[id]) return places.names[id];
+      var f = world && world.byId[id];
+      return f ? f.ne : id;
+    };
+    return places;
+  }
+
+  // ==========================================================================
+  // Guesses
+  // ==========================================================================
+
+  /*
+   * Scores a pin for a place.
+   *   { km, inside, how, target, points, band, hinted }
+   * km is to the place's point, or to the nearest border for a country (0
+   * inside it). target is the point the reveal's arc ends at, or null when
+   * the pin is inside the country.
+   */
+  function scoreGuess(world, place, pin, hinted) {
+    var r;
+    if (place.type === "country") {
+      var d = countryDistance(world, place.features, pin);
+      r = { km: d.km, inside: d.inside, how: d.how, target: d.inside ? null : d.nearest };
+    } else {
+      r = { km: distanceKm(pin, place.at), inside: false, how: "point", target: place.at.slice() };
+    }
+    r.hinted = !!hinted;
+    r.points = r.inside ? Math.max(0, C.MAX - (hinted ? C.HINT.cost : 0)) : roundPoints(r.km, hinted);
+    r.band = band(r.km, r.inside);
+    return r;
+  }
+
+  // An Endless run's strike: farther off than ENDLESS.strikeKm.
+  function isStrike(result) {
+    return !result.inside && result.km > C.ENDLESS.strikeKm;
+  }
+
+  // ==========================================================================
+  // The daily five
+  // ==========================================================================
+
+  /*
+   * How many of each type a day has, in the order country, city, landmark.
+   * The pattern repeats every three days, so each type gets five rounds
+   * every three days and every day has at least one of each.
+   */
+  var DAY_MIX = [[2, 2, 1], [2, 1, 2], [1, 2, 2]];
+
+  function mod(a, n) {
+    return ((a % n) + n) % n;
+  }
+
+  function shuffle(list, rand) {
+    var a = list.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(rand() * (i + 1));
+      var t = a[i];
+      a[i] = a[j];
+      a[j] = t;
+    }
+    return a;
+  }
+
+  // How many places of type index t the days before `day` use.
+  function usedBefore(day, t) {
+    var cycles = Math.floor(day / 3);
+    var n = cycles * 5;
+    for (var d = 0; d < mod(day, 3); d++) n += DAY_MIX[d][t];
+    return n;
+  }
+
+  /*
+   * One pass of a type's sequence: its places in a shuffled order seeded
+   * by the pass number. Places from the last third of the previous pass
+   * are moved out of the first third of this one, so a place never comes
+   * back soon after its turn.
+   */
+  function passOrder(cache, list, type, pass) {
+    var key = type + ":" + pass;
+    if (cache[key]) return cache[key];
+    var n = list.length;
+    var order = shuffle(list.map(function (p) { return p.id; }).sort(), mulberry32(hash("bearings:" + type + ":" + pass)));
+    if (pass > 0 && n >= 3) {
+      var prev = passOrder(cache, list, type, pass - 1);
+      var m = Math.floor(n / 3);
+      var tail = {};
+      prev.slice(n - m).forEach(function (id) { tail[id] = true; });
+      var j = n - 1;
+      for (var i = 0; i < m; i++) {
+        if (!tail[order[i]]) continue;
+        while (j >= m && tail[order[j]]) j--;
+        if (j < m) break;
+        var t = order[i];
+        order[i] = order[j];
+        order[j] = t;
+        j--;
+      }
+    }
+    cache[key] = order;
+    return order;
+  }
+
+  // The place at position pos of a type's endless sequence of passes.
+  function sequenceAt(cache, list, type, pos) {
+    var n = list.length;
+    return passOrder(cache, list, type, Math.floor(pos / n))[mod(pos, n)];
+  }
+
+  /*
+   * The daily picks are worked out day by day from day 0, so that a place
+   * skipped because it clashes (its country is already in that day) waits
+   * for the next day instead of being lost or repeated. The result is kept
+   * per places list.
+   */
+  function simulate(places, upTo) {
+    var sim = places._daily;
+    var from = Math.min(0, upTo);
+    if (!sim || sim.from !== from) {
+      sim = places._daily = { from: from, days: [], cache: {}, state: TYPES.map(function (type, t) {
+        return { pos: usedBefore(from, t), waiting: [], used: {} };
+      }) };
+    }
+    while (sim.from + sim.days.length <= upTo) {
+      var day = sim.from + sim.days.length;
+      var mix = DAY_MIX[mod(day, 3)];
+      var picks = [];
+      var countries = {};
+      TYPES.forEach(function (type, t) {
+        var list = places.byType[type];
+        var st = sim.state[t];
+        if (!list.length) return;
+        for (var k = 0; k < mix[t]; k++) {
+          var chosen = null;
+          // Places that waited go first, if they fit today.
+          for (var w = 0; w < st.waiting.length && !chosen; w++) {
+            var wp = places.byId[st.waiting[w]];
+            if (!countries[wp.country] && picks.indexOf(wp.id) === -1) {
+              chosen = wp;
+              st.waiting.splice(w, 1);
+            }
+          }
+          var guard = 0;
+          while (!chosen && guard++ < list.length * 2) {
+            var id = sequenceAt(sim.cache, list, type, st.pos++);
+            // Already waiting, or shown lately after waiting: this turn is
+            // skipped.
+            if (st.waiting.indexOf(id) !== -1 || picks.indexOf(id) !== -1) continue;
+            if (st.used[id] !== undefined && st.pos - st.used[id] < list.length / 3) continue;
+            var p = places.byId[id];
+            if (countries[p.country]) st.waiting.push(id);
+            else chosen = p;
+          }
+          if (!chosen) chosen = places.byId[st.waiting.shift() || sequenceAt(sim.cache, list, type, st.pos++)];
+          st.used[chosen.id] = st.pos;
+          picks.push(chosen.id);
+          countries[chosen.country] = true;
+        }
+      });
+      sim.days.push(picks);
+    }
+    return sim.days[upTo - sim.from];
+  }
+
+  /*
+   * The five place ids for a day number: the same for everyone on the same
+   * local date. Two places from one country never share a day, nothing
+   * repeats until every place of its type has had a turn, and the rounds
+   * run from easiest to hardest.
+   */
+  function dailyIds(places, day) {
+    var picks = simulate(places, Math.floor(day)).slice();
+    // Easiest first; ties keep a fixed, shuffled order for the day.
+    var order = shuffle(picks, mulberry32(hash("bearings:order:" + day)));
+    return order.slice().sort(function (a, b) {
+      var d = places.byId[a].difficulty - places.byId[b].difficulty;
+      return d || order.indexOf(a) - order.indexOf(b);
+    });
+  }
+
+  // ==========================================================================
+  // Unlimited
+  // ==========================================================================
+
+  var KINDS = { all: TYPES, countries: ["country"], cities: ["city"], landmarks: ["landmark"] };
+
+  function poolFor(places, kinds) {
+    var types = KINDS[kinds] || TYPES;
+    return places.all.filter(function (p) { return types.indexOf(p.type) !== -1; });
+  }
+
+  /*
+   * Deals the next Unlimited place. seen lists ids already dealt; nothing
+   * repeats until every place of the chosen kinds has been seen, and then
+   * those kinds start over. Avoids the previous place's country when it
+   * can.
+   *   { id, seen }
+   */
+  function dealUnlimited(places, seen, kinds, previous, rand) {
+    var pool = poolFor(places, kinds);
+    var seenSet = {};
+    (seen || []).forEach(function (id) { seenSet[id] = true; });
+    var fresh = pool.filter(function (p) { return !seenSet[p.id]; });
+    var nextSeen = (seen || []).slice();
+    if (!fresh.length) {
+      var inPool = {};
+      pool.forEach(function (p) { inPool[p.id] = true; });
+      nextSeen = nextSeen.filter(function (id) { return !inPool[id]; });
+      fresh = pool.filter(function (p) { return p.id !== previous; });
+      if (!fresh.length) fresh = pool;
+    }
+    var prev = previous && places.byId[previous];
+    var away = prev ? fresh.filter(function (p) { return p.country !== prev.country; }) : fresh;
+    var from = away.length ? away : fresh;
+    var pick = from[Math.floor(rand() * from.length)];
+    nextSeen.push(pick.id);
+    return { id: pick.id, seen: nextSeen };
+  }
+
+  // How many places of the chosen kinds haven't been dealt yet.
+  function unseenCount(places, seen, kinds) {
+    var seenSet = {};
+    (seen || []).forEach(function (id) { seenSet[id] = true; });
+    return poolFor(places, kinds).filter(function (p) { return !seenSet[p.id]; }).length;
+  }
+
+  // ==========================================================================
+  // Saved games
+  // ==========================================================================
+
+  function cleanPoint(p) {
+    if (!Array.isArray(p) || p.length !== 2 || !num(p[0]) || !num(p[1])) return null;
+    if (p[0] < -180 || p[0] > 180 || p[1] < -90 || p[1] > 90) return null;
+    return [p[0], p[1]];
+  }
+
+  /*
+   * Checks a saved run and returns a clean copy, or null if it can't be
+   * used. A run:
+   *   { ids, guesses: [{ pin, hint }], acked, pending: { pin, hint } }
+   * acked counts the results the player has moved on from. Daily runs
+   * also carry day; Unlimited runs carry length (0 for Endless), kinds,
+   * and seed.
+   */
+  function cleanRun(raw, places) {
+    if (!raw || typeof raw !== "object" || !Array.isArray(raw.ids) || !Array.isArray(raw.guesses)) return null;
+    if (!raw.ids.every(function (id) { return typeof id === "string" && places.byId[id]; })) return null;
+    if (raw.guesses.length > raw.ids.length) return null;
+    var guesses = [];
+    for (var i = 0; i < raw.guesses.length; i++) {
+      var g = raw.guesses[i];
+      var pin = g && cleanPoint(g.pin);
+      if (!pin) return null;
+      guesses.push({ pin: pin, hint: g.hint === true });
+    }
+    var acked = Math.floor(raw.acked);
+    if (!num(raw.acked) || acked < 0 || acked > guesses.length) acked = guesses.length;
+    var pending = raw.pending && typeof raw.pending === "object" ? raw.pending : {};
+    var run = {
+      ids: raw.ids.slice(),
+      guesses: guesses,
+      acked: acked,
+      pending: { pin: cleanPoint(pending.pin), hint: pending.hint === true }
+    };
+    if (num(raw.day)) run.day = raw.day;
+    if (raw.length !== undefined) {
+      if (C.RUN_LENGTHS.indexOf(raw.length) === -1 || !KINDS[raw.kinds]) return null;
+      run.length = raw.length;
+      run.kinds = raw.kinds;
+      run.seed = num(raw.seed) ? raw.seed : 0;
+    }
+    return run;
+  }
+
+  // ==========================================================================
+  // Results
+  // ==========================================================================
+
+  // Distribution bucket for a daily total (config DIST_LIMITS).
+  function bucket(total) {
+    var b = 0;
+    C.DIST_LIMITS.forEach(function (limit) { if (total >= limit) b++; });
+    return b;
+  }
+
+  function verdictTitle(total, max) {
+    var share = max ? total / max : 0;
+    if (share >= 0.9) return "Right on the map";
+    if (share >= 0.7) return "Well traveled";
+    if (share >= 0.5) return "Good sense of direction";
+    if (share >= 0.3) return "Still finding your bearings";
+    return "Lost at sea";
+  }
+
+  // One emoji per round, by distance band, for sharing.
+  function shareRow(results) {
+    return results.map(function (r) { return C.BANDS[r.band].emoji; }).join("");
   }
 
   return {
@@ -343,6 +843,31 @@
     featureAt: featureAt,
     zonesAt: zonesAt,
     edgeDistanceKm: edgeDistanceKm,
-    countryDistance: countryDistance
+    nearestEdge: nearestEdge,
+    countryDistance: countryDistance,
+    curve: curve,
+    roundPoints: roundPoints,
+    hintRadiusDeg: hintRadiusDeg,
+    hintCircle: hintCircle,
+    band: band,
+    formatDistance: formatDistance,
+    withCommas: withCommas,
+    hash: hash,
+    mulberry32: mulberry32,
+    TYPES: TYPES,
+    TYPE_NAMES: TYPE_NAMES,
+    KINDS: KINDS,
+    DAY_MIX: DAY_MIX,
+    placeProblems: placeProblems,
+    loadPlaces: loadPlaces,
+    scoreGuess: scoreGuess,
+    isStrike: isStrike,
+    dailyIds: dailyIds,
+    dealUnlimited: dealUnlimited,
+    unseenCount: unseenCount,
+    cleanRun: cleanRun,
+    bucket: bucket,
+    verdictTitle: verdictTitle,
+    shareRow: shareRow
   };
 });

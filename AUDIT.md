@@ -127,3 +127,28 @@ Each stage of the work in `PLAN.md` ends with a self-audit. This file records wh
 - Browser: a Blind round showed no borders while playing, borders and the answer tag on the result, the total out of 1,500, and no console errors.
 - Leak check: 12 mode runs, clean.
 - Validator: the mode report lists Blind with 562 places.
+
+## Stage A-c: Halfway, Antipode, Coordinates
+
+**Built:** three modes whose rounds are generated from the data, not listed.
+
+- **Halfway (Hard).** 349 fixed pairs of well-known cities (difficulty 1–2). Each pair is in two different countries, 2,000 to 12,000 km apart, and no city appears more than three times. The pairs are drawn with a fixed seed. The answer is the midpoint of the great circle. The result shows both cities and the route between them.
+- **Antipode (Expert).** The point opposite each of 235 well-known cities. Rounds are out of 250 points; a strike is anything over 2,500 km off. The result marks the starting city.
+- **Coordinates (Medium).** 900 whole-degree points from 60°S to 75°N, 600 on land and 300 at sea, with at least three on land each day. The grid is always on.
+- The facts say where the answer lies. They name a country only if it is itself a Country round, so they never name a disputed or excluded area.
+- The globe gained a `guides` layer for the reveal. The grid is now drawn over land, not hidden under it, with the equator and prime meridian (and 180°) stronger.
+
+**Pass 1 found:**
+
+1. Two sea rounds couldn't share a day, because "sea" counted as one country under the one-country-per-day rule. Each sea point now has its own key.
+2. Building the generated pools took about 90 ms at page load, which would be slower on a Chromebook. They are now built the first time a mode is used: about 3 ms to build all modes, then about 50 ms on first use of Coordinates.
+3. The latitude and longitude grid was drawn beneath the land, so it vanished over continents. It now sits on top.
+4. The leak check would have treated "Halfway point" and coordinate labels as place names. Generated rounds are now skipped there; the cities they come from are still checked.
+
+**Pass 2 found nothing new.** Checks run:
+
+- `npm test`: 206 tests. They cover midpoints across the date line, antipodes, coordinate labels, the pair rules, a fixed pool, at least three land rounds a day, and fact wording.
+- Browser: a round of each mode in the dark theme, and Coordinates in the light theme. The grid is visible over land, the guides draw, and there are no console errors.
+- Leak check: 18 mode runs, clean. axe: clean on a Coordinates round in four themes.
+
+**Kept on purpose:** the generated pools come from `places.js`. Editing the cities changes them, and a saved run that holds a round that no longer exists is dropped cleanly by `cleanRun`.

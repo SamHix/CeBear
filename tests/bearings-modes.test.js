@@ -178,6 +178,101 @@ test("Blind: countries and cities out of 300, each kind with its own falloff", (
   assert.equal(M.scoreItem(world, paris, B.destination(paris.target.at, 9.5, 10), false, city).points, 300);
 });
 
+test("midpoints and antipodes, across the date line and the poles", () => {
+  const near = (a, b) => Math.abs(a[0] - b[0]) < 1e-3 && Math.abs(a[1] - b[1]) < 1e-3;
+  assert.ok(near(M.midpoint([0, 0], [90, 0]), [45, 0]));
+  const dl = M.midpoint([170, 10], [-170, 10]);
+  assert.ok(Math.abs(Math.abs(dl[0]) - 180) < 1e-3 && dl[1] > 10, String(dl));
+  // The halfway point of a long east-west route bends toward the pole.
+  assert.ok(M.midpoint([-74, 40.7], [139.7, 35.7])[1] > 60);
+  // It is equally far from both ends, and half the whole way.
+  const a = [-0.13, 51.5], b = [151.2, -33.9];
+  const m = M.midpoint(a, b);
+  assert.ok(Math.abs(B.distanceKm(a, m) - B.distanceKm(m, b)) < 1);
+  assert.ok(Math.abs(B.distanceKm(a, m) * 2 - B.distanceKm(a, b)) < 1);
+  assert.deepEqual(M.antipode([2.35, 48.85]), [-177.65, -48.85]);
+  assert.deepEqual(M.antipode([-58.4, -34.6]), [121.6, 34.6]);
+  assert.ok(Math.abs(B.distanceKm([2.35, 48.85], M.antipode([2.35, 48.85])) - Math.PI * 6371.0088) < 1);
+  assert.equal(M.formatCoords(35, 139), "35°N, 139°E");
+  assert.equal(M.formatCoords(-12, -77), "12°S, 77°W");
+  assert.equal(M.formatCoords(0, 0), "0°, 0°");
+  assert.equal(M.formatCoords(5, -180), "5°N, 180°");
+});
+
+test("Halfway: fixed pairs of well-known cities in different countries, 2,000 to 12,000 km apart", () => {
+  const m = modes.byId.halfway;
+  assert.ok(m.pool.all.length >= 300, String(m.pool.all.length));
+  const uses = {};
+  const pairs = new Set();
+  for (const it of m.pool.all) {
+    const [, ida, idb] = it.id.split("~");
+    const a = places.byId[ida], b = places.byId[idb];
+    assert.ok(a && b && a.type === "city" && b.type === "city", it.id);
+    assert.notEqual(a.country, b.country, it.id);
+    assert.ok(a.difficulty <= 2 && b.difficulty <= 2, it.id);
+    const km = B.distanceKm(a.at, b.at);
+    assert.ok(km >= 2000 && km <= 12000, it.id + " " + km);
+    const key = [ida, idb].sort().join("~");
+    assert.ok(!pairs.has(key), "repeated pair " + key);
+    pairs.add(key);
+    uses[ida] = (uses[ida] || 0) + 1;
+    uses[idb] = (uses[idb] || 0) + 1;
+    assert.deepEqual(it.target.at, M.midpoint(a.at, b.at));
+    assert.equal(it.prompt.text, a.name + " and " + b.name);
+    assert.equal(it.generated, true);
+    assert.equal(it.guides.points.length, 2);
+  }
+  assert.ok(Math.max(...Object.values(uses)) <= 3);
+  // The same pool every time it's built.
+  const again = M.buildModes({ places }, world).byId.halfway;
+  assert.deepEqual(again.pool.all.map((it) => it.id), m.pool.all.map((it) => it.id));
+  const sc = C.MODES.find((x) => x.id === "halfway").score;
+  const it = m.pool.all[0];
+  assert.equal(M.scoreItem(world, it, B.destination(it.target.at, 49, 200), false, sc).points, 200);
+  assert.equal(M.scoreItem(world, it, B.destination(it.target.at, 150, 200), false, sc).points, B.curveWith(100, 200, sc.k));
+});
+
+test("Antipode: the opposite point of each well-known city", () => {
+  const m = modes.byId.antipode;
+  assert.equal(m.pool.all.length, places.byType.city.filter((c) => c.difficulty <= 2).length);
+  for (const it of m.pool.all) {
+    const c = places.byId[it.id.slice(3)];
+    assert.ok(c, it.id);
+    assert.deepEqual(it.target.at, M.antipode(c.at));
+    assert.equal(it.prompt.text, c.name);
+    assert.match(it.fact, /^The point opposite /);
+  }
+  assert.equal(C.MODES.find((x) => x.id === "antipode").score.max * 5, 1250);
+});
+
+test("Coordinates: whole degrees from 60°S to 75°N, at least three on land each day", () => {
+  const cfg = C.MODES.find((x) => x.id === "coords");
+  const m = modes.byId.coords;
+  assert.equal(cfg.grid, true);
+  for (const it of m.pool.all) {
+    const [, lat, lon] = it.id.split("~").map(Number);
+    assert.ok(Number.isInteger(lat) && Number.isInteger(lon) && lat >= -60 && lat <= 75 && lon >= -180 && lon < 180, it.id);
+    assert.deepEqual(it.target.at, [lon, lat]);
+    assert.equal(it.prompt.text, M.formatCoords(lat, lon));
+    assert.equal(it.kind === "land", !!B.featureAt(world, [lon, lat]), it.id);
+  }
+  for (let day = -5; day < 60; day++) {
+    const land = m.daily(day).filter((id) => m.get(id).kind === "land").length;
+    assert.ok(land >= 3, "day " + day + ": " + land + " on land");
+  }
+});
+
+test("generated facts name only countries that are rounds themselves", () => {
+  const named = new Set(places.byType.country.map((p) => p.name));
+  for (const id of ["halfway", "antipode", "coords"]) {
+    for (const it of modes.byId[id].pool.all) {
+      const m = / is in (?:the )?(.+?)\./.exec(it.fact);
+      if (m) assert.ok(named.has(m[1]) || named.has("the " + m[1]), it.id + ": " + it.fact);
+      else assert.match(it.fact, / (on land|out at sea)\./, it.id);
+    }
+  }
+});
+
 test("different modes have different days", () => {
   const a = modes.byId.city.daily(50);
   const b = modes.byId.variety.daily(50).filter((id) => modes.byId.city.get(id));

@@ -799,6 +799,14 @@
       globe.setAnswer({ at: it.target.at, name: it.name });
       points.push(it.target.at);
     }
+    // Generated rounds show where they came from: Halfway's two cities and
+    // the route between them, or the city an Antipode round started at.
+    if (it.guides) {
+      globe.setGuides(it.guides);
+      if (it.guides.frame) it.guides.points.forEach(function (p) { points.push(p); });
+    } else {
+      globe.setGuides(null);
+    }
     var fit = globe.fitView(points, caps, 9, cardInsets(true));
     if (!animated) {
       globe.setArc(r.target ? g.pin : null, r.target, { animate: false });
@@ -838,6 +846,7 @@
 
   function clearRoundMarks() {
     globe.setAnswer(null);
+    globe.setGuides(null);
     globe.setPin(null);
     globe.setTruth(null);
     globe.setArc(null, null);

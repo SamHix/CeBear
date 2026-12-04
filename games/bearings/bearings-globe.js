@@ -193,6 +193,11 @@
     };
     var fillPath = d3.geoPath(projection, fillCtx);
     var graticule = d3.geoGraticule10();
+    var mainLines = { type: "MultiLineString", coordinates: [
+      d3.range(-180, 181, 2).map(function (lon) { return [lon, 0]; }),
+      d3.range(-90, 91, 2).map(function (lat) { return [0, lat]; }),
+      d3.range(-90, 91, 2).map(function (lat) { return [180, lat]; })
+    ] };
     var sphere = { type: "Sphere" };
 
     var minZoom = opts.minZoom || 1, maxZoom = opts.maxZoom || 28;
@@ -210,6 +215,7 @@
       highlight: [],
       labels: [], hidden: {},
       answer: null,
+      guides: null,
       showLabels: true, showGrid: false, showBorders: true
     };
 
@@ -457,14 +463,6 @@
       updateMatrix();
       buildLayers();
 
-      if (state.showGrid) {
-        ctx.strokeStyle = colors.grid;
-        ctx.lineWidth = 0.8;
-        ctx.beginPath();
-        path(graticule);
-        ctx.stroke();
-      }
-
       var reach = visibleReach();
       var level = shapes.levels[view.zoom < COARSE_BELOW ? "coarse" : "fine"];
       // Skip islands smaller than about half a pixel across.
@@ -488,6 +486,20 @@
       if (state.showBorders) {
         var borderAlpha = clamp((view.zoom - 1) / 2.2, 0.35, 1);
         strokeArcs(level, world.borderArcs, reach, colors.border, view.zoom > 6 ? 1.2 : 0.9, borderAlpha);
+      }
+
+      // The grid sits over land and sea, every 10°, with the equator and
+      // the prime meridian (and 180°) drawn stronger.
+      if (state.showGrid) {
+        ctx.strokeStyle = colors.grid;
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        path(graticule);
+        ctx.stroke();
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        path(mainLines);
+        ctx.stroke();
       }
 
       // A revealed country, tinted and outlined.
@@ -598,6 +610,44 @@
       path({ type: "LineString", coordinates: pts });
       ctx.stroke();
       ctx.setLineDash([]);
+    }
+
+    /*
+     * Reference points for a result, such as the two cities of a Halfway
+     * round: a thin solid route between the first two (if line) and a
+     * small ring on each. No names; the result card names them.
+     */
+    function drawGuides() {
+      var gd = state.guides;
+      if (!gd) return;
+      if (gd.line && gd.points.length >= 2) {
+        var a = gd.points[0], b = gd.points[1];
+        var span = d3.geoDistance(a, b);
+        if (span > 1e-6) {
+          var interp = d3.geoInterpolate(a, b);
+          var steps = Math.max(2, Math.ceil(span * DEG));
+          var pts = [];
+          for (var i = 0; i <= steps; i++) pts.push(interp(i / steps));
+          ctx.strokeStyle = colors.label;
+          ctx.globalAlpha = 0.7;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          path({ type: "LineString", coordinates: pts });
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+      }
+      gd.points.forEach(function (p) {
+        if (!onFront(p)) return;
+        var xy = projection(p);
+        ctx.fillStyle = colors.halo;
+        ctx.strokeStyle = colors.label;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(xy[0], xy[1], 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
     }
 
     // The player's pin: a rounded marker with its tip on the spot.
@@ -734,6 +784,7 @@
           if (m.pin) drawPin(m.pin, 1, String(i + 1));
         });
       } else {
+        drawGuides();
         if (state.arc) drawArc(state.arc[0], state.arc[1], state.arcT, colors.arc);
         if (state.truth) drawTruth(state.truth, state.pulse, null);
         if (state.pin) drawPin(state.pin, state.pinDrop, null);
@@ -1135,6 +1186,11 @@
       // The answer's name after Confirm: { at, name, centered } or null.
       setAnswer: function (answer) {
         state.answer = answer && answer.at && answer.name ? { at: answer.at.slice(), name: String(answer.name), centered: !!answer.centered } : null;
+        changed();
+      },
+      // Reference points for a result: { points, line } or null.
+      setGuides: function (g) {
+        state.guides = g && g.points && g.points.length ? { points: g.points.map(function (p) { return p.slice(); }), line: !!g.line } : null;
         changed();
       },
       setMarks: function (marks) {

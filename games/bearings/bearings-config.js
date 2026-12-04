@@ -93,6 +93,8 @@
      *   byKind            per kind of place: another mode's id (score as
      *                     that mode does) or { score, strikeKm }
      *   strikeKm          Unlimited Endless: a pin farther off is a strike
+     *   generate          makes its rounds from the cities rather than
+     *                     listing them: halfway, antipode, or coords
      *   notCapitals       true leaves out cities that the Capital mode asks
      *   borders           false hides country borders while a round is
      *                     played (coastlines only); they return with the
@@ -144,6 +146,27 @@
         score: { max: 300, k: 1200, fullKm: 0, hint: 60, reachKm: 100 },
         byKind: { city: { score: { max: 300, k: 1000, fullKm: 10, hint: 60 }, strikeKm: 1500 } },
         strikeKm: 2000, borders: false, needs: []
+      },
+      {
+        id: "halfway", name: "Halfway", level: "Hard", icon: "halfway", accent: "#B9DE7E",
+        blurb: "Two cities. Pin the point midway between them.",
+        kinds: ["halfway"], mix: [[5]], generate: "halfway",
+        score: { max: 200, k: 900, fullKm: 50, hint: 40 },
+        strikeKm: 2000, borders: true, needs: []
+      },
+      {
+        id: "antipode", name: "Antipode", level: "Expert", icon: "antipode", accent: "#E7B4EE",
+        blurb: "Pin the spot on the far side of the Earth.",
+        kinds: ["antipode"], mix: [[5]], generate: "antipode",
+        score: { max: 250, k: 1200, fullKm: 50, hint: 50 },
+        strikeKm: 2500, borders: true, needs: []
+      },
+      {
+        id: "coords", name: "Coordinates", level: "Medium", icon: "coords", accent: "#86DCCF",
+        blurb: "Read the latitude and longitude, then pin it.",
+        kinds: ["land", "sea"], mix: [[3, 2], [4, 1]], generate: "coords",
+        score: { max: 200, k: 600, fullKm: 25, hint: 40 },
+        strikeKm: 1500, borders: true, grid: true, needs: []
       }
     ]
   };

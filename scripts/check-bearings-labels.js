@@ -51,7 +51,10 @@ places.all.forEach((p) => {
   addName(p.name);
   p.alt.forEach(addName);
 });
+// Generated rounds (Halfway, Antipode, Coordinates) are named after the
+// cities above, or by their numbers; their own names aren't places.
 modes.list.forEach((m) => m.pool.all.forEach((it) => {
+  if (it.generated) return;
   addName(it.name);
   addName(it.title);
 }));

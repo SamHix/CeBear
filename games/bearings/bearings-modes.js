@@ -43,7 +43,10 @@
   // Items
   // ==========================================================================
 
-  var KIND_LABELS = { country: "Country", city: "City", landmark: "Landmark", capital: "Capital" };
+  var KIND_LABELS = {
+    country: "Country", city: "City", landmark: "Landmark", capital: "Capital",
+    halfway: "Halfway between", antipode: "Opposite of", land: "Coordinates", sea: "Coordinates"
+  };
 
   /*
    * An item for one place of places.js (see BearingsCore.loadPlaces), or
@@ -68,6 +71,186 @@
       fact: p.fact
     };
   }
+
+  // ==========================================================================
+  // Generated items: Halfway, Antipode, Coordinates
+  // ==========================================================================
+
+  var RAD = Math.PI / 180;
+
+  // The point halfway along the shortest route between a and b.
+  function midpoint(a, b) {
+    var la1 = a[1] * RAD, lo1 = a[0] * RAD, la2 = b[1] * RAD, lo2 = b[0] * RAD;
+    var x = Math.cos(la1) * Math.cos(lo1) + Math.cos(la2) * Math.cos(lo2);
+    var y = Math.cos(la1) * Math.sin(lo1) + Math.cos(la2) * Math.sin(lo2);
+    var z = Math.sin(la1) + Math.sin(la2);
+    return [round4(Math.atan2(y, x) / RAD), round4(Math.atan2(z, Math.sqrt(x * x + y * y)) / RAD)];
+  }
+
+  // The point on the opposite side of the Earth.
+  function antipode(p) {
+    var lon = p[0] > 0 ? p[0] - 180 : p[0] + 180;
+    return [round4(lon), round4(-p[1])];
+  }
+
+  function round4(v) {
+    return Math.round(v * 10000) / 10000;
+  }
+
+  /*
+   * What's at a point, for a generated round's fact: the name of the
+   * country it's in, or null at sea. Places that aren't Country rounds
+   * themselves (disputed or excluded areas), and contested zones, are
+   * just "land", never named.
+   */
+  // (A point at sea gets a country of its own, "sea:<id>", so two sea
+  // rounds can share a day.)
+  function whatsAt(world, places, at) {
+    var f = B.featureAt(world, at);
+    if (!f) return { land: false, country: null, name: null };
+    var named = !B.zonesAt(world, at).length && places.names[f.id];
+    return { land: true, country: f.id, name: named ? places.names[f.id] : null };
+  }
+
+  function placeLine(lead, w) {
+    if (w.name) return lead + " in " + B.inName(w.name) + ".";
+    return lead + (w.land ? " on land." : " out at sea.");
+  }
+
+  // Latitude and longitude as whole degrees: "35°N, 139°E".
+  function formatCoords(lat, lon) {
+    var la = lat === 0 ? "0°" : Math.abs(lat) + "°" + (lat > 0 ? "N" : "S");
+    var lo = lon === 0 || Math.abs(lon) === 180 ? Math.abs(lon) + "°" : Math.abs(lon) + "°" + (lon > 0 ? "E" : "W");
+    return la + ", " + lo;
+  }
+
+  // Cities well known enough to steer by: difficulty 1 and 2.
+  function guideCities(places) {
+    return (places.byType.city || []).filter(function (c) { return c.difficulty <= 2; });
+  }
+
+  /*
+   * Halfway: pairs of well-known cities in different countries, 2,000 to
+   * 12,000 km apart; the answer is the point halfway along the shortest
+   * route. The pairs are drawn once with a fixed seed, so every player
+   * has the same pool. ids are hw~<city>~<city>.
+   */
+  var HALFWAY = { pairs: 360, minKm: 2000, maxKm: 12000, perCity: 3, seed: "bearings:halfway:pairs" };
+
+  function halfwayItems(places, world, modeId) {
+    var cities = guideCities(places);
+    var rand = B.mulberry32(B.hash(HALFWAY.seed));
+    var uses = {};
+    var done = {};
+    var out = [];
+    for (var tries = 0; out.length < HALFWAY.pairs && tries < HALFWAY.pairs * 200; tries++) {
+      var a = cities[Math.floor(rand() * cities.length)];
+      var b = cities[Math.floor(rand() * cities.length)];
+      if (a === b || a.country === b.country) continue;
+      if ((uses[a.id] || 0) >= HALFWAY.perCity || (uses[b.id] || 0) >= HALFWAY.perCity) continue;
+      var key = a.id < b.id ? a.id + "~" + b.id : b.id + "~" + a.id;
+      if (done[key]) continue;
+      var km = B.distanceKm(a.at, b.at);
+      if (km < HALFWAY.minKm || km > HALFWAY.maxKm) continue;
+      done[key] = true;
+      uses[a.id] = (uses[a.id] || 0) + 1;
+      uses[b.id] = (uses[b.id] || 0) + 1;
+      out.push(halfwayItem(a, b, places, world, modeId));
+    }
+    return out;
+  }
+
+  function halfwayItem(a, b, places, world, modeId) {
+    var mid = midpoint(a.at, b.at);
+    var w = whatsAt(world, places, mid);
+    var ca = places.countryName(a.country), cb = places.countryName(b.country);
+    var difficulty = Math.min(3, Math.max(a.difficulty, b.difficulty) + (B.distanceKm(a.at, b.at) > 8000 ? 1 : 0));
+    return {
+      id: "hw~" + a.id + "~" + b.id,
+      kind: "halfway",
+      mode: modeId,
+      generated: true,
+      name: "Halfway point",
+      title: "Halfway from " + a.name + " to " + b.name,
+      prompt: { label: "Halfway between", text: a.name + " and " + b.name, sub: "in " + B.inName(ca) + " and " + B.inName(cb) },
+      target: { type: "point", at: mid },
+      center: mid.slice(),
+      country: w.country || "sea:" + a.id + "~" + b.id,
+      difficulty: difficulty,
+      fact: placeLine("The halfway point is", w) + " The line shows the shortest route between the two cities.",
+      guides: { points: [a.at.slice(), b.at.slice()], line: true, frame: true }
+    };
+  }
+
+  /*
+   * Antipode: the point on the opposite side of the Earth from a
+   * well-known city. ids are ap~<city>.
+   */
+  function antipodeItems(places, world, modeId) {
+    return guideCities(places).map(function (c) {
+      var at = antipode(c.at);
+      var w = whatsAt(world, places, at);
+      return {
+        id: "ap~" + c.id,
+        kind: "antipode",
+        mode: modeId,
+        generated: true,
+        name: "Opposite point",
+        title: "Opposite " + c.name + ", " + places.countryName(c.country),
+        prompt: { label: "Opposite of", text: c.name, sub: "in " + B.inName(places.countryName(c.country)) },
+        target: { type: "point", at: at },
+        center: at.slice(),
+        country: w.country || "sea:" + c.id,
+        difficulty: c.difficulty,
+        fact: placeLine("The point opposite " + c.name + " is", w),
+        guides: { points: [c.at.slice()], line: false, frame: false }
+      };
+    });
+  }
+
+  /*
+   * Coordinates: whole-degree points from 60°S to 75°N, some on land and
+   * some at sea (kinds "land" and "sea"), drawn once with a fixed seed.
+   * ids are co~<lat>~<lon>.
+   */
+  var COORDS = { land: 600, sea: 300, south: -60, north: 75, seed: "bearings:coords:points" };
+
+  function coordItems(places, world, modeId) {
+    var rand = B.mulberry32(B.hash(COORDS.seed));
+    var want = { land: COORDS.land, sea: COORDS.sea };
+    var have = { land: 0, sea: 0 };
+    var done = {};
+    var out = [];
+    for (var tries = 0; (have.land < want.land || have.sea < want.sea) && tries < 200000; tries++) {
+      var lat = COORDS.south + Math.floor(rand() * (COORDS.north - COORDS.south + 1));
+      var lon = -180 + Math.floor(rand() * 360);
+      var id = "co~" + lat + "~" + lon;
+      if (done[id]) continue;
+      var w = whatsAt(world, places, [lon, lat]);
+      var kind = w.land ? "land" : "sea";
+      if (have[kind] >= want[kind]) continue;
+      done[id] = true;
+      have[kind]++;
+      var label = formatCoords(lat, lon);
+      out.push({
+        id: id,
+        kind: kind,
+        mode: modeId,
+        generated: true,
+        name: label,
+        title: label,
+        prompt: { label: "Coordinates", text: label, sub: "latitude, longitude" },
+        target: { type: "point", at: [lon, lat] },
+        center: [lon, lat],
+        country: w.country || "sea:" + id,
+        difficulty: w.land ? 2 : 3,
+        fact: placeLine("This point is", w)
+      });
+    }
+    return out;
+  }
+
+  var GENERATORS = { halfway: halfwayItems, antipode: antipodeItems, coords: coordItems };
 
   // A pool of items: { all, byId, byType }, the shape BearingsCore's daily
   // pick reads.
@@ -105,6 +288,11 @@
     var capitalCities = {};
     if (places) (places.capitals || []).forEach(function (c) { if (c.city) capitalCities[c.city] = true; });
     var list = C.MODES.map(function (cfg) {
+      // Generated rounds are made the first time the mode is used, so
+      // the page doesn't wait for them.
+      if (places && cfg.generate) {
+        return makeMode(cfg, function () { return makePool(GENERATORS[cfg.generate](places, world, cfg.id)); }, world, null);
+      }
       var items = [];
       var retired = [];
       if (places) {
@@ -129,12 +317,20 @@
    * saved earlier may still hold (City's capitals, which once were among
    * its cities), so those runs carry on.
    */
-  function makeMode(cfg, pool, world, retired) {
+  function makeMode(cfg, source, world, retired) {
     retired = retired || makePool([]);
+    // source is the pool, or a function that makes it (generated modes).
+    var pool = typeof source === "function" ? null : source;
+    var ready = function () {
+      if (!pool) pool = source();
+      return pool;
+    };
     var perDay = cfg.mix.reduce(function (most, day) {
       return Math.max(most, day.reduce(function (a, b) { return a + b; }, 0));
     }, 0);
-    var enough = cfg.kinds.every(function (kind, t) {
+    // A generated mode always has enough rounds (the tests check); a
+    // listed one needs enough places of each kind for a day.
+    var enough = !pool || cfg.kinds.every(function (kind, t) {
       var need = Math.max.apply(null, cfg.mix.map(function (day) { return day[t]; }));
       return (pool.byType[kind] || []).length >= Math.max(2, need);
     });
@@ -151,27 +347,28 @@
     var mode = {
       id: cfg.id,
       cfg: cfg,
-      pool: pool,
       world: world,
       rounds: perDay,
-      available: pool.all.length > 0 && enough,
+      available: (!pool || pool.all.length > 0) && enough,
       get: function (id) {
         if (typeof id !== "string") return null;
-        if (Object.prototype.hasOwnProperty.call(pool.byId, id)) return pool.byId[id];
+        var p = ready();
+        if (Object.prototype.hasOwnProperty.call(p.byId, id)) return p.byId[id];
         return Object.prototype.hasOwnProperty.call(retired.byId, id) ? retired.byId[id] : null;
       },
       daily: function (day) {
-        return B.dailyPicks(pool, plan, day, orderSeed);
+        return B.dailyPicks(ready(), plan, day, orderSeed);
       },
       deal: function (seen, previous, rand) {
-        return dealFrom(pool, seen, previous, rand);
+        return dealFrom(ready(), seen, previous, rand);
       },
       unseen: function (seen) {
         var s = {};
         (seen || []).forEach(function (id) { s[id] = true; });
-        return pool.all.filter(function (it) { return !s[it.id]; }).length;
+        return ready().all.filter(function (it) { return !s[it.id]; }).length;
       }
     };
+    Object.defineProperty(mode, "pool", { enumerable: true, get: ready });
     return mode;
   }
 
@@ -534,6 +731,9 @@
     cleanRun: cleanRun,
     percent: percent,
     percentBucket: percentBucket,
+    midpoint: midpoint,
+    antipode: antipode,
+    formatCoords: formatCoords,
     cleanModeStats: cleanModeStats,
     cleanAllStats: cleanAllStats,
     cleanPrefs: cleanPrefs,

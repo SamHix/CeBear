@@ -41,7 +41,7 @@ const url = base + "games/bearings/";
 
 const world = B.loadBorders(require("../games/bearings/borders.js"));
 const places = B.loadPlaces(require("../games/bearings/places.js"), world);
-const modes = Modes.buildModes({ places }, world);
+const modes = Modes.buildModes({ places, geo: require("../games/bearings/geo.js") }, world);
 
 const names = new Set();
 function addName(n) {

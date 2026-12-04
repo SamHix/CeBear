@@ -6,7 +6,7 @@ These are facts and choices I couldn't settle with certainty, so I left them out
 
 These names or places are disputed, or their naming is contested. They aren't in any mode's pool.
 
-- **Water.** Sea of Japan / East Sea, Persian Gulf / Arabian Gulf, Gulf of Mexico (renamed in some official US usage in 2025), and the South China Sea (overlapping claims).
+- **Water.** Sea of Japan / East Sea, Persian Gulf / Arabian Gulf, Gulf of Mexico (renamed in some official US usage in 2025), and the South China Sea (overlapping claims). The Sea of Azov is also left out, because who controls its coast is disputed. The validator fails any water name or fact that uses one of these names.
 - **Islands.** Falkland Islands / Islas Malvinas, the Kuril Islands, the Spratly and Paracel Islands, Senkaku / Diaoyu, Dokdo / Takeshima, and Taiwan.
 - **Capitals.** The Capital mode has no round for these countries:
   - *Split between cities:* Bolivia (Sucre and La Paz), South Africa (Pretoria, Cape Town and Bloemfontein), the Netherlands (Amsterdam, with the government in The Hague), Benin (Porto-Novo and Cotonou), Côte d'Ivoire (Yamoussoukro and Abidjan), Sri Lanka (Sri Jayawardenepura Kotte and Colombo), Malaysia (Kuala Lumpur and Putrajaya), Eswatini (Mbabane and Lobamba).
@@ -23,3 +23,10 @@ Thirty-five capitals that weren't already cities in Bearings got a one-line fact
 ## Neutral wording in facts
 
 Facts that named a contested sea now avoid it: "the Gulf" for the Persian / Arabian Gulf (Bahrain, Iran, Kuwait, Qatar), and other wording for the UAE, Abu Dhabi, Mérida (Gulf of Mexico) and Vladivostok (Sea of Japan / East Sea).
+
+## Water mode
+
+- **Shapes are Natural Earth's.** Where a sea ends is a convention, and Natural Earth's lines don't always match the International Hydrographic Organization's. A pin is scored against Natural Earth's shape, and the result draws that shape, so what you see is what was scored.
+- **Left out for the data, not the name:** the Drake Passage (Natural Earth's shape has no area at this scale).
+- **Lake Maracaibo** is in Natural Earth's marine areas rather than its lakes; it's used from there.
+- **Facts worth a second look:** the Southern Ocean ("carried by the largest ocean current on Earth"), Lake Baikal, Lake Titicaca, Lake Volta ("one of the largest reservoirs in the world by area") and the Bay of Fundy (tides). Each is something I'm confident of, but they're the claims most worth checking.

@@ -155,7 +155,7 @@
   try {
     world = B.loadBorders(window.CB_BEARINGS_BORDERS);
     places = B.loadPlaces(window.CB_BEARINGS_PLACES, world);
-    modes = M.buildModes({ places: places }, world);
+    modes = M.buildModes({ places: places, geo: window.CB_BEARINGS_GEO || null }, world);
   } catch (e) {
     world = null;
   }
@@ -171,6 +171,7 @@
       onPinMove: onPinMove,
       onDoublePick: onDoublePick,
       reducedMotion: CB.settings.reducedMotion,
+      fillPolygons: B.fillPolygons,
       labelZoom: C.LABEL_ZOOM,
       minZoom: C.ZOOM.min,
       maxZoom: C.ZOOM.max,
@@ -759,7 +760,7 @@
   // reader.
   function whereLine(i, short) {
     var it = item(i), r = results[i], sc = scoreConfig(it);
-    if (r.how === "inside" || r.how === "zone") return "Your pin is inside " + B.inName(it.name) + ".";
+    if (r.how === "inside" || r.how === "zone") return "Your pin is inside " + (it.inName || B.inName(it.name)) + ".";
     if (r.how === "near") return "Within " + dist(sc.reachKm) + " of " + B.inName(it.name) + "'s coast, so it counts as inside.";
     if (r.how === "close") return "Within " + dist(sc.fullKm) + ", so full marks.";
     if (it.target.type === "country") return (short ? "" : "You were ") + dist(r.km) + " from the border of " + B.inName(it.name) + ".";
@@ -780,6 +781,7 @@
     globe.setMarks(null);
     globe.setHint(null);
     globe.setHidden([]);
+    globe.setShape(null);
     globe.setPin(g.pin, { drop: false });
     var points = [g.pin];
     var caps = [];
@@ -793,6 +795,15 @@
       if (r.target) points.push(r.target);
       // The name sits on the country, or above it when it's small.
       globe.setAnswer({ at: f.label, name: it.name, centered: !f.small });
+    } else if (it.target.type === "area" || it.target.type === "line") {
+      // A sea, island, or range is tinted and outlined; a river is drawn
+      // over. The name sits on the shape.
+      globe.setHighlight([]);
+      globe.setShape(it.target.shape);
+      caps.push({ center: it.center, radius: Math.min(it.extent, Math.PI / 2) });
+      globe.setTruth(r.target, { pulse: animated && !!r.target });
+      if (r.target) points.push(r.target);
+      globe.setAnswer({ at: it.center, name: it.name, centered: it.target.type === "area" });
     } else {
       globe.setHighlight([]);
       globe.setTruth(it.target.at, { pulse: animated });
@@ -847,6 +858,7 @@
   function clearRoundMarks() {
     globe.setAnswer(null);
     globe.setGuides(null);
+    globe.setShape(null);
     globe.setPin(null);
     globe.setTruth(null);
     globe.setArc(null, null);

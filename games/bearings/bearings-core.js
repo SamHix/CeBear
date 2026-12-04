@@ -370,6 +370,155 @@
   }
 
   // ==========================================================================
+  // Areas and lines (seas, islands, ranges, rivers)
+  // ==========================================================================
+
+  /*
+   * A shape from geo.js, decoded for scoring:
+   *   area  { type: "area", polys: [{ rings, bbox }], edges }
+   *   line  { type: "line", lines, edges }
+   * edges are the outlines (or the lines) as points every EDGE_STEP
+   * degrees, with their unit vectors, for measuring distance. Rings and
+   * lines are encoded like the border arcs.
+   */
+  function loadShape(raw, q) {
+    var edgeOf = function (pts) {
+      var out = [pts[0]];
+      for (var k = 1; k < pts.length; k++) {
+        var a = pts[k - 1], b = pts[k];
+        var n = Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) / EDGE_STEP);
+        for (var j = 1; j < n; j++) out.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]);
+        out.push(b);
+      }
+      return { raw: out, vecs: out.map(vec) };
+    };
+    if (raw.area) {
+      var polys = raw.area.map(function (poly) {
+        var rings = poly.map(function (t) { return decodeArc(t, q); });
+        return { rings: rings, bbox: bbox([rings[0]]) };
+      });
+      // The real outline (without Natural Earth's cuts along the date line
+      // and the poles), when given; otherwise every ring.
+      var outline = raw.edge ? raw.edge.map(function (t) { return decodeArc(t, q); }) : [];
+      if (!raw.edge) polys.forEach(function (p) { p.rings.forEach(function (r) { outline.push(r); }); });
+      // A point every degree, so the drawn outline follows the flat shape
+      // (a long edge along a parallel would otherwise be drawn as a great
+      // circle, bowing toward the pole).
+      outline = outline.map(function (r) { return densify(r, 1); });
+      return { type: "area", polys: polys, outline: outline, edges: outline.map(edgeOf) };
+    }
+    var lines = raw.line.map(function (t) { return densify(decodeArc(t, q), 1); });
+    return { type: "line", lines: lines, outline: lines, edges: lines.map(edgeOf) };
+  }
+
+  /*
+   * An area's polygons made safe to fill on a sphere (d3 reads a ring's
+   * direction to tell inside from outside, which goes wrong for shapes cut
+   * along the date line or closed along a pole): each polygon is clipped
+   * into strips STRIP degrees wide, long edges get a point every degree
+   * so they follow the flat shape, and outer rings run clockwise (holes
+   * the other way), as d3 expects. Returns a list of polygons (lists of
+   * rings) of [lon, lat].
+   */
+  var STRIP = 60;
+
+  function fillPolygons(shape) {
+    var out = [];
+    shape.polys.forEach(function (poly) {
+      var b = poly.bbox;
+      for (var x0 = -180; x0 < 180; x0 += STRIP) {
+        var x1 = x0 + STRIP;
+        if (b[2] < x0 || b[0] > x1) continue;
+        var rings = [];
+        poly.rings.forEach(function (ring, ri) {
+          var c = densify(clipStrip(ring, x0, x1), 1);
+          if (c.length < 4) return;
+          var a = signedArea(c);
+          if (Math.abs(a) < 1e-9) return;
+          // Outer rings clockwise (negative with latitude up), holes not.
+          if ((ri === 0) === (a > 0)) c.reverse();
+          rings.push(c);
+        });
+        if (rings.length && poly.rings.length && rings[0]) out.push(rings);
+      }
+    });
+    return out;
+  }
+
+  // Sutherland-Hodgman clip of a closed ring to x0 <= lon <= x1.
+  function clipStrip(ring, x0, x1) {
+    var clip = function (pts, keep, cross) {
+      var res = [];
+      for (var i = 0; i < pts.length; i++) {
+        var a = pts[i], b = pts[(i + 1) % pts.length];
+        var ia = keep(a), ib = keep(b);
+        if (ia) res.push(a);
+        if (ia !== ib) res.push(cross(a, b));
+      }
+      return res;
+    };
+    var at = function (x) {
+      return function (a, b) { return [x, a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])]; };
+    };
+    var pts = ring.slice(0, -1);
+    pts = clip(pts, function (p) { return p[0] >= x0; }, at(x0));
+    if (pts.length) pts = clip(pts, function (p) { return p[0] <= x1; }, at(x1));
+    if (pts.length) pts.push(pts[0].slice());
+    return pts;
+  }
+
+  function densify(ring, step) {
+    if (!ring.length) return ring;
+    var out = [ring[0]];
+    for (var k = 1; k < ring.length; k++) {
+      var a = ring[k - 1], b = ring[k];
+      var n = Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) / step);
+      for (var j = 1; j < n; j++) out.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]);
+      out.push(b);
+    }
+    return out;
+  }
+
+  // Shoelace area in degrees², positive counter-clockwise (latitude up).
+  function signedArea(ring) {
+    var s = 0;
+    for (var i = 1; i < ring.length; i++) s += ring[i - 1][0] * ring[i][1] - ring[i][0] * ring[i - 1][1];
+    return s / 2;
+  }
+
+  function inShape(p, shape) {
+    if (shape.type !== "area") return false;
+    for (var i = 0; i < shape.polys.length; i++) if (inPolygon(p, shape.polys[i])) return true;
+    return false;
+  }
+
+  /*
+   * How far a pin is from an area or a line: { km, inside, nearest }.
+   * Inside an area is 0 km. nearest is the closest point of the outline
+   * or line (null inside).
+   */
+  function shapeDistance(shape, p) {
+    if (inShape(p, shape)) return { km: 0, inside: true, nearest: null };
+    var v = vec(p);
+    var best = Infinity, at = null;
+    shape.edges.forEach(function (e) {
+      var pts = e.vecs;
+      if (pts.length === 1) {
+        var d1 = angle(v, pts[0]);
+        if (d1 < best) { best = d1; at = pts[0]; }
+      }
+      for (var k = 0; k + 1 < pts.length; k++) {
+        var near = segmentNearest(v, pts[k], pts[k + 1]);
+        if (near.angle < best) {
+          best = near.angle;
+          at = near.point;
+        }
+      }
+    });
+    return { km: best * R, inside: false, nearest: at ? fromVec(at) : null };
+  }
+
+  // ==========================================================================
   // Scoring
   // ==========================================================================
 
@@ -957,6 +1106,11 @@
     edgeDistanceKm: edgeDistanceKm,
     nearestEdge: nearestEdge,
     countryDistance: countryDistance,
+    loadShape: loadShape,
+    fillPolygons: fillPolygons,
+    signedArea: signedArea,
+    inShape: inShape,
+    shapeDistance: shapeDistance,
     curve: curve,
     curveWith: curveWith,
     roundPoints: roundPoints,

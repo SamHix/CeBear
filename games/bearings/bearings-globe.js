@@ -216,6 +216,7 @@
       labels: [], hidden: {},
       answer: null,
       guides: null,
+      shape: null,
       showLabels: true, showGrid: false, showBorders: true
     };
 
@@ -502,6 +503,9 @@
         ctx.stroke();
       }
 
+      // A revealed sea, island, or range, tinted and outlined, or a river.
+      if (state.shape) drawShape(state.shape);
+
       // A revealed country, tinted and outlined.
       if (state.highlight.length) {
         ctx.beginPath();
@@ -610,6 +614,31 @@
       path({ type: "LineString", coordinates: pts });
       ctx.stroke();
       ctx.setLineDash([]);
+    }
+
+    function drawShape(sh) {
+      if (sh.geo.type === "MultiPolygon") {
+        ctx.fillStyle = colors.highlight;
+        ctx.beginPath();
+        path(sh.geo);
+        ctx.fill("evenodd");
+        ctx.strokeStyle = colors.truth;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        path(sh.outline);
+        ctx.stroke();
+      } else {
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = colors.truthInk;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        path(sh.geo);
+        ctx.stroke();
+        ctx.strokeStyle = colors.truth;
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+      }
     }
 
     /*
@@ -1186,6 +1215,18 @@
       // The answer's name after Confirm: { at, name, centered } or null.
       setAnswer: function (answer) {
         state.answer = answer && answer.at && answer.name ? { at: answer.at.slice(), name: String(answer.name), centered: !!answer.centered } : null;
+        changed();
+      },
+      // A shape to show with a result (BearingsCore.loadShape), or null.
+      setShape: function (shape) {
+        if (!shape) state.shape = null;
+        else if (shape.type === "area") {
+          if (!shape.fill) shape.fill = opts.fillPolygons(shape);
+          state.shape = {
+            geo: { type: "MultiPolygon", coordinates: shape.fill },
+            outline: { type: "MultiLineString", coordinates: shape.outline }
+          };
+        } else state.shape = { geo: { type: "MultiLineString", coordinates: shape.lines } };
         changed();
       },
       // Reference points for a result: { points, line } or null.

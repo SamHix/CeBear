@@ -93,6 +93,8 @@
      *   byKind            per kind of place: another mode's id (score as
      *                     that mode does) or { score, strikeKm }
      *   strikeKm          Unlimited Endless: a pin farther off is a strike
+     *   geo               its rounds are shapes from geo.js: water,
+     *                     islands, or relief
      *   generate          makes its rounds from the cities rather than
      *                     listing them: halfway, antipode, or coords
      *   notCapitals       true leaves out cities that the Capital mode asks
@@ -130,6 +132,13 @@
         kinds: ["landmark"], mix: [[5]],
         score: { max: 200, k: 1000, fullKm: 5, hint: 40 },
         strikeKm: 1500, borders: true, needs: []
+      },
+      {
+        id: "water", name: "Water", level: "Medium", icon: "water", accent: "#8FB8F7",
+        blurb: "Oceans, seas, gulfs, straits, and great lakes.",
+        kinds: ["water"], mix: [[5]], geo: "water",
+        score: { max: 200, k: 1000, fullKm: 25, hint: 40 },
+        strikeKm: 1500, borders: true, needs: ["geo"]
       },
       {
         id: "variety", name: "Variety", level: "Medium", icon: "variety", accent: "#93C8F5",

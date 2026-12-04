@@ -152,3 +152,30 @@ Each stage of the work in `PLAN.md` ends with a self-audit. This file records wh
 - Leak check: 18 mode runs, clean. axe: clean on a Coordinates round in four themes.
 
 **Kept on purpose:** the generated pools come from `places.js`. Editing the cities changes them, and a saved run that holds a round that no longer exists is dropped cleanly by `cleanRun`.
+
+## Stage A-c: Water
+
+**Built:** Water (Medium), 105 seas, oceans, bays, gulfs, straits, channels, an estuary and lakes. The answer is the whole body of water, not a point.
+
+- `scripts/build-bearings-geo.js` reads Natural Earth's 1:10m marine areas and 1:50m lakes (public domain) and writes `games/bearings/geo.js` (98 KB). Each shape is simplified by its size, slivers are dropped, and its label point is the spot farthest inside it.
+- A pin inside the shape scores full marks. A pin within 25 km of its shore also scores full marks. Otherwise the score falls off with the distance to the nearest shore, and the result arc ends there.
+- The reveal fills the shape and draws its outline. Lines and areas share one shape model (`loadShape`, `inShape`, `shapeDistance`, `fillPolygons`) that later modes will reuse.
+- Each body's own key keeps the one-country-per-day rule from blocking water rounds.
+
+**Pass 1 found:**
+
+1. Natural Earth cuts oceans along the date line, at the poles, and between the halves of an ocean (the equator in the Pacific). Distance was measured to those cuts, and the outline drew them. The build now stores the real shoreline (`edge`) for the seven shapes with cuts, and distance and drawing use it.
+2. The fill of the Southern Ocean covered Antarctica, and the Pacific's fill crossed itself. On a sphere, d3 reads a ring's direction to tell inside from outside, which fails for shapes closed along a pole or cut at the date line. Fills are now clipped into 60° strips, with a point every degree, and drawn even-odd.
+3. Long straight edges along a parallel (the Southern Ocean's 60°S line) were drawn as great circles, bowing across Antarctica. Outlines now get a point every degree too.
+4. A pin at 88°N scored as outside the Arctic Ocean, because simplifying dropped a corner at the pole. Points on the date line and the poles are now kept.
+5. Lake Volta's source data holds the same polygon twice, so every edge looked shared and the lake had no outline: "Infinity miles away". Duplicate polygons are dropped in the build, and the validator and tests now fail any shape without an outline.
+6. "Your pin is inside Ross Sea" read badly. Water rounds say "the Ross Sea" but "Lake Volta".
+
+**Pass 2 found nothing new.** Checks run:
+
+- `npm test`: 210 tests. They cover a pin inside on both sides of the date line, on the equator seam and at the pole; distance to Antarctica's coast rather than a cut; full marks within 25 km of a lake; a fill that matches its shape for all 105; and names in sentences.
+- `node scripts/validate-bearings.js`: checks every water body (fields, contested names, label inside, an outline, fill against shape) and lists 105 by kind.
+- Browser: reveals of the Southern Ocean, Arctic and Pacific Oceans, Ross, Bering and Chukchi Seas, the Bosporus, and Lakes Victoria and Volta, zoomed in and out. No console errors.
+- Leak check: 20 mode runs, clean. axe: clean on a Water result in four themes.
+
+**Kept on purpose:** facts were written for cebear. Contested names (see NEEDS_REVIEW.md) are left out, and the validator fails any name or fact that uses one.

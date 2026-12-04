@@ -8,7 +8,8 @@ const C = require("../games/bearings/bearings-config.js");
 const core = require("../js/core.js");
 const world = B.loadBorders(require("../games/bearings/borders.js"));
 const places = B.loadPlaces(require("../games/bearings/places.js"), world);
-const modes = M.buildModes({ places }, world);
+const geo = require("../games/bearings/geo.js");
+const modes = M.buildModes({ places, geo }, world);
 
 function luminance(hex) {
   const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -224,7 +225,7 @@ test("Halfway: fixed pairs of well-known cities in different countries, 2,000 to
   }
   assert.ok(Math.max(...Object.values(uses)) <= 3);
   // The same pool every time it's built.
-  const again = M.buildModes({ places }, world).byId.halfway;
+  const again = M.buildModes({ places, geo }, world).byId.halfway;
   assert.deepEqual(again.pool.all.map((it) => it.id), m.pool.all.map((it) => it.id));
   const sc = C.MODES.find((x) => x.id === "halfway").score;
   const it = m.pool.all[0];
@@ -465,4 +466,67 @@ test("migration: nothing saved, or broken saves, start fresh", () => {
     assert.equal(out.prefs.lastMode, null);
     for (const k of Object.keys(out.unlimited)) assert.equal(out.unlimited[k].run, null);
   }
+});
+
+// ---------- Water: shapes from geo.js ----------
+
+function fillArea(polys) {
+  return polys.reduce((s, rings) => s + rings.reduce((t, r, i) => t + (i ? -1 : 1) * Math.abs(B.signedArea(r)), 0), 0);
+}
+
+test("Water rounds are areas with an outline, a label inside, and their own key", () => {
+  const m = modes.byId.water;
+  assert.ok(m.available);
+  assert.equal(m.pool.all.length, geo.water.length);
+  for (const it of m.pool.all) {
+    assert.equal(it.target.type, "area", it.id);
+    assert.ok(it.target.shape.edges.length > 0, it.id + " outline");
+    assert.ok(B.inShape(it.center, it.target.shape), it.id + " label inside");
+    assert.ok(it.extent > 0, it.id + " extent");
+    assert.equal(it.country, "geo:" + it.id);
+    // The fill drawn on the globe covers the shape, no more and no less.
+    const whole = fillArea(it.target.shape.polys.map((p) => p.rings));
+    assert.ok(Math.abs(fillArea(B.fillPolygons(it.target.shape)) - whole) <= whole * 0.01 + 1e-6, it.id + " fill");
+  }
+});
+
+test("Water: a pin inside scores full marks, across the date line and the equator too", () => {
+  const m = modes.byId.water;
+  const sc = M.scoreConfig(m.cfg, "water");
+  const cases = [["pacific-ocean", [179.5, 5]], ["pacific-ocean", [-179.5, 5]], ["pacific-ocean", [-140, 0]],
+    ["bering-sea", [179.9, 58]], ["bering-sea", [-179.9, 58]], ["arctic-ocean", [0, 89.9]], ["southern-ocean", [0, -62]]];
+  for (const [id, pin] of cases) {
+    const r = M.scoreItem(world, m.get(id), pin, false, sc);
+    assert.equal(r.how, "inside", id + " " + pin);
+    assert.equal(r.km, 0);
+    assert.equal(r.points, sc.max);
+  }
+});
+
+test("Water: distance runs to the real shore, not to Natural Earth's cuts", () => {
+  const m = modes.byId.water;
+  const sc = M.scoreConfig(m.cfg, "water");
+  // Antarctica is outside the Southern Ocean: the pin is measured to its
+  // coast, so the target is on the coast, not on the 180° cut.
+  const r = M.scoreItem(world, m.get("southern-ocean"), [20, -80], false, sc);
+  assert.equal(r.how, "outside");
+  assert.ok(r.km > 500 && r.km < 1500, "km " + r.km);
+  assert.ok(Math.abs(r.target[0]) < 179.9, "target " + r.target);
+  // A pin by Lake Volta, within the full-marks distance.
+  const v = M.scoreItem(world, m.get("lake-volta"), [0, 7], false, sc);
+  assert.equal(v.how, "close");
+  assert.ok(v.km > 0 && v.km <= sc.fullKm);
+  assert.equal(v.points, sc.max);
+  // Just past full marks scores less.
+  const far = M.scoreItem(world, m.get("lake-volta"), [-3, 7], false, sc);
+  assert.equal(far.how, "outside");
+  assert.ok(far.points < sc.max && far.points > 0);
+});
+
+test("Water names read naturally in a sentence", () => {
+  const m = modes.byId.water;
+  assert.equal(m.get("ross-sea").inName, "the Ross Sea");
+  assert.equal(m.get("bosporus").inName, "the Bosporus");
+  assert.equal(m.get("lake-volta").inName, "Lake Volta");
+  assert.equal(m.get("great-salt-lake").inName, "the Great Salt Lake");
 });

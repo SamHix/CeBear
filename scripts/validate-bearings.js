@@ -17,6 +17,8 @@
  *   - a capital that isn't a listed city or a full entry, a second capital
  *     for one country, or one for an excluded territory
  *   - a mode without enough places for a day
+ *   - in geo.js: a malformed water body, a contested name, a label point
+ *     outside its shape, or a fill that doesn't cover its shape
  *
  * Notes (listed, but the run passes):
  *   - a city or landmark just outside its country's simplified outline,
@@ -159,9 +161,54 @@ console.log("  countries " + (counts.countries || 0) + ", cities " + (counts.cit
 console.log("  difficulty 1: " + byDiff[1] + ", 2: " + byDiff[2] + ", 3: " + byDiff[3]);
 console.log("  capitals " + (counts.capitals || 0));
 
+// ---------- geo.js: water bodies and other shapes ----------
+
+var geo = require(path.join(__dirname, "../games/bearings/geo.js"));
+// Names that are disputed or contested; see NEEDS_REVIEW.md.
+var CONTESTED = [/sea of japan/i, /east sea/i, /persian gulf/i, /arabian gulf/i, /gulf of mexico/i, /gulf of america/i,
+  /south china sea/i, /sea of azov/i, /malvinas/i, /falkland/i];
+var WATER_KINDS = ["Ocean", "Sea", "Bay", "Gulf", "Strait", "Channel", "Estuary", "Lake"];
+if (!geo || !geo.source || !geo.q) errors.push("geo.js: missing source or q");
+var geoIds = {}, geoNames = {};
+(geo.water || []).forEach(function (w) {
+  var at = "water " + w.id;
+  if (!/^[a-z0-9-]+$/.test(w.id || "")) errors.push(at + ": bad id");
+  if (geoIds[w.id]) errors.push(at + ": repeated id");
+  geoIds[w.id] = true;
+  if (!w.name || geoNames[w.name.toLowerCase()]) errors.push(at + ": missing or repeated name");
+  geoNames[(w.name || "").toLowerCase()] = true;
+  if (WATER_KINDS.indexOf(w.what) < 0) errors.push(at + ": unknown kind " + w.what);
+  if ([1, 2, 3].indexOf(w.difficulty) < 0) errors.push(at + ": difficulty");
+  if (!w.fact || w.fact.length > 160) errors.push(at + ": fact missing or longer than 160 characters");
+  CONTESTED.forEach(function (re) {
+    if (re.test(w.name) || re.test(w.fact || "")) errors.push(at + ": uses a contested name (" + re.source + ")");
+  });
+  if (!(w.km2 > 0)) errors.push(at + ": no area");
+  var shape;
+  try { shape = B.loadShape(w, geo.q); } catch (e) { errors.push(at + ": shape doesn't decode (" + e.message + ")"); return; }
+  if (!shape.edges.length) errors.push(at + ": no outline to measure from");
+  if (!B.inShape(w.at, shape)) errors.push(at + ": its label point is outside it");
+  // The fill drawn on the globe covers the same ground as the shape.
+  var area = function (polys) {
+    return polys.reduce(function (s, poly) {
+      return s + poly.rings.reduce(function (t, r, i) { return t + (i ? -1 : 1) * Math.abs(B.signedArea(r)); }, 0);
+    }, 0);
+  };
+  var whole = area(shape.polys);
+  var fill = B.fillPolygons(shape).reduce(function (s, rings) {
+    return s + rings.reduce(function (t, r, i) { return t + (i ? -1 : 1) * Math.abs(B.signedArea(r)); }, 0);
+  }, 0);
+  if (Math.abs(fill - whole) > whole * 0.01 + 1e-6) errors.push(at + ": its fill (" + fill.toFixed(2) + ") doesn't match its shape (" + whole.toFixed(2) + ")");
+});
+var byWhat = {};
+(geo.water || []).forEach(function (w) { byWhat[w.what] = (byWhat[w.what] || 0) + 1; });
+console.log("  water " + (geo.water || []).length + " (" + WATER_KINDS.filter(function (k) { return byWhat[k]; }).map(function (k) {
+  return k.toLowerCase() + " " + byWhat[k];
+}).join(", ") + ")");
+
 // Each mode: how many places it can ask, by kind and difficulty.
 var M = require(path.join(__dirname, "../games/bearings/bearings-modes.js"));
-var modes = M.buildModes({ places: places }, world);
+var modes = M.buildModes({ places: places, geo: geo }, world);
 console.log("\nModes");
 modes.list.forEach(function (m) {
   var kinds = Object.keys(m.pool.byType).map(function (k) { return k + " " + m.pool.byType[k].length; }).join(", ");

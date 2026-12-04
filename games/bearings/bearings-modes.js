@@ -252,6 +252,53 @@
 
   var GENERATORS = { halfway: halfwayItems, antipode: antipodeItems, coords: coordItems };
 
+  // ==========================================================================
+  // Shapes: seas, lakes, islands, ranges, rivers, peaks (geo.js)
+  // ==========================================================================
+
+  /*
+   * Items for one list of geo.js (water, islands, relief). Each entry has
+   * id, name, what (the prompt's label), difficulty, fact, at (a point on
+   * or inside it), and one of area (polygons), line (a river), or nothing
+   * (a peak: just at). Shapes are decoded when the mode is first used.
+   */
+  function geoItems(list, q, modeId, kindOf) {
+    return (list || []).map(function (g) {
+      var shape = g.area || g.line ? B.loadShape(g, q) : null;
+      var target = shape ? { type: shape.type, shape: shape } : { type: "point", at: g.at.slice() };
+      return {
+        id: g.id,
+        kind: kindOf(g),
+        mode: modeId,
+        name: g.name,
+        title: g.name,
+        inName: g.the ? "the " + g.name : g.name,
+        prompt: { label: g.what, text: g.name, sub: g.sub || "" },
+        target: target,
+        center: g.at.slice(),
+        // Its own key: shapes don't belong to one country.
+        country: "geo:" + g.id,
+        difficulty: g.difficulty,
+        fact: g.fact,
+        extent: shape ? extentOf(shape, g.at) : 0
+      };
+    });
+  }
+
+  // How far (radians) a shape reaches from its label point, for framing
+  // the reveal.
+  function extentOf(shape, at) {
+    var most = 0;
+    shape.edges.forEach(function (e) {
+      for (var i = 0; i < e.raw.length; i += 4) most = Math.max(most, B.distanceKm(at, e.raw[i]));
+    });
+    return most / C.EARTH_KM;
+  }
+
+  var GEO_SOURCES = {
+    water: function (geo, modeId) { return geoItems(geo.water, geo.q, modeId, function () { return "water"; }); }
+  };
+
   // A pool of items: { all, byId, byType }, the shape BearingsCore's daily
   // pick reads.
   function makePool(items) {
@@ -276,8 +323,8 @@
 
   /*
    * Builds every mode from the loaded data.
-   *   sources  { places } (BearingsCore.loadPlaces), plus any extra data a
-   *            mode needs
+   *   sources  { places } (BearingsCore.loadPlaces), and geo (geo.js) for
+   *            the shape modes
    *   world    BearingsCore.loadBorders
    * Returns { list, byId }. A mode whose data is missing, or that has too
    * few places for a day, has available: false.
@@ -292,6 +339,11 @@
       // the page doesn't wait for them.
       if (places && cfg.generate) {
         return makeMode(cfg, function () { return makePool(GENERATORS[cfg.generate](places, world, cfg.id)); }, world, null);
+      }
+      // So are shapes from geo.js.
+      if (cfg.geo) {
+        if (!sources.geo || !sources.geo[cfg.geo]) return makeMode(cfg, makePool([]), world, null);
+        return makeMode(cfg, function () { return makePool(GEO_SOURCES[cfg.geo](sources.geo, cfg.id)); }, world, null);
       }
       var items = [];
       var retired = [];
@@ -442,6 +494,12 @@
     if (t.type === "country") {
       var d = B.countryDistance(world, t.features, pin, sc.reachKm);
       r = { km: d.km, inside: d.inside, how: d.how, target: d.inside ? null : d.nearest };
+    } else if (t.type === "area" || t.type === "line") {
+      // Inside an area, or within fullKm of its edge or of a line, is full
+      // marks; otherwise the distance to the nearest edge counts.
+      var s = B.shapeDistance(t.shape, pin);
+      var near = !s.inside && s.km <= (sc.fullKm || 0);
+      r = { km: s.km, inside: s.inside || near, how: s.inside ? "inside" : near ? "close" : "outside", target: s.inside ? null : s.nearest };
     } else {
       var km = B.distanceKm(pin, t.at);
       var close = km <= (sc.fullKm || 0);

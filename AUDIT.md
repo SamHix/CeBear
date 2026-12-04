@@ -266,3 +266,36 @@ Each stage of the work in `PLAN.md` ends with a self-audit. This file records wh
 - `node scripts/validate-bearings.js`: no errors.
 - Browser at 1366×768 (dark) and 1920×1080 (light): clues reveal one at a time, survive a reload, cap at three; the result says "3 clues: this round was out of 150."; the next round starts at one clue. No page scroll, no console errors.
 - Leak check: 28 mode runs, clean. axe: clean on a Clue round with three clues showing, in four themes. Mode screen: 14 cards fit at 1366×768 and 1920×1080.
+
+## Stage B-d: Hightail engine, solver and bot
+
+**Built:** the game's logic, with no drawing yet, in `games/hightail/`:
+
+- `hightail-config.js`: every number the game plays by, with notes.
+- `hightail-core.js`: the bear's physics on a fixed 1/120 s step, speed as a function of distance, the seeded course, collisions, score and milestones, plus stats, streaks, share text and unlocks. It has no DOM and runs in Node.
+- `hightail-solver.js`: plans a way through a course one group at a time, using the game's own step function against every obstacle.
+- `scripts/hightail-bot.js` (`npm run hightail:bot`): plays like a careful player. It sees only what's on screen, waits a reaction time, and plays through the frame loop at 30, 60 and 144 fps with jitter.
+
+The jump numbers in PLAN.md didn't agree with each other: 980 px/s with that gravity rises 160 px before any hold. The config now uses 900 px/s, a 0.08–0.18 s hold, and a 560 px/s cut. A tap rises about 120 px, a full jump about 210 px, with 0.78 s in the air. These numbers are written in the config's header and checked by a test.
+
+**Pass 1 found:**
+
+1. The solver stopped planning at the target distance, but the bear's front edge reaches obstacles a little before its back edge does. One replay crashed just short of the end. The solver now plans groups up to a bear's length past the target.
+2. Each jump's input in the replayed plan ran on for two seconds, covering the next action. Every action now records the step it ends.
+3. The bot crashed in 16 of 300 runs, all at 30 fps and all while ducking under birds and branches at top speed. The planner ducked at the last safe step, and a 30 fps frame can land up to four steps late. It now ducks 0.1 s earlier than that, which costs nothing. No crashes since.
+4. A press that arrived in a frame too short for a step (144 fps against 120 steps a second) was dropped. It now waits for the next step.
+5. Practice can start farther along the course, but could start on top of an obstacle. Such runs now start just after the previous group, where there's full room.
+
+**Pass 2 found nothing new.** Checks run:
+
+- `npm test`: 236 tests in all; 14 for Hightail. They cover:
+  - jump heights and airtime; a longer hold never goes lower; fast fall lands sooner;
+  - about 60 s to top speed;
+  - identical step-by-step runs at 30, 60 and 144 fps; the long-frame clamp;
+  - no re-jump while held; duck winning on the ground; the jump buffer;
+  - every obstacle against running, ducking and jumping, and edge contact;
+  - the course matching for a seed however it's requested; daily seeds;
+  - obstacle types arriving at 200, 350, 500, 700 and 900 points; every gap leaving airtime plus reaction time;
+  - 300 courses solved to 2,500 points, with each plan replayed through a real run;
+  - milestones; stats cleaning, records and streaks; share text; unlocks; safe Practice starts.
+- Bot: 6,000 runs (2,000 seeds at three frame rates) each to 3,000 points, past top speed and every obstacle type. All got through.

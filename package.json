@@ -20,7 +20,8 @@
     "bearings": "node scripts/build-bearings.js",
     "bearings:check": "node scripts/validate-bearings.js",
     "bearings:days": "node scripts/bearings-days.js",
-    "bearings:labels": "node scripts/check-bearings-labels.js"
+    "bearings:labels": "node scripts/check-bearings-labels.js",
+    "hightail:bot": "node scripts/hightail-bot.js"
   },
   "devDependencies": {
     "d3-array": "3.2.4",

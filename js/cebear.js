@@ -952,8 +952,9 @@
     }
     syncers.push(syncUnits);
     body.appendChild(settingRow("Distance units", "How far off your pins were, in Bearings.", units));
+    // (Bearings never names places on the globe during a round, so the
+    // old "Expert: no labels" switch is gone; its saved value is ignored.)
     switches([
-      ["globeExpert", "Expert: no labels", "Hides every country name on the globe.", function () { return readSettings().globeExpert; }],
       ["globeGrid", "Latitude and longitude lines", "Draws a faint grid on the globe.", function () { return readSettings().globeGrid; }]
     ]);
 

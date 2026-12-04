@@ -53,3 +53,32 @@ Each stage of the work in `PLAN.md` ends with a self-audit. This file records wh
 
 - The old keys `bearings:daily` and `bearings:unlimited` are left as they were.
 - `bearings:stats` is converted to percent in place, and its raw scores are kept as Variety's Daily record.
+
+## Stage A-b: no names during rounds, Study mode, leak check
+
+**Built:**
+
+- **No names during rounds.** Country labels are drawn only in Study mode, which is Unlimited only, off by default, carries a "Study mode: not counted" badge, and records nothing.
+- **Answer tag.** After Confirm, the globe shows the answer's name in a tag, for that round only. It sits on the country, above a small country, or above a point.
+- **Stale text.** At each new round the last result card and summary are emptied. The screen reader hears the new prompt in place of the old result.
+- **Accessible name.** The globe's accessible name is now just "Globe. Place your pin".
+- **Settings.** The "Expert: no labels" setting is gone, since no labels is now the rule. Its saved value is ignored, not deleted.
+- **Leak check.** `scripts/check-bearings-labels.js` (`npm run bearings:labels`). For every available mode, in Daily and Unlimited, it:
+  - records all canvas text;
+  - zooms all the way in, both where the view happens to be and centered on the answer;
+  - scans canvas text, every text node and attribute (hidden ones too), the title, and the accessibility snapshot against 1,311 place names;
+  - lets through only the prompt's own text, in the prompt card and the live region;
+  - checks the name is drawn after Confirm;
+  - checks the next round carries nothing over;
+  - checks that Study mode does draw names.
+
+**Pass 1 found:**
+
+1. Hits labeled "next round" were the previous answer's tag, drawn while its result card was up but recorded after the click. The check now discards drawing up to the moment Next is pressed; the page itself was correct.
+2. The Study-mode check's saved prefs were replaced by the one-time migration because the save version wasn't seeded. That's correct behavior for a first visit, so the fix was in the check.
+
+**Negative control:** a scratch copy of the check, run against a page forced to show labels and to hide "Paris" in an attribute, failed with both found. So the check can fail.
+
+**Pass 2 found nothing new.** The check is clean for 8 mode runs, `npm test` passes, and axe is clean on a result card in four themes.
+
+**Still to do:** TESTING.md still describes the Expert setting. It gets updated with the integration stage.

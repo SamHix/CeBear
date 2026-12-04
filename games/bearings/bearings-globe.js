@@ -209,6 +209,7 @@
       marks: null,
       highlight: [],
       labels: [], hidden: {},
+      answer: null,
       showLabels: true, showGrid: false
     };
 
@@ -670,6 +671,42 @@
       }
     }
 
+    /*
+     * The answer's name, after Confirm: a tag above its marker, or on the
+     * spot itself for a country (centered: true). Kept inside the canvas.
+     */
+    function drawAnswer() {
+      var a = state.answer;
+      if (!a || !onFront(a.at)) return;
+      var xy = projection(a.at);
+      ctx.font = "700 13px " + colors.font;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      var w = ctx.measureText(a.name).width + 18;
+      var h = 24;
+      var x = clamp(xy[0], w / 2 + 4, size.w - w / 2 - 4);
+      var y = a.centered ? xy[1] : xy[1] - 30;
+      y = clamp(y, h / 2 + 4, size.h - h / 2 - 4);
+      ctx.fillStyle = colors.halo;
+      ctx.strokeStyle = colors.label;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      roundRect(x - w / 2, y - h / 2, w, h, h / 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = colors.label;
+      ctx.fillText(a.name, x, y + 0.5);
+    }
+
+    function roundRect(x, y, w, h, r) {
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
     function draw(now) {
       raf = 0;
       if (destroyed) return;
@@ -698,6 +735,7 @@
         if (state.arc) drawArc(state.arc[0], state.arc[1], state.arcT, colors.arc);
         if (state.truth) drawTruth(state.truth, state.pulse, null);
         if (state.pin) drawPin(state.pin, state.pinDrop, null);
+        drawAnswer();
       }
       if (window.performance) drawStats.ms = performance.now() - t0;
       drawStats.frames++;
@@ -1091,6 +1129,11 @@
           if (moved && isFinite(moved[0]) && isFinite(moved[1]) && dx * dx + dy * dy < r * r * 0.8) center = moved;
         }
         return { center: center, zoom: zoom };
+      },
+      // The answer's name after Confirm: { at, name, centered } or null.
+      setAnswer: function (answer) {
+        state.answer = answer && answer.at && answer.name ? { at: answer.at.slice(), name: String(answer.name), centered: !!answer.centered } : null;
+        changed();
       },
       setMarks: function (marks) {
         state.marks = marks && marks.length ? marks : null;

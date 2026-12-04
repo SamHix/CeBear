@@ -19,7 +19,8 @@
     "validate:snug": "node scripts/validate-snug.js",
     "bearings": "node scripts/build-bearings.js",
     "bearings:check": "node scripts/validate-bearings.js",
-    "bearings:days": "node scripts/bearings-days.js"
+    "bearings:days": "node scripts/bearings-days.js",
+    "bearings:labels": "node scripts/check-bearings-labels.js"
   },
   "devDependencies": {
     "d3-array": "3.2.4",

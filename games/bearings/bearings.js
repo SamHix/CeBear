@@ -451,7 +451,10 @@
     if (phase() === "over") finishRun(true);
     if (phase() === "over") summaryTitle.focus({ preventScroll: true });
     else if (phase() === "result") nextBtn.focus({ preventScroll: true });
-    else focusGlobe();
+    else {
+      focusGlobe();
+      announceRound();
+    }
   }
 
   function newRun() {
@@ -527,6 +530,7 @@
       clearRoundMarks();
       applyGlobeOptions();
     }
+    clearAnswerText();
     render();
     var last = userAsked && prefs.lastMode && gridEl.querySelector("[data-play='" + prefs.lastMode + "']");
     if (last) last.focus({ preventScroll: true });
@@ -787,9 +791,12 @@
       var mark = r.target || (f.small ? f.label : null);
       globe.setTruth(mark, { pulse: animated && !!mark });
       if (r.target) points.push(r.target);
+      // The name sits on the country, or above it when it's small.
+      globe.setAnswer({ at: f.label, name: it.name, centered: !f.small });
     } else {
       globe.setHighlight([]);
       globe.setTruth(it.target.at, { pulse: animated });
+      globe.setAnswer({ at: it.target.at, name: it.name });
       points.push(it.target.at);
     }
     var fit = globe.fitView(points, caps, 9, cardInsets(true));
@@ -830,6 +837,7 @@
   }
 
   function clearRoundMarks() {
+    globe.setAnswer(null);
     globe.setPin(null);
     globe.setTruth(null);
     globe.setArc(null, null);
@@ -845,6 +853,7 @@
     var it = item(i);
     globe.setMarks(null);
     clearRoundMarks();
+    clearAnswerText();
     globe.setHidden(it.target.type === "country" ? it.target.features : []);
     if (run.pending.hint) globe.setHint(B.hintCircle(it.center, hintKey(i)));
     if (run.pending.pin) {
@@ -854,6 +863,24 @@
       // Each round starts zoomed out, without moving east or west.
       globe.flyTo([globe.getView().center[0], 20], 1, { instant: !!fresh.instant });
     }
+  }
+
+  /*
+   * During a round nothing on the page names an answer, not even hidden:
+   * the last result card and summary are emptied, and the screen reader
+   * hears the new prompt in place of the last result.
+   */
+  function clearAnswerText() {
+    [bandEl, pointsEl, resultName, distEl, factEl, scoreEl, summaryTitle, summaryMode, reviewEl].forEach(function (n) { n.textContent = ""; });
+    pointsEl.removeAttribute("aria-label");
+    scoreEl.removeAttribute("aria-label");
+  }
+
+  function announceRound() {
+    var it = item(run.guesses.length);
+    var len = runLength();
+    var p = it.prompt;
+    CB.ui.announce("Round " + (run.guesses.length + 1) + (len === Infinity ? "" : " of " + len) + ". " + p.label + ": " + p.text + (p.sub ? ", " + p.sub : "") + ".");
   }
 
   function next() {
@@ -872,6 +899,7 @@
     showPlay({ instant: false });
     render();
     focusGlobe();
+    announceRound();
   }
 
   nextBtn.addEventListener("click", next);

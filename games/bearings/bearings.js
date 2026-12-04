@@ -462,7 +462,7 @@
     var i = run.guesses.length;
     var circle = B.hintCircle(place(i).at, hintKey(i));
     globe.setHint(circle);
-    var fit = globe.fitView([], [{ center: circle.center, radius: circle.radiusDeg * Math.PI / 180 }], 4);
+    var fit = globe.fitView([], [{ center: circle.center, radius: circle.radiusDeg * Math.PI / 180 }], 4, cardInsets(false));
     globe.flyTo(fit.center, fit.zoom);
     renderControls();
     CB.ui.announce("Hint: it's somewhere inside the circle, about " + dist(circle.radiusKm) + " across from the middle. This round now scores up to " + (C.MAX - C.HINT.cost) + ".");
@@ -537,7 +537,7 @@
       globe.setTruth(p.at, { pulse: animated });
       points.push(p.at);
     }
-    var fit = globe.fitView(points, caps, 9);
+    var fit = globe.fitView(points, caps, 9, cardInsets(true));
     if (!animated) {
       globe.setArc(r.target ? g.pin : null, r.target, { animate: false });
       globe.flyTo(fit.center, fit.zoom, { instant: true });
@@ -547,6 +547,31 @@
     return globe.flyTo(fit.center, fit.zoom, { duration: 900 }).then(function () {
       if (r.target) globe.setArc(g.pin, r.target, { animate: !CB.settings.reducedMotion(), duration: 650 });
     });
+  }
+
+  /*
+   * Screen space (px from each edge of the globe) taken by the cards over
+   * it, so fitted views keep pins out from under them. The result card
+   * isn't laid out yet when the reveal starts, so its height is an
+   * estimate.
+   */
+  function cardInsets(forResult) {
+    var box = canvas.getBoundingClientRect();
+    var inset = { top: 0, bottom: 0 };
+    var prompt = $("[data-prompt]").getBoundingClientRect();
+    if (prompt.height) inset.top = Math.max(0, prompt.bottom - box.top + 8);
+    var dock = forResult ? Math.min(190, box.height * 0.3) : box.bottom - panelEl.getBoundingClientRect().top + 30;
+    inset.bottom = Math.max(0, dock);
+    return inset;
+  }
+
+  // Beside the summary panel on wide screens, above it on narrow ones.
+  function summaryInsets() {
+    var box = canvas.getBoundingClientRect();
+    var panel = summaryEl.getBoundingClientRect();
+    if (!panel.width) return {};
+    if (panel.left > box.left + box.width / 2) return { right: box.right - panel.left + 12 };
+    return { bottom: box.bottom - panel.top + 12 };
   }
 
   function clearRoundMarks() {
@@ -661,7 +686,7 @@
     globe.setMarks(marks);
     var pts = [];
     marks.forEach(function (m) { pts.push(m.pin, m.truth); });
-    var fit = globe.fitView(pts, [], 4);
+    var fit = globe.fitView(pts, [], 4, summaryInsets());
     globe.flyTo(fit.center, fit.zoom, { instant: true });
   }
 

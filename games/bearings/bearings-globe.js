@@ -1062,18 +1062,35 @@
       },
       /*
        * A view that frames these points and caps ({ center, radius } in
-       * radians), centered between them and as close as it can get.
+       * radians) as closely as it can, no closer than zoom `most`. inset
+       * ({ top, right, bottom, left } in px) is screen taken by cards: the
+       * view fits in the rest and is nudged so the points sit in its
+       * middle.
        */
-      fitView: function (points, caps, most) {
+      fitView: function (points, caps, most, inset) {
+        inset = inset || {};
+        var top = inset.top || 0, right = inset.right || 0, bottom = inset.bottom || 0, left = inset.left || 0;
         var all = points.slice();
         (caps || []).forEach(function (c) { all.push(c.center); });
         var center = all.length === 1 ? all[0].slice() : d3.geoCentroid({ type: "MultiPoint", coordinates: all });
         var spread = 0;
         points.forEach(function (p) { spread = Math.max(spread, d3.geoDistance(center, p)); });
         (caps || []).forEach(function (c) { spread = Math.max(spread, d3.geoDistance(center, c.center) + c.radius); });
-        var room = Math.min(size.w, size.h) / 2 * 0.6;
+        var freeW = Math.max(80, size.w - left - right), freeH = Math.max(80, size.h - top - bottom);
+        var room = Math.min(freeW, freeH) / 2 * 0.8;
         var zoom = spread >= Math.PI / 2 ? 1 : room / (baseRadius() * Math.max(Math.sin(spread), 1e-3));
-        return { center: center, zoom: clamp(zoom, minZoom, most || 8) };
+        zoom = clamp(zoom, minZoom, most || 8);
+        // Turn the globe so the middle of the points lands in the middle of
+        // the free area rather than the middle of the canvas.
+        var dx = (left - right) / 2, dy = (top - bottom) / 2;
+        if (dx || dy) {
+          var probe = d3.geoOrthographic().clipAngle(90).precision(0)
+            .translate([size.w / 2, size.h / 2]).scale(baseRadius() * zoom).rotate([-center[0], -center[1]]);
+          var moved = probe.invert([size.w / 2 - dx, size.h / 2 - dy]);
+          var r = baseRadius() * zoom;
+          if (moved && isFinite(moved[0]) && isFinite(moved[1]) && dx * dx + dy * dy < r * r * 0.8) center = moved;
+        }
+        return { center: center, zoom: zoom };
       },
       setMarks: function (marks) {
         state.marks = marks && marks.length ? marks : null;

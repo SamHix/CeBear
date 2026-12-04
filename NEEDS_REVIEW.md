@@ -61,3 +61,12 @@ All 312 clues (104 countries, three each, in `games/bearings/clues.js`) were wri
 - **History and firsts:** Costa Rica abolished its army in 1948; New Zealand's women's vote in 1893; Haiti's independence in 1804; Japan's first high-speed railway; Thailand never colonized by a European power; Santo Domingo as the oldest European-founded city in the Americas still lived in; Mansa Musa "often called the richest person in history".
 - **Other details:** Zimbabwe's name from the Shona for "houses of stone"; Georgia's 8,000 years of wine-making; Namibia's coastal desert as the oldest on Earth; Singapore's chewing gum rule; Nepal's flag as the only non-rectangular national flag; the United Kingdom's monarch as head of state of "several other countries".
 - **Left out on purpose:** clues that would need a contested sea name, and clues about borders under dispute (Kashmir). Sudan's clues avoid naming a capital (see Capitals above).
+
+## Hightail
+
+Hightail has no facts in it, but some design choices deserve a look:
+
+- **The jump numbers differ from PLAN.md.** The plan's own numbers disagreed with each other (its takeoff speed alone rose higher than it said a full jump should). The game uses a 900 px/s takeoff, a 0.08–0.18 s hold, and a 560 px/s cut, which give a tap about 120 px and a full jump about 210 px. See the header of `games/hightail/hightail-config.js`.
+- **Distance in stats** counts one point as one metre (40 px). That's a game unit, not a claim about how fast bears run.
+- **The Daily Run counts as "done" for the home page after one run,** with the day's best shown on the card. Later tries still improve the best. The site's streak and week tracker count the day from the first finished run.
+- **Practice runs can start up to 2,000 points in.** By about 1,000 points every obstacle type is in play and the bear is at top speed, so later starts would only change the scenery.

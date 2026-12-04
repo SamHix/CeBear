@@ -362,3 +362,65 @@ The jump numbers in PLAN.md didn't agree with each other: 980 px/s with that gra
 - axe: clean in four themes on the start card, the crash card, help, stats and settings, and on the home page.
 - Drawing takes 3.8 ms a frame at 1636×990 in headless software rendering, through every biome with hitboxes on.
 - Screenshots checked: every obstacle kind, the run, crash, jump and duck poses, snowy night, aurora, autumn, Practice hitboxes, and high contrast.
+
+## Stage F: integration and final audits
+
+**Integration:**
+
+- README: Hightail is in the Classics table, with its own section on the config, solver, and bot. Bearings' row lists all its content. A new section covers the fourteen modes, their data files, and the label check.
+- Settings: the Globe and Hightail groups were added to the features list.
+- The README no longer claims hints in every game.
+- Credits:
+  - a Flags panel, which credits the MIT-licensed reference set used only to check the drawings;
+  - Hightail's courses added under Levels.
+- TESTING.md: a Hightail checklist and the new Settings groups.
+- NEEDS_REVIEW.md: Hightail's judgment calls.
+- geo.js and its build script still called a mode "Peaks and rivers". Both now say "Mountains and rivers", as the game does.
+
+### Audit 1: correctness
+
+**Found and fixed:**
+
+1. A Daily Run started just after midnight could still use yesterday's course for up to 20 seconds, because the site checks the date every 20 s. Hightail now reads the date itself whenever a run starts or ends. Tested with a fake clock:
+   - a run started at 23:59:58 saves to the old day and says so on its card;
+   - the next run goes on the new day's course.
+2. A Daily Run that crossed midnight said "Best today" for yesterday's course. It now says the run counts for yesterday.
+
+**Checks run:**
+
+- `npm test`: 240 pass.
+- Validators: `bearings:check`, `validate:snug`, `validate:twine`, `validate:slipkey` and `validate:scurry` all pass. Accent check passes.
+- Hightail bot: 6,000 more runs on new seeds (5,001 to 7,000), at three frame rates, to 3,000 points. All got through.
+- Bearings label check: 28 mode runs against 1,724 place names. Clean, and Study mode labels countries.
+
+### Audit 2: UX and accessibility
+
+**Found and fixed:** nothing new in this audit; the Hightail fixes are in Stage B-e above.
+
+**Checks run:**
+
+- axe, WCAG 2.1 AA: every page and every game, in dark, light and both colorblind themes, each with help, stats and settings open. That's 380 states, all clean.
+- All 22 game pages at 1366×768: no page scroll and no console errors. Hightail was also checked at 1920×1080.
+- Reduce motion:
+  - the score flash at each hundred shows normally and never with Reduce motion on;
+  - the crash card appears at once;
+  - particles, squash and parallax scrolling stop.
+- Keyboard:
+  - Hightail can be played, paused, resumed and restarted from the keyboard;
+  - focus goes to Resume when paused, to Run again after a crash, and to Start run after switching tabs;
+  - the settings sliders work with the arrow keys and say their values ("At 500 points", "70%").
+
+### Audit 3: performance and robustness
+
+**Found and fixed:** a damaged saved tab value made Hightail open on Daily instead of Endless. The frame now falls back to each game's own default.
+
+**Checks run:**
+
+- Damaged storage: every page, with every saved key for every game set to broken JSON, a number, null, or an array. No errors anywhere.
+- Hightail with storage blocked entirely: plays and shows results, saving nothing, with no errors.
+- Hightail with damaged settings: a non-number start point, a volume of 500, and Practice set to "yes". It falls back to defaults.
+- Hightail drawing:
+  - 3.8 ms a frame at 1636×990 in software rendering;
+  - the heap sampler finds about 1 byte allocated a frame, all inside canvas path calls, none in the game's own objects;
+  - particles are capped at 48.
+- Lazy-loading Bearings' geo.js (240 KB) was measured and not done. With the CPU slowed 4×, page load was 1.6 to 1.9 s with or without it, a spread wider than the difference. Loading it later would put an async step into mode building for no gain anyone would notice.

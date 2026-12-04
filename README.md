@@ -33,7 +33,7 @@ The home page and sidebar list the games in four sections, set by `group` in
 | -------- | ------------------------------------------------------------------ | ------------------------ |
 | Hearsay  | Five claims a day, one from each of five topics: fact or myth?     | 100 daily claims, 311 in all for practice |
 | Yearmark | Read five events and name the year each one happened               | 220 events               |
-| Bearings | Spin a globe and drop a pin on five places; closer scores more      | 223 countries and territories, 339 cities, 184 landmarks |
+| Bearings | Spin a globe and drop a pin on five places; closer scores more. Fourteen modes, from countries and flags to antipodes | 223 countries and territories, 339 cities, 184 landmarks, 105 bodies of water, 98 islands, 160 peaks, ranges and rivers, 75 flags, and three clues each for 104 countries |
 
 **Intuition**
 
@@ -52,10 +52,13 @@ The home page and sidebar list the games in four sections, set by `group` in
 | Slipkey  | Slide until you stop, pick up keys in order, and leave; three rooms a day | 75 rooms          |
 | Scurry   | Pick up every coin before the chaser catches you; three mazes a day | 75 mazes                |
 | Snug     | Fit pieces on a 9x9 board, clear lines, and last as long as you can | Pieces dealt from the date, the same for everyone |
+| Hightail | Run as far as you can: jump the logs, duck the birds              | A Daily Run course made from the date, the same for everyone |
 
 Every game has a daily puzzle, which changes at midnight in the player's own
 time zone, and a practice mode with unlimited puzzles (Bearings calls it
-Unlimited). Daily puzzle No. 1 is
+Unlimited). Hightail works the other way round: it opens on Endless, a new
+course every run, and its Daily Run can be tried as often as you like, with
+the day's best kept. Daily puzzle No. 1 is
 on 2 December 2026, set as `launch` in `js/games.js`. When a game runs past
 the end of its list, the daily puzzles start again from the top.
 
@@ -75,11 +78,13 @@ same generators, and a solver checks every one.
 
 - A how-to-play popup for each game, shown the first time and from the `?`
   button.
-- Hints in every game, plus give-up, win, and lose states.
+- Hints in every game except Snug and Hightail, plus give-up, win, and lose
+  states.
 - Stats per game: played, win %, current and max streak, and a
-  distribution chart. The ten newer games end with a score, so their stats
-  show the best and average score instead of win %. For Budge (time) and
-  Slipkey and Scurry (moves over par), lower is better.
+  distribution chart. The Quick Facts, Intuition, and Classics games end
+  with a score, so their stats show the best and average score instead of
+  win %. For Budge (time) and Slipkey and Scurry (moves over par), lower is
+  better. Hightail's stats also show total distance and the last 20 runs.
 - Share buttons that copy a spoiler-free emoji summary.
 - A home page with a card for each of today's puzzles (status, streak, and
   a Play or Continue button), a "Continue where you left off" card, and a
@@ -92,8 +97,10 @@ same generators, and a solver checks every one.
 - Results show your streak and time, with a share button.
 - Settings, grouped: Appearance (dark, light, or follow the device;
   colorblind colors; reduce motion), Gameplay (sound, hard mode, hide
-  timer), Crosswords (auto-advance, skip filled squares), Profile (your
-  name), and Data (reset everything).
+  timer), Crosswords (auto-advance, skip filled squares), Globe (distance
+  units, latitude and longitude lines), Hightail (Practice runs and where
+  they start, high contrast, volume), Profile (your name), and Data (reset
+  everything).
 - An optional welcome popup that asks for a name for the greeting. The
   greeting changes with the time of day, and asks "Still up?" late at night.
 - A collapsible sidebar on desktop (icons only), a bottom bar on phones, and
@@ -246,6 +253,32 @@ npm run bearings:days
 prints the daily places for the next 30 days. Adding places changes which
 days get which places, so add them before the days you care about.
 
+Bearings has fourteen modes, listed with their scoring in `MODES` in
+`games/bearings/bearings-config.js`: Country, Capital, City, Landmark, Flag,
+Variety, Water, Island, Mountains and rivers, Blind, Clue, Halfway, Antipode,
+and Coordinates. `games/bearings/bearings-modes.js` builds each mode's pool
+of questions. The other data files:
+
+| File                          | What it holds                                                    |
+| ----------------------------- | ---------------------------------------------------------------- |
+| `games/bearings/geo.js`       | Seas, lakes, islands, ranges, rivers, and peaks. Made by `scripts/build-bearings-geo.js` from Natural Earth; rerun it instead of editing |
+| `games/bearings/flags.js`     | Each flag as a list of simple shapes, with a written description. Flags with coats of arms or fine detail are left out |
+| `games/bearings/clues.js`     | Three clues per country, vague to nearly a giveaway              |
+
+`npm run bearings:check` also checks the flags and clues: a clue may not
+name its country, another name for it, or its people or language, and a
+flag's description may not name the country.
+
+```bash
+npm run bearings:labels
+```
+
+plays every mode in a browser and checks that no place name shows on the
+globe, in the page, or to a screen reader during a round. It needs the site
+served on port 8123 (`python3 -m http.server 8123`) and takes about four
+minutes. To compare the flags with a reference set by eye, see the top of
+`scripts/check-bearings-flags.js`.
+
 The scoring curve and its constants are in `games/bearings/bearings-config.js`,
 with the formula in its header. `npm run bearings` rebuilds `borders.js` and
 the bundled d3 from Natural Earth's downloads (it needs the internet).
@@ -268,6 +301,31 @@ and Scurry, `want` in each band of `BANDS` for Budge), rebuild, and validate.
 
 Every validator also checks two years of daily rounds and prints a summary.
 Snug's pieces and their sizes are listed in `games/snug/snug-core.js`.
+
+### Hightail
+
+Hightail's course is made from a seed (the date, for the Daily Run), so
+there's no data file. Every number it plays by (speeds, the jump, hitboxes,
+when each obstacle first appears, and the room left between them) is in
+`games/hightail/hightail-config.js`, with notes. The rules are in
+`hightail-core.js`, which has no drawing code; `hightail-art.js` draws,
+`hightail-audio.js` makes the sounds, and `hightail.js` runs the page.
+
+Courses are fair by construction: each gap leaves room for a full jump plus
+a reaction time at that speed. Two tools check it:
+
+- `games/hightail/hightail-solver.js` finds a way through a course, using the
+  game's own physics. The tests solve 300 courses to 2,500 points.
+- `npm run hightail:bot` plays thousands of runs the way a careful player
+  would: it sees only what's on screen, reacts after a delay, and plays at
+  30, 60, and 144 frames a second. It names any course it couldn't get
+  through. After changing the config, run it:
+
+```bash
+npm run hightail:bot -- 2000 3000
+```
+
+(2,000 courses at each frame rate, to 3,000 points each.)
 
 ## Kindred's word vectors
 
@@ -304,8 +362,9 @@ The unit tests cover scoring, daily numbering across daylight saving
 changes, streaks, recovery from damaged saved data, share text, every puzzle
 bank, the crossword grids and clues, Kindred's ranking, every fact entry's
 format, the rules, solvers, and generators of the Classics games, and
-Bearings' distances, point-in-country checks, scoring curve, daily pick, and
-saved games.
+Bearings' distances, point-in-country checks, scoring curve, daily pick,
+modes, and saved games, and Hightail's physics, courses, solver, stats, and
+color contrast.
 
 The validators in the table above go further for the generated games:
 

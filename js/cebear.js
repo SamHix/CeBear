@@ -1178,6 +1178,13 @@
    *                record in place of the standard one, for games that keep
    *                several records (optional; statsExtra still follows)
    */
+  // The tab a game was last left on, or its default if none was saved
+  // (or what was saved is unreadable).
+  function savedMode(id, fallback) {
+    var m = store.get(id + ":mode", fallback);
+    return m === "daily" || m === "practice" ? m : fallback;
+  }
+
   function setupGame(options) {
     var game = findGame(options.id);
     if (!game) throw new Error("Unknown game " + options.id);
@@ -1189,7 +1196,7 @@
       game: game,
       // Most games open on the daily puzzle; a game can open on its other
       // tab instead (defaultMode "practice") until the player picks one.
-      mode: store.get(game.id + ":mode", options.defaultMode === "practice" ? "practice" : "daily") === "practice" ? "practice" : "daily",
+      mode: savedMode(game.id, options.defaultMode === "practice" ? "practice" : "daily"),
       today: dayNumber(new Date()),
       buckets: buckets,
       finished: null // the last result, while its puzzle is on screen

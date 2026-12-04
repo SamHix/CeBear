@@ -227,7 +227,15 @@
 
   // ---------- Runs ----------
 
+  // The site notices midnight within 20 seconds; a run reads the date
+  // itself, so one started just after midnight gets the new day's course.
+  function syncToday() {
+    var d = CB.time.dayNumber(new Date());
+    if (d !== frame.today) frame.today = d;
+  }
+
   function newRun() {
+    syncToday();
     var practice = practicing();
     var daily = frame.mode === "daily";
     var seed = daily ? H.dailySeed(frame.today) : CB.rng.newSeed();
@@ -263,7 +271,8 @@
 
   function startRun() {
     SND.unlock();
-    if (!run || run.steps > 0 || !run.alive || info.mode !== frame.mode || info.practice !== practicing()) newRun();
+    syncToday();
+    if (!run || run.steps > 0 || !run.alive || info.mode !== frame.mode || info.practice !== practicing() || (info.day !== null && info.day !== frame.today)) newRun();
     window.clearTimeout(overTimer);
     state = "running";
     readyEl.hidden = true;
@@ -313,6 +322,8 @@
       res.newCoat = H.unlocked(stats.best).length > before;
     }
     lastShare = H.shareText(points, day, CB.registry.site.name);
+    syncToday();
+    updateLabel();
 
     overScore.textContent = H.pad(points);
     overTitle.textContent = CRASH_TEXT[run.hit && run.hit.kind] || "Ouch";
@@ -320,8 +331,11 @@
     if (info.practice) {
       lines.push("Practice run: nothing saved.");
     } else if (day !== null) {
-      lines.push(res.newDailyBest && hadDaily ? "Your best Daily Run today." : "Best today: " + H.pad(stats.daily[String(day)]) + ".");
-      if (day !== frame.today) lines.push("That run started yesterday, so it counts for yesterday's course.");
+      if (day !== frame.today) {
+        lines.push("That run started before midnight, so it counts for yesterday's course. Best that day: " + H.pad(stats.daily[String(day)]) + ".");
+      } else {
+        lines.push(res.newDailyBest && hadDaily ? "Your best Daily Run today." : "Best today: " + H.pad(stats.daily[String(day)]) + ".");
+      }
     } else {
       lines.push(res.newBest ? "A new best." : "Best: " + H.pad(stats.best) + ".");
     }
@@ -341,6 +355,7 @@
 
   function restart() {
     if (state !== "over" || performance.now() < guardUntil) return;
+    syncToday();
     if (info && info.mode === "daily" && info.day !== frame.today) {
       // Midnight passed during the last run: the next one is today's.
       toReady();

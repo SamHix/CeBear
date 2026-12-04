@@ -1,6 +1,6 @@
 /*
  * Bearings: seas, lakes, islands, mountain ranges, rivers, and peaks
- * for the Water, Island, and Peaks and rivers modes. Shapes and points
+ * for the Water, Island, and Mountains and rivers modes. Shapes and points
  * are from Natural Earth (public domain, naturalearthdata.com); names,
  * difficulty, and facts were written for cebear. Made by
  * scripts/build-bearings-geo.js. Don't edit by hand: rerun the script.

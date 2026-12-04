@@ -17,7 +17,7 @@ var core = require(path.join(__dirname, "../js/core.js"));
 var registry = require(path.join(__dirname, "../js/games.js"));
 var world = B.loadBorders(require(path.join(__dirname, "../games/bearings/borders.js")));
 var places = B.loadPlaces(require(path.join(__dirname, "../games/bearings/places.js")), world);
-var modes = M.buildModes({ places: places, geo: require(path.join(__dirname, "../games/bearings/geo.js")), flags: require(path.join(__dirname, "../games/bearings/flags.js")) }, world);
+var modes = M.buildModes({ places: places, geo: require(path.join(__dirname, "../games/bearings/geo.js")), flags: require(path.join(__dirname, "../games/bearings/flags.js")), clues: require(path.join(__dirname, "../games/bearings/clues.js")) }, world);
 
 var args = process.argv.slice(2);
 var count = 30;

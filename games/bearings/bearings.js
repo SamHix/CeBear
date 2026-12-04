@@ -39,6 +39,10 @@
   var hintBtn = $("[data-hint]");
   var hintCostEl = $("[data-hint-cost]");
   var hintSr = $("[data-hint-sr]");
+  var clueBtn = $("[data-next-clue]");
+  var clueCostEl = $("[data-clue-cost]");
+  var clueSr = $("[data-clue-sr]");
+  var cluesEl = $("[data-clues]");
   var confirmBtn = $("[data-confirm]");
   var tipEl = $("[data-tip]");
   var resultEl = $("[data-result]");
@@ -157,7 +161,7 @@
   try {
     world = B.loadBorders(window.CB_BEARINGS_BORDERS);
     places = B.loadPlaces(window.CB_BEARINGS_PLACES, world);
-    modes = M.buildModes({ places: places, geo: window.CB_BEARINGS_GEO || null, flags: window.CB_BEARINGS_FLAGS || null }, world);
+    modes = M.buildModes({ places: places, geo: window.CB_BEARINGS_GEO || null, flags: window.CB_BEARINGS_FLAGS || null, clues: window.CB_BEARINGS_CLUES || null }, world);
   } catch (e) {
     world = null;
   }
@@ -319,7 +323,7 @@
 
   function scoreAll() {
     results = run ? run.guesses.map(function (g, i) {
-      return M.scoreItem(world, item(i), g.pin, g.hint, scoreConfig(item(i)));
+      return M.scoreGuess(world, mode.cfg, item(i), g);
     }) : [];
   }
 
@@ -383,8 +387,15 @@
 
   // ---------- Runs ----------
 
+  // A round not yet played: no pin, no hint, and in Clue one clue showing.
+  function freshPending(m) {
+    var p = { pin: null, hint: false };
+    if (m.cfg.clues) p.clues = 1;
+    return p;
+  }
+
   function loadDaily(m) {
-    run = savedDaily(m, frame.today) || { mode: m.id, day: frame.today, ids: m.daily(frame.today), guesses: [], acked: 0, pending: { pin: null, hint: false } };
+    run = savedDaily(m, frame.today) || { mode: m.id, day: frame.today, ids: m.daily(frame.today), guesses: [], acked: 0, pending: freshPending(m) };
     seen = [];
   }
 
@@ -406,7 +417,7 @@
     // A run left unfinished is dropped, but still counts toward history if
     // it had any rounds.
     if (run && run.day === undefined && !run.recorded && run.acked > 0) recordUnlimited();
-    run = { mode: mode.id, ids: [], guesses: [], acked: 0, pending: { pin: null, hint: false }, length: prefs.length, seed: Math.floor(Math.random() * 1e9) };
+    run = { mode: mode.id, ids: [], guesses: [], acked: 0, pending: freshPending(mode), length: prefs.length, seed: Math.floor(Math.random() * 1e9) };
     if (prefs.study) run.study = true;
     results = [];
   }
@@ -502,7 +513,7 @@
     var n = 0;
     r.guesses.forEach(function (g, i) {
       var it = m.get(r.ids[i]);
-      var res = M.scoreItem(world, it, g.pin, g.hint, M.scoreConfig(m.cfg, it.kind));
+      var res = M.scoreGuess(world, m.cfg, it, g);
       if (M.isStrike(res, M.strikeKm(m.cfg, it.kind))) n++;
     });
     return n >= C.ENDLESS.strikes;
@@ -560,7 +571,7 @@
         var sum = 0;
         d.guesses.forEach(function (g, i) {
           var it = m.get(d.ids[i]);
-          sum += M.scoreItem(world, it, g.pin, g.hint, M.scoreConfig(m.cfg, it.kind)).points;
+          sum += M.scoreGuess(world, m.cfg, it, g).points;
         });
         return { action: "See result", status: "Today: " + B.withCommas(sum) + "/" + B.withCommas(max), done: true };
       }
@@ -723,15 +734,39 @@
 
   hintBtn.addEventListener("click", useHint);
 
+  // Clue: how many clues the round in play shows, and what the next costs.
+  function cluesShown() {
+    return mode && mode.cfg.clues ? M.clueCount(mode.cfg, run.pending.clues) : 0;
+  }
+
+  function nextClueCost() {
+    var n = cluesShown(), max = mode.cfg.clues ? mode.cfg.clues.max : [];
+    return n && n < max.length ? max[n - 1] - max[n] : 0;
+  }
+
+  function nextClue() {
+    if (phase() !== "play" || confirming || !nextClueCost()) return;
+    run.pending.clues = cluesShown() + 1;
+    saveNow();
+    renderPrompt();
+    renderControls();
+    var it = item(run.guesses.length);
+    CB.ui.announce("Clue " + run.pending.clues + ": " + it.prompt.clues[run.pending.clues - 1] + " This round now scores up to " + mode.cfg.clues.max[run.pending.clues - 1] + ".");
+  }
+
+  clueBtn.addEventListener("click", nextClue);
+
   // ---------- Confirming and the result ----------
 
   function confirm() {
     if (phase() !== "play" || confirming || !run.pending.pin) return;
     confirming = true;
     var i = run.guesses.length;
-    run.guesses.push({ pin: run.pending.pin.slice(), hint: run.pending.hint });
-    run.pending = { pin: null, hint: false };
-    results[i] = M.scoreItem(world, item(i), run.guesses[i].pin, run.guesses[i].hint, scoreConfig(item(i)));
+    var guess = { pin: run.pending.pin.slice(), hint: run.pending.hint };
+    if (mode.cfg.clues) guess.clues = M.clueCount(mode.cfg, run.pending.clues);
+    run.guesses.push(guess);
+    run.pending = freshPending(mode);
+    results[i] = M.scoreGuess(world, mode.cfg, item(i), guess);
     saveNow();
     if (!studying()) {
       updateStats(function (all) { all[mode.id].bands[results[i].band] += 1; });
@@ -1083,6 +1118,18 @@
     nameEl.textContent = it.prompt.text;
     clueEl.textContent = it.prompt.sub || "";
     renderFlag(it.prompt.flag);
+    renderClues(it, ph === "result" ? run.guesses[i].clues : cluesShown());
+  }
+
+  // Clue: the clues shown so far, newest last. Later clues aren't in the
+  // page until they're asked for.
+  function renderClues(it, n) {
+    cluesEl.innerHTML = "";
+    cluesEl.hidden = !it.prompt.clues;
+    if (!it.prompt.clues) return;
+    it.prompt.clues.slice(0, n).forEach(function (text) {
+      cluesEl.appendChild(el("li", { text: text }));
+    });
   }
 
   // Flag mode: the flag beside the question. Its description is the line
@@ -1123,6 +1170,12 @@
     hintBtn.firstChild.nodeValue = run && run.pending.hint ? "Hint used " : "Hint ";
     hintCostEl.textContent = "−" + cost;
     hintSr.textContent = ", costs " + cost + " points";
+    var clueCost = ph === "play" ? nextClueCost() : 0;
+    clueBtn.hidden = !(ph === "play" && mode.cfg.clues);
+    clueBtn.disabled = !playing || !clueCost;
+    clueCostEl.textContent = clueCost ? "−" + clueCost : "";
+    clueBtn.firstChild.nodeValue = clueCost || ph !== "play" ? "Next clue " : "No more clues ";
+    clueSr.textContent = clueCost ? ", costs " + clueCost + " points" : "";
     Array.prototype.forEach.call(zoomBtns, function (b) { b.disabled = !!confirming; });
     if (ph !== "play") tipEl.textContent = "";
     else if (confirming) tipEl.textContent = "";
@@ -1146,6 +1199,7 @@
     resultName.textContent = it.title;
     var line = whereLine(i, true);
     if (r.hinted) line += " Hint used: −" + scoreConfig(it).hint + ".";
+    if (r.clues) line += " " + (r.clues === 1 ? "One clue" : r.clues + " clues") + ": this round was out of " + r.max + ".";
     if (endless() && strike(i)) line += " Strike " + strikes(i + 1) + " of " + C.ENDLESS.strikes + ".";
     distEl.textContent = line;
     factEl.textContent = it.fact;
@@ -1171,7 +1225,7 @@
         num,
         el("span", { className: "br-review__name" }, [
           it.title,
-          el("span", { className: "br-review__kind", text: it.prompt.label + (r.hinted ? ", hint used" : "") + (endless() && strike(i) ? ", strike" : "") })
+          el("span", { className: "br-review__kind", text: it.prompt.label + (r.hinted ? ", hint used" : "") + (r.clues > 1 ? ", " + r.clues + " clues" : "") + (endless() && strike(i) ? ", strike" : "") })
         ]),
         el("span", { className: "br-review__points" }, [
           el("span", { className: "visually-hidden", text: C.BANDS[r.band].name + ", " }),

@@ -243,3 +243,26 @@ Each stage of the work in `PLAN.md` ends with a self-audit. This file records wh
 - `node scripts/validate-bearings.js`: no errors. It now checks each flag's code, layers, colors and description.
 - Browser at 1366×768 (dark) and 1920×1080 (light): the flag sits beside the question, no page scroll, no console errors; the answer and fact show after Confirm.
 - axe: clean on a Flag round in four themes. Mode screen: 13 cards fit at 1366×768 and 1920×1080.
+
+## Stage A-c: Clue
+
+**Built:** Clue (Expert), 104 countries with three clues each, from vague to nearly a giveaway. A round shows the first clue; "Next clue" shows another. The round's most points go 300, 225, 150. There's no hint circle. The modes are now in the planned order, 14 in all.
+
+- Saves: a Clue round records how many clues it showed, in the pending round and in each guess. Older saves and other modes' saves are unchanged; a missing or broken count reads as one clue.
+- Scoring for every mode now goes through `scoreGuess`, so the clue count can't be dropped at one call site and not another.
+- Later clues aren't in the page until asked for. Each new clue is announced to screen readers with the round's new maximum.
+- The validator fails a clue that names its country, another name for it, a word for its people or language (French, Kiwi, Mexican), is over 120 characters, or uses a contested name. The word check matches at word starts only, so "capital" doesn't trip "Ital".
+
+**Pass 1 found:**
+
+1. The validator's first version flagged "capital" for Italy. Fixed by matching at the start of a word.
+2. New Zealand's first clue named the kiwi, which is also what its people are called. Replaced.
+3. On the mode screen, Clue's accent sat next to Halfway's and looked the same. Changed to a pale yellow.
+4. With all three clues shown, the button still said "Next clue". It now says "No more clues".
+
+**Pass 2 found nothing new.** Checks run:
+
+- `npm test`: 222 tests. They cover the pool, the answer never in a clue, 300/225/150, bad counts, falloff from the round's own maximum, a stray hint flag in Clue, other modes ignoring clues, and saves with and without counts.
+- `node scripts/validate-bearings.js`: no errors.
+- Browser at 1366×768 (dark) and 1920×1080 (light): clues reveal one at a time, survive a reload, cap at three; the result says "3 clues: this round was out of 150."; the next round starts at one clue. No page scroll, no console errors.
+- Leak check: 28 mode runs, clean. axe: clean on a Clue round with three clues showing, in four themes. Mode screen: 14 cards fit at 1366×768 and 1920×1080.

@@ -41,7 +41,7 @@ const url = base + "games/bearings/";
 
 const world = B.loadBorders(require("../games/bearings/borders.js"));
 const places = B.loadPlaces(require("../games/bearings/places.js"), world);
-const modes = Modes.buildModes({ places, geo: require("../games/bearings/geo.js"), flags: require("../games/bearings/flags.js") }, world);
+const modes = Modes.buildModes({ places, geo: require("../games/bearings/geo.js"), flags: require("../games/bearings/flags.js"), clues: require("../games/bearings/clues.js") }, world);
 
 const names = new Set();
 function addName(n) {
@@ -191,7 +191,8 @@ async function zoomAround(page, steps) {
 }
 
 async function scan(page, where, it) {
-  const allowed = [it.prompt.text, it.prompt.sub, it.prompt.label].filter(Boolean);
+  // Clue rounds name other places in their clues, on purpose.
+  const allowed = [it.prompt.text, it.prompt.sub, it.prompt.label].concat(it.prompt.clues || []).filter(Boolean);
   const drawn = await page.evaluate(() => window.__drawn.splice(0));
   report(where, "drawn on the globe", find(drawn.join(" \n ")));
   const t = await page.evaluate(pageText);

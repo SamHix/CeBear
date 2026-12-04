@@ -258,9 +258,47 @@ Object.keys(flags).forEach(function (code) {
 });
 console.log("  flags " + Object.keys(flags).length);
 
+// ---------- clues.js: Clue mode ----------
+
+var clues = require(path.join(__dirname, "../games/bearings/clues.js"));
+// Words for a country's people or language that don't start like its name.
+var DEMONYMS = {
+  france: ["French"], spain: ["Spanish"], "united-kingdom": ["British", "English"], netherlands: ["Dutch"],
+  switzerland: ["Swiss"], greece: ["Greek"], ireland: ["Irish"], denmark: ["Danish", "Dane"], sweden: ["Swedish", "Swede"],
+  finland: ["Finnish", "Finn"], poland: ["Polish", "Pole"], portugal: ["Portuguese"], turkey: ["Turkish", "Turk"],
+  philippines: ["Filipino"], "new-zealand": ["Kiwi"], "united-states": ["American"], thailand: ["Thai"],
+  "saudi-arabia": ["Saudi"], "united-arab-emirates": ["Emirati"], iceland: ["Icelander"], norway: ["Norwegian"],
+  czechia: ["Czech"], "south-korea": ["Korean"], "north-korea": ["Korean"], "south-africa": ["South African"],
+  madagascar: ["Malagasy"], bangladesh: ["Bangla", "Bengali"], uzbekistan: ["Uzbek"], kazakhstan: ["Kazakh"],
+  afghanistan: ["Afghan"], pakistan: ["Pakistani"], peru: ["Peruvian"], iran: ["Iranian"], iraq: ["Iraqi"]
+};
+var placeById = {};
+places.byType.country.forEach(function (c) { placeById[c.id] = c; });
+Object.keys(clues).forEach(function (id) {
+  var list = clues[id], at = "clues " + id, c = placeById[id];
+  if (!c) { errors.push(at + ": no country round has this id"); return; }
+  if (!Array.isArray(list) || list.length !== 3) { errors.push(at + ": needs three clues"); return; }
+  var banned = [c.name].concat(c.alt || [], DEMONYMS[id] || []);
+  // A one-word name also bans words that start like it (Mexico, Mexican).
+  if (!/\s/.test(c.name) && c.name.length >= 5) banned.push(c.name.slice(0, c.name.length - 1));
+  list.forEach(function (text, k) {
+    var where = at + " clue " + (k + 1);
+    if (typeof text !== "string" || !/^[A-Z0-9"]/.test(text) || !/[.!?"]$/.test(text)) errors.push(where + ": not a sentence");
+    if (text.length > 120) errors.push(where + ": longer than 120 characters");
+    banned.forEach(function (b) {
+      // At the start of a word: "Ital" is banned, "capital" isn't.
+      var re = new RegExp("(^|[^\\p{L}])" + b.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "iu");
+      if (re.test(text)) errors.push(where + ": gives away the answer (" + b + ")");
+    });
+    CONTESTED.forEach(function (re) { if (re.test(text)) errors.push(where + ": uses a contested name (" + re.source + ")"); });
+  });
+  if (list[0] === list[1] || list[1] === list[2]) errors.push(at + ": repeated clue");
+});
+console.log("  clues " + Object.keys(clues).length + " countries");
+
 // Each mode: how many places it can ask, by kind and difficulty.
 var M = require(path.join(__dirname, "../games/bearings/bearings-modes.js"));
-var modes = M.buildModes({ places: places, geo: geo, flags: flags }, world);
+var modes = M.buildModes({ places: places, geo: geo, flags: flags, clues: clues }, world);
 console.log("\nModes");
 modes.list.forEach(function (m) {
   var kinds = Object.keys(m.pool.byType).map(function (k) { return k + " " + m.pool.byType[k].length; }).join(", ");

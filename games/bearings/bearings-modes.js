@@ -46,7 +46,7 @@
   var KIND_LABELS = {
     country: "Country", city: "City", landmark: "Landmark", capital: "Capital",
     halfway: "Halfway between", antipode: "Opposite of", land: "Coordinates", sea: "Coordinates",
-    flag: "Flag", water: "Water", island: "Island", peak: "Peak", range: "Range", river: "River"
+    flag: "Flag", clue: "Clue", water: "Water", island: "Island", peak: "Peak", range: "Range", river: "River"
   };
 
   /*
@@ -328,7 +328,8 @@
   /*
    * Builds every mode from the loaded data.
    *   sources  { places } (BearingsCore.loadPlaces), geo (geo.js) for the
-   *            shape modes, and flags (flags.js) for Flag
+   *            shape modes, flags (flags.js) for Flag, and clues
+   *            (clues.js) for Clue
    *   world    BearingsCore.loadBorders
    * Returns { list, byId }. A mode whose data is missing, or that has too
    * few places for a day, has available: false.
@@ -357,6 +358,20 @@
           });
         }
         return makeMode(cfg, makePool(flagItems), world, null);
+      }
+      // Clue: the countries with clues in clues.js.
+      if (cfg.clues) {
+        var clueItems = [];
+        if (places && sources.clues) {
+          (places.byType.country || []).forEach(function (p) {
+            var list = sources.clues[p.id];
+            if (!Array.isArray(list) || list.length !== cfg.clues.max.length) return;
+            var it = placeItem(p, places, cfg.id);
+            it.prompt = { label: KIND_LABELS.clue, text: "Which country is this?", sub: "", clues: list.slice() };
+            clueItems.push(it);
+          });
+        }
+        return makeMode(cfg, makePool(clueItems), world, null);
       }
       // So are shapes from geo.js.
       if (cfg.geo) {
@@ -532,6 +547,30 @@
     return r;
   }
 
+  // How many clues a Clue round showed: 1 to the mode's most.
+  function clueCount(modeCfg, n) {
+    var most = modeCfg.clues ? modeCfg.clues.max.length : 1;
+    return typeof n === "number" && n >= 1 && n <= most ? Math.floor(n) : 1;
+  }
+
+  /*
+   * Scores a saved guess { pin, hint, clues } for an item of a mode. In
+   * Clue, the round's most points depend on how many clues it showed.
+   */
+  function scoreGuess(world, modeCfg, item, guess) {
+    var sc = scoreConfig(modeCfg, item.kind);
+    if (modeCfg.clues) {
+      var n = clueCount(modeCfg, guess.clues);
+      var copy = {};
+      Object.keys(sc).forEach(function (k) { copy[k] = sc[k]; });
+      copy.max = modeCfg.clues.max[n - 1];
+      var r = scoreItem(world, item, guess.pin, false, copy);
+      r.clues = n;
+      return r;
+    }
+    return scoreItem(world, item, guess.pin, guess.hint, sc);
+  }
+
   function isStrike(result, km) {
     return !result.inside && result.km > km;
   }
@@ -550,6 +589,7 @@
    * Checks a saved run of a mode and returns a clean copy, or null if it
    * can't be used. A run:
    *   { mode, ids, guesses: [{ pin, hint }], acked, pending: { pin, hint },
+   *     (Clue adds clues, how many were shown, to each guess and to pending)
    *     day (Daily) | length and seed (Unlimited), study (Unlimited, true
    *     when labels were shown: not counted) }
    * acked counts the results the player has moved on from.
@@ -563,7 +603,9 @@
       var g = raw.guesses[i];
       var pin = g && cleanPoint(g.pin);
       if (!pin) return null;
-      guesses.push({ pin: pin, hint: g.hint === true });
+      var clean = { pin: pin, hint: g.hint === true };
+      if (mode.cfg.clues) clean.clues = clueCount(mode.cfg, g.clues);
+      guesses.push(clean);
     }
     var acked = Math.floor(raw.acked);
     if (!num(raw.acked) || acked < 0 || acked > guesses.length) acked = guesses.length;
@@ -575,6 +617,7 @@
       acked: acked,
       pending: { pin: cleanPoint(pending.pin), hint: pending.hint === true }
     };
+    if (mode.cfg.clues) run.pending.clues = clueCount(mode.cfg, pending.clues);
     if (num(raw.day)) {
       run.day = Math.floor(raw.day);
     } else {
@@ -803,6 +846,8 @@
     strikeKm: strikeKm,
     maxFor: maxFor,
     scoreItem: scoreItem,
+    scoreGuess: scoreGuess,
+    clueCount: clueCount,
     isStrike: isStrike,
     cleanRun: cleanRun,
     percent: percent,

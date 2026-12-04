@@ -359,6 +359,47 @@
   display: none;
 }
 
+/* Clue mode: the clues shown so far */
+.br-clues {
+  max-width: 34rem;
+  margin: 6px auto 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: clue;
+  text-align: left;
+}
+
+.br-clues[hidden] {
+  display: none;
+}
+
+.br-clues li {
+  position: relative;
+  padding-left: 26px;
+  line-height: 1.35;
+  counter-increment: clue;
+}
+
+.br-clues li + li {
+  margin-top: 4px;
+}
+
+.br-clues li::before {
+  content: counter(clue);
+  position: absolute;
+  top: 1px;
+  left: 0;
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+
 .br-tally {
   grid-column: 3;
   justify-self: end;

@@ -43,6 +43,7 @@
                 <p class="br-kind" data-kind></p>
                 <h2 class="br-name" id="br-name" data-name tabindex="-1"></h2>
                 <p class="br-clue" data-clue></p>
+                <ol class="br-clues" data-clues hidden></ol>
               </div>
             </section>
             <div class="br-tally">
@@ -57,6 +58,7 @@
                 <button type="button" class="br-round-btn" data-zoom="-1" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 12h12"/></svg></button>
                 <button type="button" class="br-round-btn" data-zoom="1" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 12h12M12 6v12"/></svg></button>
               </div>
+              <button type="button" class="btn btn--ghost br-hint" data-next-clue hidden>Next clue <span class="br-cost" data-clue-cost aria-hidden="true"></span><span class="visually-hidden" data-clue-sr></span></button>
               <button type="button" class="btn btn--ghost br-hint" data-hint>Hint <span class="br-cost" data-hint-cost aria-hidden="true"></span><span class="visually-hidden" data-hint-sr></span></button>
               <button type="button" class="btn btn--accent br-confirm" data-confirm disabled>Confirm</button>
             </div>
@@ -118,6 +120,7 @@
   <script src="places.js"></script>
   <script src="geo.js"></script>
   <script src="flags.js"></script>
+  <script src="clues.js"></script>
   <script src="bearings-core.js"></script>
   <script src="bearings-modes.js"></script>
   <script src="bearings-globe.js"></script>

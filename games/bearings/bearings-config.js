@@ -97,6 +97,9 @@
      *                     islands, or relief
      *   flags             its rounds are the countries with a flag in
  *                     flags.js, shown as the flag
+ *   clues             its rounds are the countries with clues in
+ *                     clues.js; max is the most a round scores after
+ *                     one, two and three clues
  *   generate          makes its rounds from the cities rather than
      *                     listing them: halfway, antipode, or coords
      *   notCapitals       true leaves out cities that the Capital mode asks
@@ -143,6 +146,14 @@
         strikeKm: 2000, borders: true, needs: ["flags"]
       },
       {
+        id: "variety", name: "Variety", level: "Medium", icon: "variety", accent: "#93C8F5",
+        blurb: "A mix: countries, cities, and landmarks.",
+        kinds: ["country", "city", "landmark"], mix: [[2, 2, 1], [2, 1, 2], [1, 2, 2]],
+        // Each kind scores as in its own mode.
+        score: null, byKind: { country: "country", city: "city", landmark: "landmark" },
+        strikeKm: 2000, borders: true, needs: []
+      },
+      {
         id: "water", name: "Water", level: "Medium", icon: "water", accent: "#8FB8F7",
         blurb: "Oceans, seas, gulfs, straits, and great lakes.",
         kinds: ["water"], mix: [[5]], geo: "water",
@@ -167,20 +178,21 @@
         strikeKm: 1500, borders: true, needs: ["geo"]
       },
       {
-        id: "variety", name: "Variety", level: "Medium", icon: "variety", accent: "#93C8F5",
-        blurb: "A mix: countries, cities, and landmarks.",
-        kinds: ["country", "city", "landmark"], mix: [[2, 2, 1], [2, 1, 2], [1, 2, 2]],
-        // Each kind scores as in its own mode.
-        score: null, byKind: { country: "country", city: "city", landmark: "landmark" },
-        strikeKm: 2000, borders: true, needs: []
-      },
-      {
         id: "blind", name: "Blind", level: "Expert", icon: "blind", accent: "#F0A58A",
         blurb: "Countries and cities with no borders, only coasts.",
         kinds: ["country", "city"], mix: [[3, 2], [2, 3]],
         score: { max: 300, k: 1200, fullKm: 0, hint: 60, reachKm: 100 },
         byKind: { city: { score: { max: 300, k: 1000, fullKm: 10, hint: 60 }, strikeKm: 1500 } },
         strikeKm: 2000, borders: false, needs: []
+      },
+      {
+        id: "clue", name: "Clue", level: "Expert", icon: "clue", accent: "#FCE38A",
+        blurb: "Read the clues, then find the country.",
+        kinds: ["country"], mix: [[5]], clues: { max: [300, 225, 150] },
+        // A round shows one clue and can show two more; each lowers the
+        // most it can score, to the next number in clues.max.
+        score: { max: 300, k: 1500, fullKm: 0, hint: 0, reachKm: 100 },
+        strikeKm: 2000, borders: true, needs: ["clues"]
       },
       {
         id: "halfway", name: "Halfway", level: "Hard", icon: "halfway", accent: "#B9DE7E",

@@ -10,7 +10,8 @@ const world = B.loadBorders(require("../games/bearings/borders.js"));
 const places = B.loadPlaces(require("../games/bearings/places.js"), world);
 const geo = require("../games/bearings/geo.js");
 const flags = require("../games/bearings/flags.js");
-const modes = M.buildModes({ places, geo, flags }, world);
+const clues = require("../games/bearings/clues.js");
+const modes = M.buildModes({ places, geo, flags, clues }, world);
 
 function luminance(hex) {
   const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -226,7 +227,7 @@ test("Halfway: fixed pairs of well-known cities in different countries, 2,000 to
   }
   assert.ok(Math.max(...Object.values(uses)) <= 3);
   // The same pool every time it's built.
-  const again = M.buildModes({ places, geo, flags }, world).byId.halfway;
+  const again = M.buildModes({ places, geo, flags, clues }, world).byId.halfway;
   assert.deepEqual(again.pool.all.map((it) => it.id), m.pool.all.map((it) => it.id));
   const sc = C.MODES.find((x) => x.id === "halfway").score;
   const it = m.pool.all[0];
@@ -688,4 +689,55 @@ test("Flag shapes: stripes fill the flag, stars have ten points, bad specs are r
     assert.match(svg, /^<svg [^>]*viewBox="0 0 [\d.]+ [\d.]+"[^>]*>(<(rect|polygon|circle|path) [^>]*\/>)+<\/svg>$/, code);
     assert.ok(!/NaN|undefined/.test(svg), code);
   }
+});
+
+test("Clue rounds are countries with three clues, and never name the answer", () => {
+  const m = modes.byId.clue;
+  assert.ok(m.available);
+  assert.equal(m.pool.all.length, Object.keys(clues).length);
+  for (const it of m.pool.all) {
+    const place = places.byType.country.find((c) => c.id === it.id);
+    assert.equal(it.prompt.clues.length, 3);
+    assert.equal(it.target.type, "country");
+    for (const n of [place.name].concat(place.alt || [])) {
+      for (const text of it.prompt.clues.concat(it.prompt.text)) assert.ok(!text.toLowerCase().includes(n.toLowerCase()), it.id + ": " + text);
+    }
+  }
+});
+
+test("Clue: each clue shown lowers the round's most points: 300, 225, 150", () => {
+  const m = modes.byId.clue;
+  const it = m.get("france");
+  const inside = [2.35, 46.6];
+  assert.deepEqual([1, 2, 3].map((n) => M.scoreGuess(world, m.cfg, it, { pin: inside, hint: false, clues: n }).points), [300, 225, 150]);
+  // Missing or broken counts read as one clue.
+  for (const bad of [undefined, 0, 4, "2", 1.5]) {
+    const r = M.scoreGuess(world, m.cfg, it, { pin: inside, hint: false, clues: bad });
+    assert.equal(r.clues, 1);
+    assert.equal(r.points, 300);
+  }
+  // Farther pins fall off from the round's own maximum.
+  const far = [13.4, 52.5]; // Berlin
+  const one = M.scoreGuess(world, m.cfg, it, { pin: far, clues: 1 }).points;
+  const three = M.scoreGuess(world, m.cfg, it, { pin: far, clues: 3 }).points;
+  assert.ok(one > three && three > 0, one + " " + three);
+  // There's no hint circle in Clue, so a stray hint flag costs nothing.
+  assert.equal(M.scoreGuess(world, m.cfg, it, { pin: inside, hint: true, clues: 1 }).points, 300);
+  // Other modes ignore clues.
+  const c = modes.byId.country;
+  assert.equal(M.scoreGuess(world, c.cfg, c.get("france"), { pin: inside, hint: false, clues: 3 }).points, 200);
+});
+
+test("Clue: saved runs keep the clue count; other modes' saves are unchanged", () => {
+  const m = modes.byId.clue;
+  const ids = m.daily(10);
+  const run = M.cleanRun({ ids, guesses: [{ pin: [2, 46], hint: false, clues: 3 }, { pin: [2, 46], clues: 9 }], acked: 2, pending: { pin: null, clues: 2 }, day: 10 }, m);
+  assert.deepEqual(run.guesses.map((g) => g.clues), [3, 1]);
+  assert.equal(run.pending.clues, 2);
+  const old = M.cleanRun({ ids, guesses: [], acked: 0, pending: { pin: null, hint: false }, day: 10 }, m);
+  assert.equal(old.pending.clues, 1);
+  const c = modes.byId.country;
+  const plain = M.cleanRun({ ids: c.daily(10), guesses: [{ pin: [2, 46], hint: true, clues: 3 }], acked: 1, pending: {}, day: 10 }, c);
+  assert.deepEqual(plain.guesses[0], { pin: [2, 46], hint: true });
+  assert.ok(!("clues" in plain.pending));
 });

@@ -46,6 +46,7 @@
     { id: "kindred", name: "Kindred", tagline: "Find the secret word by how close in meaning you get.", accent: "#60A5FA", group: "words" },
     { id: "hearsay", name: "Hearsay", tagline: "Five claims a day. Fact or myth?", accent: "#F43494", group: "facts" },
     { id: "yearmark", name: "Yearmark", tagline: "Read the event, name the year.", accent: "#F46734", group: "facts" },
+    { id: "bearings", name: "Bearings", tagline: "Spin the globe, drop a pin, see how far you drifted.", accent: "#F2C38B", group: "facts" },
     { id: "ballpark", name: "Ballpark", tagline: "Numbers nobody knows offhand. Get close.", accent: "#F4E434", group: "intuition" },
     { id: "sizewise", name: "Sizewise", tagline: "How big is it really? Slide to find out.", accent: "#347DF4", group: "intuition" },
     { id: "fulcrum", name: "Fulcrum", tagline: "Find where it balances, then let go.", accent: "#F43437", group: "intuition" },

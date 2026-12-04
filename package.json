@@ -16,9 +16,12 @@
     "validate:slipkey": "node scripts/validate-slipkey.js",
     "scurry": "node scripts/build-scurry.js",
     "validate:scurry": "node scripts/validate-scurry.js",
-    "validate:snug": "node scripts/validate-snug.js"
+    "validate:snug": "node scripts/validate-snug.js",
+    "bearings": "node scripts/build-bearings.js"
   },
   "devDependencies": {
+    "d3-array": "3.2.4",
+    "d3-geo": "3.1.1",
     "naughty-words": "1.2.0",
     "wordlist-english": "1.2.1"
   }

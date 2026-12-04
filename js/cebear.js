@@ -116,8 +116,19 @@
       hideTimer: raw.hideTimer === true,
       // Crosswords: both on unless the player turned them off.
       autoAdvance: raw.autoAdvance !== false,
-      skipFilled: raw.skipFilled !== false
+      skipFilled: raw.skipFilled !== false,
+      // Bearings: distance units ("mi" or "km"), no place names on the
+      // globe, and latitude and longitude lines.
+      units: raw.units === "mi" || raw.units === "km" ? raw.units : defaultUnits(),
+      globeExpert: raw.globeExpert === true,
+      globeGrid: raw.globeGrid === true
     };
+  }
+
+  // Miles for browsers set to US English, kilometers everywhere else.
+  function defaultUnits() {
+    var langs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""]);
+    return /^en-US$/i.test(String(langs[0] || "")) ? "mi" : "km";
   }
 
   function reducedMotion() {
@@ -271,6 +282,7 @@
     "g-budge": '<path d="M21 9.5V5.5A2.5 2.5 0 0 0 18.5 3h-13A2.5 2.5 0 0 0 3 5.5v13A2.5 2.5 0 0 0 5.5 21h13a2.5 2.5 0 0 0 2.5-2.5v-4"/><rect x="5.8" y="10" width="8" height="4" rx="1.6"/><path d="M16.5 12h5M19.5 10l2 2-2 2"/>',
     "g-slipkey": '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h3M21 15h-3" stroke-width="3"/><circle cx="8" cy="15" r="2.4"/><path d="M10.4 15H15M15 13v4"/>',
     "g-scurry": '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v7h5M15 21v-6h-5"/><circle cx="16.5" cy="7.5" r="1.8"/><circle cx="6.5" cy="16.5" r="1.8"/>',
+    "g-bearings": '<circle cx="10.5" cy="13.5" r="7.5"/><path d="M3 13.5h15M10.5 6c-2.4 2.3-2.4 12.7 0 15M10.5 6c2.4 2.3 2.4 12.7 0 15"/><path d="M18 2.5a3.2 3.2 0 0 0-3.2 3.2c0 2.3 3.2 5.3 3.2 5.3s3.2-3 3.2-5.3A3.2 3.2 0 0 0 18 2.5z"/>',
     "g-snug": '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h12v6H9v6M15 3v6"/><path d="M15 15h6"/>'
   };
 
@@ -922,6 +934,29 @@
       ["skipFilled", "Skip filled cells", "While typing, jump over squares that already have a letter.", function () { return readSettings().skipFilled; }]
     ]);
 
+    group("Globe");
+    var units = el("div", { className: "segmented", role: "group" });
+    [["mi", "Miles"], ["km", "Kilometers"]].forEach(function (u) {
+      var b = el("button", { type: "button", "data-units": u[0], text: u[1] });
+      b.addEventListener("click", function () {
+        setSetting("units", u[0]);
+        syncUnits();
+      });
+      units.appendChild(b);
+    });
+    function syncUnits() {
+      var cur = readSettings().units;
+      Array.prototype.forEach.call(units.querySelectorAll("button"), function (b) {
+        b.setAttribute("aria-pressed", String(b.getAttribute("data-units") === cur));
+      });
+    }
+    syncers.push(syncUnits);
+    body.appendChild(settingRow("Distance units", "How far off your pins were, in Bearings.", units));
+    switches([
+      ["globeExpert", "Expert: no labels", "Hides every country name on the globe.", function () { return readSettings().globeExpert; }],
+      ["globeGrid", "Latitude and longitude lines", "Draws a faint grid on the globe.", function () { return readSettings().globeGrid; }]
+    ]);
+
     group("Profile");
     var nameWrap = el("div", { className: "setting setting--stack" });
     nameWrap.appendChild(el("label", { className: "setting__label", for: "settings-name", text: "Your name" }));
@@ -1088,6 +1123,12 @@
    *                stats panel, such as "3:05" for seconds (optional)
    *   bestLabel    with scored, the label under the best score (optional,
    *                "Best score" by default)
+   *   practiceName Name of the second mode's tab and results (optional,
+   *                "Practice" by default)
+   *   practiceAgain Label of the stats panel's start-again button (optional,
+   *                "New practice puzzle" by default)
+   *   statsExtra   function (body, result) that adds the game's own section
+   *                at the end of the stats panel (optional)
    */
   function setupGame(options) {
     var game = findGame(options.id);
@@ -1114,7 +1155,8 @@
     ]);
     var modes = el("div", { className: "segmented game-head__modes", role: "group", "aria-label": "Puzzle mode" });
     var modeButtons = {};
-    [["daily", "Daily"], ["practice", "Practice"]].forEach(function (m) {
+    var practiceName = options.practiceName || "Practice";
+    [["daily", "Daily"], ["practice", practiceName]].forEach(function (m) {
       var b = el("button", { type: "button", text: m[1], "data-mode": m[0] });
       b.addEventListener("click", function () { setMode(m[0]); });
       modeButtons[m[0]] = b;
@@ -1343,6 +1385,8 @@
         body.appendChild(el("p", { className: "setting__hint", text: "Stats and streaks count daily puzzles only." }));
       }
 
+      if (typeof options.statsExtra === "function") options.statsExtra(body, result || null);
+
       var dailyDone = frame.mode === "daily" && dailyStatus(game.id, frame.today).status !== "new" && dailyStatus(game.id, frame.today).status !== "playing";
       var foot = el("div", { className: "result-foot" });
       var left = el("div");
@@ -1367,7 +1411,7 @@
       }
       if (frame.mode === "practice" && options.onPractice) {
         var again = el("button", { type: "button", className: "btn" + (frame.finished && frame.finished.share ? " btn--ghost" : ""), html: icon("refresh") });
-        again.insertBefore(el("span", { text: "New practice puzzle" }), again.firstChild);
+        again.insertBefore(el("span", { text: options.practiceAgain || "New practice puzzle" }), again.firstChild);
         again.addEventListener("click", function () {
           statsDlg.close();
           options.onPractice();
@@ -1387,7 +1431,7 @@
     }
 
     frame.openStats = function (result) {
-      statsDlg.setTitle(result ? (result.mode === "practice" ? "Practice result" : "Today's result") : "Statistics");
+      statsDlg.setTitle(result ? (result.mode === "practice" ? practiceName + " result" : "Today's result") : "Statistics");
       statsDlg.onOpen = function () {
         renderStats(result || null);
         window.clearInterval(countdownTimer);
@@ -1453,7 +1497,7 @@
 
     // Practice share/heading helpers
     frame.shareTitle = function (extra) {
-      var label = frame.mode === "daily" ? "No. " + (frame.today + 1) : "Practice";
+      var label = frame.mode === "daily" ? "No. " + (frame.today + 1) : practiceName;
       return REG.site.name + " " + game.name + " " + label + (extra ? " " + extra : "");
     };
     frame.shareUrl = function () {

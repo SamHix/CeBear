@@ -148,6 +148,16 @@
         strikeKm: 1500, borders: true, needs: ["geo"]
       },
       {
+        id: "relief", name: "Mountains and rivers", level: "Hard", icon: "relief", accent: "#C5CEDB",
+        blurb: "Peaks, ranges, and great rivers around the world.",
+        kinds: ["peak", "range", "river"], mix: [[2, 2, 1], [1, 2, 2], [2, 1, 2]], geo: "relief",
+        // Ranges and rivers: inside a range, or near a river's line, is
+        // full marks. Peaks are points, so their full marks are closer.
+        score: { max: 200, k: 1000, fullKm: 25, hint: 40 },
+        byKind: { peak: { score: { max: 200, k: 800, fullKm: 15, hint: 40 }, strikeKm: 1500 } },
+        strikeKm: 1500, borders: true, needs: ["geo"]
+      },
+      {
         id: "variety", name: "Variety", level: "Medium", icon: "variety", accent: "#93C8F5",
         blurb: "A mix: countries, cities, and landmarks.",
         kinds: ["country", "city", "landmark"], mix: [[2, 2, 1], [2, 1, 2], [1, 2, 2]],

@@ -515,6 +515,198 @@ var ISLANDS = [
   ["melanesia", "Melanesia", "Islands", 2, ["MELANESIA"], "Melanesia stretches from New Guinea east to Fiji."]
 ];
 
+/*
+ * Mountains and rivers.
+ *
+ * Peaks: [id, name, difficulty, Natural Earth name, fact, options]
+ *   from the 1:10m elevation points; NAME@REGION picks one of two points
+ *   with the same name. Elevations aren't used: Natural Earth's are
+ *   rounded or dated, and the facts don't need them.
+ * Ranges: [id, name, difficulty, Natural Earth names, fact, options]
+ *   from the 1:10m region polygons (Range/mtn).
+ * Rivers: [id, name, difficulty, rivernums, end, fact, options]
+ *   from the 1:10m river and lake centerlines, chosen by Natural Earth's
+ *   river number (names repeat across continents, and one stretch of the
+ *   Snake is labeled Columbia). end is the river's mouth or confluence;
+ *   the build checks the line reaches within endKm (default 60) of it.
+ *
+ * options: { the: true } for a name read with "the" (ranges and rivers
+ * always are); { endKm } for a river whose line stops short of its mouth.
+ *
+ * Left out on purpose: Antarctica (under territorial claims), Yu Shan
+ * (Taiwan), Paektu-san / Changbai (named differently across a border),
+ * the St. Lawrence, Hudson, Uruguay, and Yenisey (Natural Earth's lines
+ * stop well short of their mouths), and the Jordan.
+ */
+var PEAKS = [
+  ["everest", "Mount Everest", 1, "Mount Everest", "Mount Everest, on the border of Nepal and China, is the highest mountain above sea level."],
+  ["k2", "K2", 1, "K2", "K2, in the Karakoram, is the world's second-highest mountain, and one of the hardest to climb."],
+  ["kangchenjunga", "Kangchenjunga", 2, "Kanchenjunga", "Kangchenjunga, on the border of Nepal and India, is the third-highest mountain in the world."],
+  ["dhaulagiri", "Dhaulagiri", 3, "Dhaulagiri", "Dhaulagiri, in Nepal, is the seventh-highest mountain in the world."],
+  ["nanga-parbat", "Nanga Parbat", 3, "Nanga Parbat", "Nanga Parbat, the ninth-highest mountain on Earth, anchors the western end of the Himalayas."],
+  ["nanda-devi", "Nanda Devi", 3, "Nanda Devi", "Nanda Devi is the highest mountain wholly within India."],
+  ["gangkhar-puensum", "Gangkhar Puensum", 3, "Gangkar Punsum", "Gangkhar Puensum, in Bhutan, is thought to be the highest unclimbed mountain in the world."],
+  ["kailash", "Mount Kailash", 2, "Kailash", "Mount Kailash, in western Tibet, is sacred in four religions and has never been climbed."],
+  ["ismoil-somoni", "Ismoil Somoni Peak", 3, "Pik Imeni Ismail Samani", "Ismoil Somoni Peak, in the Pamirs, is the highest point of Tajikistan."],
+  ["victory-peak", "Victory Peak", 3, "Pik Pobeda", "Victory Peak, also called Jengish Chokusu, is the highest point of the Tian Shan."],
+  ["damavand", "Mount Damavand", 2, "Mount Damavand", "Mount Damavand, north-east of Tehran, is the highest volcano in Asia."],
+  ["ararat", "Mount Ararat", 1, "Mount Ararat", "Mount Ararat, a dormant volcano in eastern Turkey, has two snowy summits."],
+  ["elbrus", "Mount Elbrus", 1, "Gora Elbrus", "Mount Elbrus, a dormant volcano in the Caucasus, is often named the highest peak in Europe."],
+  ["mont-blanc", "Mont Blanc", 1, "Mont Blanc", "Mont Blanc is the highest mountain in the Alps."],
+  ["matterhorn", "Matterhorn", 1, "Matterhorn", "The Matterhorn's sharp pyramid stands on the border of Switzerland and Italy.", { the: true }],
+  ["olympus", "Mount Olympus", 2, "Mount Olympus@Europe", "In Greek myth, Mount Olympus, Greece's highest mountain, was the home of the gods."],
+  ["etna", "Mount Etna", 1, "Monte Etna", "Mount Etna, on Sicily, is one of the most active volcanoes in the world."],
+  ["vesuvius", "Mount Vesuvius", 1, "Vesuvio", "Mount Vesuvius buried Pompeii in the year 79."],
+  ["zugspitze", "Zugspitze", 2, "Zugspitze", "The Zugspitze is Germany's highest mountain.", { the: true }],
+  ["ben-nevis", "Ben Nevis", 2, "Ben Nevis", "Ben Nevis, in the Scottish Highlands, is the highest mountain in the United Kingdom."],
+  ["kebnekaise", "Kebnekaise", 3, "Kebnekaise", "Kebnekaise, in Lapland, is Sweden's highest mountain."],
+  ["triglav", "Triglav", 3, "Triglav", "Triglav is Slovenia's highest mountain, and appears on its flag."],
+  ["mulhacen", "Mulhacén", 3, "Mulhacén", "Mulhacén, in Spain's Sierra Nevada, is the highest mountain on the Spanish mainland."],
+  ["musala", "Musala", 3, "Musala", "Musala, in Bulgaria, is the highest peak in the Balkans."],
+  ["kilimanjaro", "Mount Kilimanjaro", 1, "Mount Kilimanjaro", "Kilimanjaro, in Tanzania, is Africa's highest mountain and the tallest free-standing mountain on Earth."],
+  ["mount-kenya", "Mount Kenya", 2, "Mount Kenya", "Mount Kenya is Africa's second-highest mountain, and gave the country its name."],
+  ["mount-stanley", "Mount Stanley", 3, "Mount Stanley", "Mount Stanley, in the Rwenzori Mountains, is the third-highest mountain in Africa."],
+  ["toubkal", "Toubkal", 2, "Jebel Toubkal", "Toubkal, in Morocco's High Atlas, is the highest peak in North Africa."],
+  ["mount-cameroon", "Mount Cameroon", 3, "Mont Cameroun", "Mount Cameroon, near the coast, is one of Africa's most active volcanoes."],
+  ["ras-dashen", "Ras Dashen", 3, "Ras Dejen", "Ras Dashen is the highest mountain in Ethiopia."],
+  ["emi-koussi", "Emi Koussi", 3, "Emi Koussi", "Emi Koussi, a volcano in Chad's Tibesti Mountains, is the highest point of the Sahara."],
+  ["denali", "Denali", 1, "Denali", "Denali, in Alaska, is the highest mountain in North America."],
+  ["mount-logan", "Mount Logan", 2, "Mount Logan", "Mount Logan, in the Yukon, is Canada's highest mountain."],
+  ["mount-whitney", "Mount Whitney", 2, "Mount Whitney", "Mount Whitney, in California's Sierra Nevada, is the highest peak in the contiguous United States."],
+  ["mount-rainier", "Mount Rainier", 2, "Mount Rainier", "Mount Rainier, a glacier-clad volcano, rises south-east of Seattle."],
+  ["mount-washington", "Mount Washington", 3, "Mount Washington", "Mount Washington, in New Hampshire, is known for some of the most extreme weather on Earth."],
+  ["pico-de-orizaba", "Pico de Orizaba", 2, "Pico de Orizaba", "Pico de Orizaba, a volcano, is Mexico's highest mountain."],
+  ["popocatepetl", "Popocatépetl", 2, "Volcán Popocatépetl", "Popocatépetl is an active volcano south-east of Mexico City."],
+  ["pico-duarte", "Pico Duarte", 3, "Pico Duarte", "Pico Duarte, in the Dominican Republic, is the highest point in the Caribbean."],
+  ["blue-mountain-peak", "Blue Mountain Peak", 3, "Blue Mountain Peak", "Blue Mountain Peak is Jamaica's highest point, in the mountains that give Blue Mountain coffee its name."],
+  ["aconcagua", "Aconcagua", 1, "Cerro Aconcagua", "Aconcagua, in Argentina, is the highest mountain outside Asia."],
+  ["ojos-del-salado", "Ojos del Salado", 3, "Nevado Ojos del Salado", "Ojos del Salado, on the border of Chile and Argentina, is the highest volcano on Earth."],
+  ["chimborazo", "Chimborazo", 2, "Chimborazo", "Chimborazo, in Ecuador, has the point on Earth's surface farthest from its center."],
+  ["huascaran", "Huascarán", 3, "Nevado Huascarán", "Huascarán is the highest mountain in Peru."],
+  ["fitz-roy", "Mount Fitz Roy", 3, "Monte Fitz Roy", "Mount Fitz Roy, in Patagonia, is famous for its sheer granite spires."],
+  ["roraima", "Mount Roraima", 2, "Mount Roraima", "Mount Roraima is a flat-topped tepui, ringed by sheer cliffs."],
+  ["pico-cristobal-colon", "Pico Cristóbal Colón", 3, "Pico Cristóbal Colón", "Pico Cristóbal Colón rises from near Colombia's Caribbean coast to the country's highest point."],
+  ["kosciuszko", "Mount Kosciuszko", 2, "Mount Kosciuszko", "Mount Kosciuszko is the highest mountain on mainland Australia."],
+  ["aoraki", "Aoraki / Mount Cook", 2, "Aoraki (Mount Cook)", "Aoraki / Mount Cook, in the Southern Alps, is New Zealand's highest mountain."],
+  ["ruapehu", "Mount Ruapehu", 3, "Mount Ruapehu", "Mount Ruapehu, an active volcano, is the highest point of New Zealand's North Island."],
+  ["mauna-kea", "Mauna Kea", 2, "Mauna Kea", "Mauna Kea, on Hawaiʻi Island, is the tallest mountain on Earth measured from its base on the sea floor."],
+  ["puncak-jaya", "Puncak Jaya", 2, "Puncak Jaya", "Puncak Jaya, on New Guinea, is the highest mountain on any island."],
+  ["kinabalu", "Mount Kinabalu", 2, "Gunung Kinabalu", "Mount Kinabalu, in Malaysian Borneo, is one of the highest peaks in South-East Asia."],
+  ["fuji", "Mount Fuji", 1, "Fuji", "Mount Fuji, a volcano, is Japan's highest mountain."],
+  ["krakatoa", "Krakatoa", 2, "Krakatau", "The 1883 eruption of Krakatoa was heard thousands of kilometers away."],
+  ["tambora", "Mount Tambora", 3, "Gunung Tambora", "Tambora's eruption in 1815, the largest in recorded history, led to the Year Without a Summer."],
+  ["pinatubo", "Mount Pinatubo", 3, "Mount Pinatubo", "Mount Pinatubo's 1991 eruption cooled the whole planet slightly for about a year."],
+  ["mount-teide", "Mount Teide", 2, "Pico del Teide", "Mount Teide, on Tenerife, is Spain's highest mountain."],
+  ["klyuchevskaya", "Klyuchevskaya Sopka", 3, "Klyuchevskaya Sopka", "Klyuchevskaya Sopka, on Kamchatka, is the highest active volcano in Eurasia."],
+  ["belukha", "Belukha", 3, "Belukha", "Belukha is the highest peak of the Altai Mountains."]
+];
+
+var RANGES = [
+  ["andes", "Andes", 1, ["ANDES"], "The Andes run the length of South America: the longest continental mountain range on Earth."],
+  ["rocky-mountains", "Rocky Mountains", 1, ["ROCKY MOUNTAINS"], "The Rocky Mountains run about 4,800 km, from British Columbia to New Mexico."],
+  ["appalachians", "Appalachians", 1, ["APPALACHIAN MTS."], "The Appalachians, in eastern North America, are among the oldest mountains on Earth."],
+  ["great-dividing-range", "Great Dividing Range", 2, ["GREAT DIVIDING RANGE"], "The Great Dividing Range runs down Australia's east side, parallel to the coast."],
+  ["atlas-mountains", "Atlas Mountains", 2, ["ATLAS MOUNTAINS"], "The Atlas Mountains separate the Mediterranean and Atlantic coasts of North-West Africa from the Sahara."],
+  ["ethiopian-highlands", "Ethiopian Highlands", 3, ["ETHIOPIAN HIGHLANDS"], "The Ethiopian Highlands, sometimes called the Roof of Africa, are the source of the Blue Nile."],
+  ["himalayas", "Himalayas", 1, ["HIMALAYAS"], "The Himalayas hold Mount Everest and most of the world's highest peaks."],
+  ["altai", "Altai Mountains", 3, ["ALTAY MOUNTAINS"], "The Altai Mountains stand where Russia, China, Mongolia, and Kazakhstan come together."],
+  ["tian-shan", "Tian Shan", 2, ["TIAN SHAN"], "The Tian Shan, whose name means Heavenly Mountains, stretch across Central Asia."],
+  ["brooks-range", "Brooks Range", 3, ["BROOKS RANGE"], "The Brooks Range crosses northern Alaska, wholly north of the Arctic Circle."],
+  ["kunlun", "Kunlun Mountains", 3, ["KUNLUN MOUNTAINS"], "The Kunlun Mountains form the northern edge of the Tibetan Plateau."],
+  ["drakensberg", "Drakensberg", 2, ["DRAKENSBERG"], "The Drakensberg is the highest range in southern Africa, along the edge of Lesotho."],
+  ["sierra-madre-occidental", "Sierra Madre Occidental", 3, ["SIERRA MADRE OCCIDENTAL"], "The Sierra Madre Occidental runs down western Mexico, cut by deep canyons."],
+  ["sierra-madre-oriental", "Sierra Madre Oriental", 3, ["SIERRA MADRE ORIENTAL"], "The Sierra Madre Oriental runs down eastern Mexico, near the Gulf coast."],
+  ["zagros", "Zagros Mountains", 2, ["ZAGROS MOUNTAINS"], "The Zagros Mountains run along western Iran."],
+  ["hindu-kush", "Hindu Kush", 2, ["HINDU KUSH"], "The Hindu Kush stretches across Afghanistan into Pakistan."],
+  ["carpathians", "Carpathians", 2, ["CARPATHIAN MOUNTAINS"], "The Carpathians arc across central and eastern Europe, with the largest part in Romania."],
+  ["urals", "Ural Mountains", 1, ["URAL MOUNTAINS"], "The Ural Mountains are the traditional boundary between Europe and Asia."],
+  ["coast-mountains", "Coast Mountains", 3, ["COAST MOUNTAINS"], "The Coast Mountains rise straight from the Pacific along British Columbia and Alaska."],
+  ["alps", "Alps", 1, ["ALPS"], "The Alps arc across eight countries, from France to Slovenia."],
+  ["caucasus", "Caucasus Mountains", 2, ["CAUCASUS MTS."], "The Caucasus Mountains stretch between the Black Sea and the Caspian Sea."],
+  ["cascade-range", "Cascade Range", 2, ["CASCADE RANGE"], "The Cascade Range holds volcanoes such as Mount Rainier and Mount St. Helens."],
+  ["western-ghats", "Western Ghats", 2, ["WESTERN GHATS"], "The Western Ghats run along India's west coast and catch the monsoon rains."],
+  ["eastern-ghats", "Eastern Ghats", 3, ["EASTERN GHATS"], "The Eastern Ghats are a broken chain of hills along India's east coast."],
+  ["karakoram", "Karakoram", 2, ["KARAKORAM RA."], "The Karakoram holds K2 and some of the longest glaciers outside the polar regions."],
+  ["alaska-range", "Alaska Range", 3, ["ALASKA RANGE"], "The Alaska Range curves across southern Alaska and holds Denali."],
+  ["pamirs", "Pamirs", 3, ["PAMIRS"], "The Pamirs, a knot of high ranges in Central Asia, are called the Roof of the World."],
+  ["dinaric-alps", "Dinaric Alps", 3, ["Dinaric Alps"], "The Dinaric Alps run along the Adriatic coast of the Balkans."],
+  ["sierra-nevada", "Sierra Nevada", 2, ["SIERRA NEVADA"], "California's Sierra Nevada holds Yosemite Valley and Mount Whitney.", { sub: "in the United States" }],
+  ["apennines", "Apennines", 2, ["APPENNINI"], "The Apennines run down the length of Italy, like a spine."],
+  ["southern-alps", "Southern Alps", 2, ["SOUTHERN ALPS"], "The Southern Alps run along New Zealand's South Island."],
+  ["pyrenees", "Pyrenees", 1, ["PYRENEES"], "The Pyrenees separate France and Spain, with Andorra high among them."],
+  ["alborz", "Alborz", 3, ["ELBURZ MTS."], "The Alborz rises along the south shore of the Caspian Sea, and holds Mount Damavand."],
+  ["taurus", "Taurus Mountains", 3, ["Taurus Mts."], "The Taurus Mountains run along Turkey's southern coast."],
+  ["balkan-mountains", "Balkan Mountains", 3, ["Balkan Mts."], "The Balkan Mountains, across Bulgaria, gave the Balkan Peninsula its name."],
+  ["scandinavian-mountains", "Scandinavian Mountains", 3, ["KJØLEN MOUNTAINS"], "The Scandinavian Mountains run along the length of Norway, and into Sweden."],
+  ["tibesti", "Tibesti Mountains", 3, ["TIBESTI MTS."], "The Tibesti Mountains rise from the Sahara in northern Chad."],
+  ["ahaggar", "Ahaggar Mountains", 3, ["AHAGGAR MTS."], "The Ahaggar Mountains, also called the Hoggar, rise from the Sahara in southern Algeria."],
+  ["annamite-range", "Annamite Range", 3, ["CHAÎNE ANNAMITIQUE"], "The Annamite Range runs along the border of Vietnam and Laos."],
+  ["tatras", "Tatra Mountains", 3, ["Tatra Mts."], "The Tatras, on the border of Poland and Slovakia, are the highest part of the Carpathians."],
+  ["guiana-highlands", "Guiana Highlands", 3, ["GUIANA HIGHLANDS"], "The Guiana Highlands are known for their flat-topped tepuis and for Angel Falls."],
+  ["blue-ridge", "Blue Ridge Mountains", 3, ["Blue Ridge"], "The Blue Ridge Mountains are part of the Appalachians, named for their bluish haze."],
+  ["adirondacks", "Adirondacks", 3, ["Adirondack Mts."], "The Adirondacks rise in northern New York State."],
+  ["flinders-ranges", "Flinders Ranges", 3, ["Flinders Ranges"], "The Flinders Ranges are South Australia's largest mountain range."],
+  ["owen-stanley-range", "Owen Stanley Range", 3, ["Owen Stanley Ra."], "The Owen Stanley Range forms the spine of south-eastern New Guinea, crossed by the Kokoda Track."],
+  ["qinling", "Qinling Mountains", 3, ["Qinling Mountains"], "The Qinling Mountains are the traditional divide between northern and southern China."],
+  ["al-hajar", "Al Hajar Mountains", 3, ["Al Hajar Mts."], "The Al Hajar Mountains rise in northern Oman."]
+];
+
+var RIVERS = [
+  ["nile", "Nile", 1, [4, 16, 17, 14, 9, 5, 19, 20], [30.37, 31.46], "The Nile's basin spans eleven countries, and it's often named the longest river on Earth."],
+  ["amazon", "Amazon", 1, [2], [-50.2, -0.3], "The Amazon carries more water than any other river: about a fifth of all the river water reaching the oceans.", { endKm: 350 }],
+  ["mississippi", "Mississippi", 1, [3, 156], [-89.25, 29.15], "The Mississippi drains about two-fifths of the contiguous United States."],
+  ["missouri", "Missouri", 2, [8], [-90.12, 38.81], "The Missouri, North America's longest river, joins the Mississippi just above St. Louis."],
+  ["yangtze", "Yangtze", 1, [1, 15, 18, 13, 582], [121.5, 31.4], "The Yangtze is the longest river in Asia, and flows through the Three Gorges."],
+  ["yellow-river", "Yellow River", 2, [66, 95], [119.1, 37.75], "The Yellow River is named for the fine yellow silt it carries."],
+  ["mekong", "Mekong", 2, [40, 46, 201], [106.6, 9.8], "The Mekong flows through six countries, from Tibet to a vast delta in Vietnam.", { endKm: 100 }],
+  ["ganges", "Ganges", 1, [55], [89.5, 22.2], "The Ganges, sacred in Hinduism, ends in the largest river delta on Earth."],
+  ["brahmaputra", "Brahmaputra", 3, [42, 47, 51], [89.75, 23.8], "The Brahmaputra rises in Tibet and joins the Ganges in Bangladesh."],
+  ["indus", "Indus", 2, [56], [67.5, 24], "The Indus gave India its name, and its valley was home to one of the earliest civilizations."],
+  ["danube", "Danube", 1, [38, 25, 48, 49, 50], [29.65, 45.15], "The Danube flows through or along ten countries, more than any other river."],
+  ["rhine", "Rhine", 1, [105, 140, 150, 142, 151], [4.1, 51.95], "The Rhine flows from the Swiss Alps to the North Sea, through the heart of western Europe."],
+  ["volga", "Volga", 1, [68], [47.9, 46.0], "The Volga is Europe's longest river, and ends in the Caspian Sea."],
+  ["ob", "Ob", 3, [24], [69.0, 66.8], "The Ob ends in the Gulf of Ob, a long estuary reaching north to the Arctic Ocean."],
+  ["lena", "Lena", 2, [12, 21, 22], [127, 72.5], "The Lena flows north through Siberia to a huge delta on the Laptev Sea."],
+  ["amur", "Amur", 3, [72, 93], [141, 52.9], "The Amur forms much of the border between Russia and China."],
+  ["congo", "Congo", 1, [41, 43, 45, 37], [12.3, -6.05], "The Congo is the deepest river in the world, and crosses the equator twice.", { endKm: 130 }],
+  ["niger", "Niger", 2, [59], [6, 4.5], "The Niger flows in a great arc, first toward the Sahara, then south to the Atlantic."],
+  ["zambezi", "Zambezi", 2, [70], [36.3, -18.8], "The Zambezi plunges over Victoria Falls on its way to the Indian Ocean."],
+  ["orange", "Orange", 3, [98, 222], [16.45, -28.63], "The Orange is South Africa's longest river, flowing west to the Atlantic."],
+  ["limpopo", "Limpopo", 3, [336], [33.6, -25.2], "The Limpopo forms South Africa's border with Botswana and Zimbabwe for part of its course."],
+  ["okavango", "Okavango", 3, [220], [22.7, -19.2], "The Okavango never reaches the sea: it spreads into a vast inland delta in Botswana."],
+  ["murray", "Murray", 2, [54, 97], [138.9, -35.55], "The Murray is Australia's longest river."],
+  ["mackenzie", "Mackenzie", 2, [34], [-135, 68.8], "The Mackenzie, Canada's longest river, flows north to the Arctic Ocean."],
+  ["yukon", "Yukon", 2, [53], [-164.5, 62.6], "The Yukon flows from Canada across Alaska to the Bering Sea."],
+  ["columbia", "Columbia", 2, [64], [-123.9, 46.25], "The Columbia rises in Canada's Rockies and reaches the Pacific between Washington and Oregon."],
+  ["colorado", "Colorado River", 2, [163], [-114.6, 32.7], "The Colorado River carved the Grand Canyon.", { the: true }],
+  ["rio-grande", "Rio Grande", 2, [110], [-97.15, 25.95], "The Rio Grande, called the Río Bravo in Mexico, forms part of the border between the United States and Mexico.", { the: true }],
+  ["parana", "Paraná", 3, [36, 99], [-58.5, -34], "The Paraná joins the Uruguay to form the Río de la Plata."],
+  ["orinoco", "Orinoco", 2, [75], [-61.5, 8.6], "The Orinoco crosses Venezuela and ends in a broad delta on the Atlantic."],
+  ["magdalena", "Magdalena", 3, [126], [-74.85, 11.1], "The Magdalena is Colombia's main river, flowing north to the Caribbean."],
+  ["rio-negro", "Rio Negro", 3, [78], [-59.9, -3.15], "The dark Rio Negro meets the Amazon near Manaus, and the two run side by side for kilometers.", { the: true }],
+  ["euphrates", "Euphrates", 2, [65, 69, 62], [47.43, 31.0], "The Euphrates and the Tigris framed ancient Mesopotamia."],
+  ["tigris", "Tigris", 2, [120, 135], [47.43, 31.0], "The Tigris flows past Baghdad and meets the Euphrates in southern Iraq."],
+  ["thames", "Thames", 1, [302], [0.5, 51.5], "The Thames flows through London to the North Sea."],
+  ["seine", "Seine", 2, [129], [0.2, 49.45], "The Seine flows through Paris to the English Channel."],
+  ["loire", "Loire", 3, [178], [-2.15, 47.27], "The Loire is France's longest river, lined with famous châteaux."],
+  ["elbe", "Elbe", 3, [160], [8.9, 53.9], "The Elbe flows from Czechia past Dresden and Hamburg to the North Sea.", { endKm: 80 }],
+  ["vistula", "Vistula", 3, [166], [18.95, 54.36], "The Vistula is Poland's longest river, flowing past Kraków and Warsaw."],
+  ["dnieper", "Dnieper", 3, [116], [32, 46.5], "The Dnieper flows through Kyiv on its way to the Black Sea."],
+  ["po", "Po", 2, [219], [12.4, 44.95], "The Po is Italy's longest river, crossing the plain of the north."],
+  ["rhone", "Rhône", 3, [255], [4.8, 43.4], "The Rhône flows from a Swiss glacier through Lake Geneva and Lyon to the Mediterranean."],
+  ["tagus", "Tagus", 3, [165, 198], [-9.2, 38.7], "The Tagus is the longest river of the Iberian Peninsula, and reaches the sea at Lisbon."],
+  ["ebro", "Ebro", 3, [155], [0.85, 40.72], "The Ebro is the longest river wholly in Spain."],
+  ["tiber", "Tiber", 2, [443], [12.25, 41.73], "The Tiber flows through Rome."],
+  ["senegal", "Senegal River", 3, [132], [-16.5, 15.8], "The Senegal River forms the border between Senegal and Mauritania.", { the: true }],
+  ["irrawaddy", "Irrawaddy", 3, [138, 0], [95, 16.5], "The Irrawaddy runs the length of Myanmar."],
+  ["salween", "Salween", 3, [134, 146, 153], [97.6, 16.5], "The Salween flows from Tibet through Myanmar to the Andaman Sea."],
+  ["ohio", "Ohio", 3, [92], [-89.13, 36.99], "The Ohio joins the Mississippi at Cairo, Illinois."],
+  ["fraser", "Fraser", 3, [187], [-123.1, 49.1], "The Fraser is British Columbia's longest river, and reaches the sea at Vancouver."],
+  ["ural", "Ural", 3, [111], [51.8, 46.9], "The Ural River is often taken as part of the boundary between Europe and Asia."],
+  ["irtysh", "Irtysh", 3, [29, 30, 44], [69, 61.05], "The Irtysh is the Ob's main tributary, and longer than the Ob itself."],
+  ["don", "Don", 3, [277], [39.3, 47.2], "The Don flows south across Russia, past Rostov-on-Don."]
+];
+
 // ---------- Building ----------
 
 function byName(features, key) {
@@ -584,6 +776,75 @@ function buildIslands(problems) {
   }).filter(Boolean);
 }
 
+function buildRelief(problems) {
+  var out = [];
+  // Peaks: points.
+  var points = byName(source("peaks").features, "name");
+  PEAKS.forEach(function (w) {
+    var opts = w[5] || {};
+    var parts = w[3].split("@");
+    var list = (points[parts[0]] || []).filter(function (f) { return !parts[1] || f.properties.region === parts[1]; });
+    if (list.length !== 1) return problems.push("peaks " + w[0] + ": " + list.length + " Natural Earth points named " + w[3]);
+    var c = list[0].geometry.coordinates;
+    out.push({
+      id: w[0], name: w[1], what: "Peak", difficulty: w[2], fact: w[4], the: opts.the || undefined,
+      at: [Math.round(c[0] * 1000) / 1000, Math.round(c[1] * 1000) / 1000]
+    });
+  });
+  // Ranges: areas.
+  var ranges = byName(source("regions").features.filter(function (f) { return f.properties.FEATURECLA === "Range/mtn"; }), "NAME");
+  RANGES.forEach(function (w) {
+    var opts = w[5] || {};
+    var polys = [];
+    w[3].forEach(function (n) {
+      var list = ranges[n] || [];
+      if (list.length !== 1) problems.push("ranges " + w[0] + ": " + list.length + " Natural Earth features named " + n);
+      list.forEach(function (f) { polys = polys.concat(polygonsOf(f.geometry)); });
+    });
+    if (!polys.length) return;
+    var area = encodeArea(polys);
+    if (!area.encoded.length) return problems.push("ranges " + w[0] + ": nothing left after simplifying");
+    out.push({
+      id: w[0], name: w[1], what: "Range", difficulty: w[2], fact: w[4], sub: opts.sub || undefined, the: true,
+      at: labelPoint(area.polys), km2: area.km2, area: area.encoded, edge: area.edge || undefined
+    });
+  });
+  // Rivers: lines, chosen by river number.
+  var byNum = {};
+  source("rivers").features.forEach(function (f) { (byNum[f.properties.rivernum] = byNum[f.properties.rivernum] || []).push(f); });
+  RIVERS.forEach(function (w) {
+    var opts = w[6] || {};
+    var lines = [];
+    w[3].forEach(function (n) {
+      if (!byNum[n]) return problems.push("rivers " + w[0] + ": no Natural Earth river number " + n);
+      byNum[n].forEach(function (f) { lines = lines.concat(linesOf(f.geometry)); });
+    });
+    var encoded = [], pts = [], km = 0;
+    lines.forEach(function (l) {
+      var s = shared.simplify(snapRing(l), 0.01);
+      if (s.length < 2) return;
+      encoded.push(shared.encode(s));
+      s.forEach(function (p, i) {
+        pts.push([p[0] / Q, p[1] / Q]);
+        if (i) km += d3.geoDistance([s[i - 1][0] / Q, s[i - 1][1] / Q], [p[0] / Q, p[1] / Q]) * R;
+      });
+    });
+    if (!encoded.length) return problems.push("rivers " + w[0] + ": no line");
+    // The line must reach its mouth (or where it joins a bigger river).
+    var toEnd = Math.min.apply(null, pts.map(function (p) { return d3.geoDistance(p, w[4]) * R; }));
+    if (toEnd > (opts.endKm || 60)) problems.push("rivers " + w[0] + ": its line ends " + Math.round(toEnd) + " km from its mouth");
+    // Its label sits on the line, near the middle of its extent.
+    var box = pts.reduce(function (b, p) { return [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])]; }, [180, 90, -180, -90]);
+    var mid = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
+    var at = pts.reduce(function (best, p) { return d3.geoDistance(p, mid) < d3.geoDistance(best, mid) ? p : best; }, pts[0]);
+    out.push({
+      id: w[0], name: w[1], what: "River", difficulty: w[2], fact: w[5], the: true,
+      at: [Math.round(at[0] * 1000) / 1000, Math.round(at[1] * 1000) / 1000], km: Math.round(km), line: encoded
+    });
+  });
+  return out;
+}
+
 function main() {
   d3 = require(path.join(ROOT, "node_modules/d3-geo"));
   var problems = [];
@@ -591,7 +852,8 @@ function main() {
     source: "Natural Earth 1:10m marine areas and regions, 1:50m lakes, 1:10m rivers and elevation points (public domain)",
     q: Q,
     water: buildWater(problems),
-    islands: buildIslands(problems)
+    islands: buildIslands(problems),
+    relief: buildRelief(problems)
   };
   if (problems.length) {
     console.error(problems.join("\n"));
@@ -617,6 +879,9 @@ function main() {
   fs.writeFileSync(path.join(ROOT, "games/bearings/geo.js"), out);
   console.log("Water   " + data.water.length);
   console.log("Islands " + data.islands.length);
+  console.log("Relief  " + ["Peak", "Range", "River"].map(function (k) {
+    return data.relief.filter(function (r) { return r.what === k; }).length + " " + k.toLowerCase() + "s";
+  }).join(", "));
   console.log("geo.js  " + (out.length / 1024).toFixed(0) + " KB");
 }
 

@@ -199,3 +199,24 @@ Each stage of the work in `PLAN.md` ends with a self-audit. This file records wh
 - Browser: reveals of Borneo, Polynesia (across the date line), Bora Bora, Crete, the Aleutians and Svalbard. No console errors.
 - Mode screen: 11 cards fit without scrolling at 1366×768, 1920×1080 and 1280×720, with room for a third row.
 - Leak check: 22 mode runs, clean. axe: clean on an Island result in four themes.
+
+## Stage A-c: Mountains and rivers
+
+**Built:** Mountains and rivers (Hard), 160 rounds: 60 peaks (points), 47 ranges (areas) and 53 rivers (lines), each day mixing all three. Every kind is out of 200. Ranges and rivers give full marks inside the range or within 25 km of the river; peaks within 15 km, with a steeper falloff.
+
+- Rivers are assembled from Natural Earth's river segments by river number, not by name. Names repeat across continents (two Colorados, several Negros), and one stretch of the Snake is labelled "Columbia".
+- The build checks each river's line reaches its mouth or confluence, so a river can't silently lose its lower course.
+- A river's label sits on the line, near the middle of its extent. The reveal draws the river over the map and tags it.
+- The validator now handles points and lines as well as areas.
+
+**Pass 1 found:**
+
+1. The leak check flagged "Alps" and "Nile" during Coordinates rounds. They came from the new card's blurb, which is in the page (hidden) during play. The blurb no longer names places.
+2. The leak check also flagged "Don" and "Orange", now river names, inside ordinary words such as "Don't". Names that are also everyday words now count only with their capital letter, and not before an apostrophe.
+
+**Pass 2 found nothing new.** Checks run:
+
+- `npm test`: 217 tests. They cover each kind's target type, a label on each river's line, all three kinds every day for 60 days, Cairo full marks on the Nile, Port Sudan scored by distance, the peak's 15 km edge, and names in sentences.
+- `node scripts/validate-bearings.js`: no errors. It lists 160 rounds by kind.
+- Browser: the Nile, the Alps, Everest, the Amazon and the Rhine, with no console errors. The mode screen fits 12 cards at 1366×768 and 1920×1080; the new title wraps to two lines.
+- Leak check: 24 mode runs, clean. axe: clean on a river result in four themes.

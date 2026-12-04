@@ -45,7 +45,8 @@
 
   var KIND_LABELS = {
     country: "Country", city: "City", landmark: "Landmark", capital: "Capital",
-    halfway: "Halfway between", antipode: "Opposite of", land: "Coordinates", sea: "Coordinates"
+    halfway: "Halfway between", antipode: "Opposite of", land: "Coordinates", sea: "Coordinates",
+    water: "Water", island: "Island", peak: "Peak", range: "Range", river: "River"
   };
 
   /*
@@ -298,7 +299,8 @@
 
   var GEO_SOURCES = {
     water: function (geo, modeId) { return geoItems(geo.water, geo.q, modeId, function () { return "water"; }); },
-    islands: function (geo, modeId) { return geoItems(geo.islands, geo.q, modeId, function () { return "island"; }); }
+    islands: function (geo, modeId) { return geoItems(geo.islands, geo.q, modeId, function () { return "island"; }); },
+    relief: function (geo, modeId) { return geoItems(geo.relief, geo.q, modeId, function (g) { return g.what.toLowerCase(); }); }
   };
 
   // A pool of items: { all, byId, byType }, the shape BearingsCore's daily

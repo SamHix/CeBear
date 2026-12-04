@@ -171,7 +171,8 @@ var CONTESTED = [/sea of japan/i, /east sea/i, /persian gulf/i, /arabian gulf/i,
   /dokdo/i, /takeshima/i, /chagos/i, /k'gari/i, /fraser island/i];
 var GEO_KINDS = {
   water: ["Ocean", "Sea", "Bay", "Gulf", "Strait", "Channel", "Estuary", "Lake"],
-  islands: ["Island", "Islands"]
+  islands: ["Island", "Islands"],
+  relief: ["Peak", "Range", "River"]
 };
 if (!geo || !geo.source || !geo.q) errors.push("geo.js: missing source or q");
 var geoIds = {};
@@ -193,10 +194,20 @@ Object.keys(GEO_KINDS).forEach(function (group) {
     CONTESTED.forEach(function (re) {
       if (re.test(w.name) || re.test(w.fact || "") || re.test(w.sub || "")) errors.push(at + ": uses a contested name (" + re.source + ")");
     });
-    if (!(w.km2 > 0)) errors.push(at + ": no area");
+    // A peak is a point: it only needs to be on the globe.
+    if (!w.area && !w.line) {
+      if (!Array.isArray(w.at) || !(Math.abs(w.at[0]) <= 180 && Math.abs(w.at[1]) <= 90)) errors.push(at + ": bad point");
+      return;
+    }
+    if (w.area && !(w.km2 > 0)) errors.push(at + ": no area");
     var shape;
     try { shape = B.loadShape(w, geo.q); } catch (e) { errors.push(at + ": shape doesn't decode (" + e.message + ")"); return; }
     if (!shape.edges.length) errors.push(at + ": no outline to measure from");
+    if (shape.type === "line") {
+      if (B.shapeDistance(shape, w.at).km > 1) errors.push(at + ": its label point is off its line");
+      if (!(w.km > 0)) errors.push(at + ": no length");
+      return;
+    }
     if (!B.inShape(w.at, shape)) errors.push(at + ": its label point is outside it");
     // The fill drawn on the globe covers the same ground as the shape.
     var area = function (polys) {

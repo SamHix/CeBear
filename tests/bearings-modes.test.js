@@ -580,3 +580,66 @@ test("Island names read naturally, and an ambiguous name says where it is", () =
   assert.equal(m.get("south-island").prompt.sub, "in New Zealand");
   assert.equal(m.get("borneo").prompt.sub, "");
 });
+
+// ---------- Mountains and rivers ----------
+
+test("Mountains and rivers: peaks are points, ranges areas, rivers lines", () => {
+  const m = modes.byId.relief;
+  assert.ok(m.available);
+  const byKind = { peak: 0, range: 0, river: 0 };
+  for (const it of m.pool.all) {
+    byKind[it.kind]++;
+    assert.equal(it.country, "geo:" + it.id);
+    if (it.kind === "peak") {
+      assert.equal(it.target.type, "point", it.id);
+    } else if (it.kind === "range") {
+      assert.equal(it.target.type, "area", it.id);
+      assert.ok(B.inShape(it.center, it.target.shape), it.id + " label inside");
+    } else {
+      assert.equal(it.target.type, "line", it.id);
+      assert.ok(it.target.shape.edges.length > 0, it.id);
+      assert.ok(B.shapeDistance(it.target.shape, it.center).km < 1, it.id + " label on the line");
+    }
+  }
+  assert.ok(byKind.peak >= 40 && byKind.range >= 40 && byKind.river >= 40, JSON.stringify(byKind));
+  // Every kind is worth the same, so a day's total is fair.
+  assert.equal(M.scoreConfig(m.cfg, "peak").max, M.scoreConfig(m.cfg, "river").max);
+});
+
+test("Mountains and rivers: each day mixes peaks, ranges, and rivers", () => {
+  const m = modes.byId.relief;
+  for (let day = 0; day < 60; day++) {
+    const kinds = m.daily(day).map((id) => m.get(id).kind);
+    for (const k of ["peak", "range", "river"]) assert.ok(kinds.includes(k), "day " + day + " " + kinds);
+  }
+});
+
+test("Mountains and rivers: a river scores by distance to its line", () => {
+  const m = modes.byId.relief;
+  const nile = m.get("nile");
+  const sc = M.scoreConfig(m.cfg, "river");
+  // Cairo sits on the Nile.
+  const near = M.scoreItem(world, nile, [31.24, 30.04], false, sc);
+  assert.equal(near.how, "close");
+  assert.equal(near.points, sc.max);
+  // The Red Sea coast at Port Sudan is a few hundred km from the river.
+  const far = M.scoreItem(world, nile, [37.2, 19.6], false, sc);
+  assert.equal(far.how, "outside");
+  assert.ok(far.km > 300 && far.km < 700, "km " + far.km);
+  assert.ok(far.points > 0 && far.points < sc.max);
+  // A peak uses its own, tighter full-marks distance.
+  const everest = m.get("everest");
+  const psc = M.scoreConfig(m.cfg, "peak");
+  assert.equal(psc.fullKm, 15);
+  assert.equal(M.scoreItem(world, everest, B.destination(everest.target.at, 10, 45), false, psc).points, psc.max);
+  assert.ok(M.scoreItem(world, everest, B.destination(everest.target.at, 40, 45), false, psc).points < psc.max);
+});
+
+test("Mountains and rivers: names read naturally", () => {
+  const m = modes.byId.relief;
+  assert.equal(m.get("nile").inName, "the Nile");
+  assert.equal(m.get("alps").inName, "the Alps");
+  assert.equal(m.get("matterhorn").inName, "the Matterhorn");
+  assert.equal(m.get("everest").inName, "Mount Everest");
+  assert.equal(m.get("sierra-nevada").prompt.sub, "in the United States");
+});

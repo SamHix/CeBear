@@ -66,12 +66,20 @@ function escape(s) {
 const sorted = [...names].sort((a, b) => b.length - a.length);
 const pattern = new RegExp("(?<![\\p{L}\\p{N}])(" + sorted.map(escape).join("|") + ")(?![\\p{L}\\p{N}])", "giu");
 
+// Names that are also everyday words (the Don, the Orange) count only
+// with their capital letter, and not as part of "Don't".
+const COMMON = new Map([["don", "Don"], ["orange", "Orange"]]);
+
 function find(text) {
   const hits = [];
   if (!text) return hits;
   pattern.lastIndex = 0;
   let m;
-  while ((m = pattern.exec(text))) hits.push(m[1]);
+  while ((m = pattern.exec(text))) {
+    const word = COMMON.get(m[1].toLowerCase());
+    if (word && (m[1] !== word || /^['\u2019]/.test(text.slice(m.index + m[1].length)))) continue;
+    hits.push(m[1]);
+  }
   return hits;
 }
 

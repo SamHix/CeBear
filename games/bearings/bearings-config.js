@@ -64,7 +64,68 @@
 
     // The globe.
     ZOOM: { min: 1, max: 28, step: 1.6 },
-    LABEL_ZOOM: 1.9          // country names show from this zoom
+    LABEL_ZOOM: 1.9,         // Study mode: country names show from this zoom
+
+    // The overall daily record (every mode) keeps each day's result as a
+    // percentage of that mode's maximum, so modes with different maximums
+    // compare fairly. Its chart uses these bands (40% matches the old 400
+    // out of 1,000, and so on, so older records carry over unchanged).
+    PERCENT_LIMITS: [40, 60, 80, 90],
+    PERCENT_LABELS: ["Under 40%", "40–59%", "60–79%", "80–89%", "90% or more"],
+
+    /*
+     * The modes, in the order the mode screen shows them. Each has:
+     *   id, name, blurb   shown on its card (the blurb is one line)
+     *   level             Easy, Medium, Hard, or Expert
+     *   icon              a key of the icon set in bearings.js
+     *   accent            the card's color (dark icons sit on it, so keep
+     *                     it light: the tests check contrast)
+     *   kinds             the kinds of place it asks for
+     *   mix               Daily rounds of each kind, per day, cycling: one
+     *                     list per day, in the order of kinds
+     *   score             points for a round:
+     *     max     points for a perfect round
+     *     k       km; how fast points fall off (bigger is kinder)
+     *     fullKm  a pin this close (or inside the place's shape) gets max
+     *     hint    points a hint costs (0 means no hint in this mode)
+     *     reachKm small countries and islands: open sea this close to
+     *             their land counts as inside
+     *   byKind            score overrides for one kind of place
+     *   strikeKm          Unlimited Endless: a pin farther off is a strike
+     *   borders           false hides country borders (coastlines only)
+     *   needs             data files beyond borders.js and places.js
+     */
+    MODES: [
+      {
+        id: "country", name: "Country", level: "Easy", icon: "country", accent: "#7DD3A8",
+        blurb: "Find the country on a globe with no names.",
+        kinds: ["country"], mix: [[5]],
+        score: { max: 200, k: 1500, fullKm: 0, hint: 40, reachKm: 100 },
+        strikeKm: 2000, borders: true, needs: []
+      },
+      {
+        id: "city", name: "City", level: "Medium", icon: "city", accent: "#F5A3BC",
+        blurb: "Pin a city. You're told which country it's in.",
+        kinds: ["city"], mix: [[5]],
+        score: { max: 200, k: 1000, fullKm: 10, hint: 40 },
+        strikeKm: 1500, borders: true, needs: []
+      },
+      {
+        id: "landmark", name: "Landmark", level: "Hard", icon: "landmark", accent: "#C7AEF7",
+        blurb: "Famous sights, from ancient ruins to great bridges.",
+        kinds: ["landmark"], mix: [[5]],
+        score: { max: 200, k: 1000, fullKm: 5, hint: 40 },
+        strikeKm: 1500, borders: true, needs: []
+      },
+      {
+        id: "variety", name: "Variety", level: "Medium", icon: "variety", accent: "#93C8F5",
+        blurb: "A mix: countries, cities, and landmarks.",
+        kinds: ["country", "city", "landmark"], mix: [[2, 2, 1], [2, 1, 2], [1, 2, 2]],
+        // Each kind scores as in its own mode.
+        score: null, byKind: { country: "country", city: "city", landmark: "landmark" },
+        strikeKm: 2000, borders: true, needs: []
+      }
+    ]
   };
 
   if (typeof module === "object" && module.exports) module.exports = config;

@@ -1,15 +1,22 @@
 /*
- * Bearings: find places on a globe. Five a day (Daily), or as many as you
- * like (Unlimited). Distances, scoring, and the daily pick live in
- * bearings-core.js, the globe in bearings-globe.js, and the places in
- * places.js; this file runs the rounds, the cards around the globe, and
- * saving.
+ * Bearings: find places on a globe, in one of several modes. Each mode has
+ * a Daily run (five places, the same for everyone) and Unlimited runs.
+ * Distances and scoring live in bearings-core.js, the modes (what they
+ * ask, how they score, saving and stats) in bearings-modes.js and
+ * bearings-config.js, the globe in bearings-globe.js, and the places in
+ * places.js; this file runs the screens, the rounds, and saving.
+ *
+ * No place names show on the globe during a round, in any mode: only the
+ * prompt names what to find (and some modes don't even do that). The
+ * answer's name shows after Confirm. Study mode, in Unlimited, labels
+ * countries and doesn't count.
  */
 (function () {
   "use strict";
 
   var CB = window.CB;
   var B = window.BearingsCore;
+  var M = window.BearingsModes;
   var C = B.config;
   var el = CB.ui.el;
 
@@ -19,6 +26,8 @@
   var stage = $("[data-stage]");
   var canvas = $("[data-globe]");
   var pipsEl = $("[data-pips]");
+  var chipBtn = $("[data-mode-chip]");
+  var studyBadge = $("[data-study-badge]");
   var kindEl = $("[data-kind]");
   var nameEl = $("[data-name]");
   var clueEl = $("[data-clue]");
@@ -40,34 +49,72 @@
   var summaryEl = $("[data-summary]");
   var scoreEl = $("[data-score]");
   var summaryTitle = $("[data-summary-title]");
+  var summaryMode = $("[data-summary-mode]");
   var reviewEl = $("[data-review]");
   var againBtn = $("[data-again]");
   var statsBtn = $("[data-show-stats]");
-  var setupEl = $("[data-setup]");
-  var setupTitle = $("#br-setup-title");
+  var modesEl = $("[data-modes]");
+  var modesTitle = $("#br-modes-title");
+  var modesLead = $("[data-modes-lead]");
+  var optsEl = $("[data-unlimited-opts]");
   var lengthsEl = $("[data-lengths]");
-  var kindsEl = $("[data-kinds]");
-  var setupNote = $("[data-setup-note]");
-  var startBtn = $("[data-start]");
-  var resumeBtn = $("[data-resume]");
+  var studySwitch = $("[data-study]");
+  var gridEl = $("[data-mode-grid]");
   var errorEl = $("[data-error]");
   var zoomBtns = document.querySelectorAll("[data-zoom]");
 
-  var DAILY_KEY = "bearings:daily";
-  var UNLIMITED_KEY = "bearings:unlimited";
+  var KEYS = {
+    version: "bearings:v",
+    prefs: "bearings:prefs",
+    stats: "bearings:modes",
+    overall: "bearings:stats"
+  };
+  var VERSION = 2;
   var LENGTH_NAMES = { 5: "5 places", 10: "10 places", 0: "Endless" };
-  var KIND_NAMES = { all: "All", countries: "Countries", cities: "Cities", landmarks: "Landmarks" };
+
+  function dailyKey(id) {
+    return "bearings:d:" + id;
+  }
+
+  function unlimitedKey(id) {
+    return "bearings:u:" + id;
+  }
+
+  // Small line icons for the modes, drawn like the site's own icon set.
+  var MODE_ICONS = {
+    country: '<path d="M5 7.5 9 5l3 2 4-1.5 3 3-1 4 1.5 3.5-4 2.5-3-1-3 1.5L6 16l1-3.5L4.5 10z"/>',
+    city: '<path d="M3.5 20.5h17"/><path d="M5.5 20.5V10h4v10.5"/><path d="M9.5 20.5V5h5v15.5"/><path d="M14.5 20.5V12h4v8.5"/>',
+    landmark: '<path d="M4 20.5h16"/><path d="M6.5 20.5 10.6 4h2.8l4.1 16.5"/><path d="M8.4 13h7.2"/>',
+    variety: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><circle cx="16.5" cy="7.5" r="3.5"/><path d="M7.5 13.5 11 20H4z"/><path d="M13 16.5h7M16.5 13v7"/>',
+    capital: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5l1.4 2.9 3.1.4-2.3 2.1.6 3.1L12 14.5 9.2 16l.6-3.1-2.3-2.1 3.1-.4z"/>',
+    flag: '<path d="M5.5 20.5V4"/><path d="M5.5 5h13v9h-13"/><path d="M12 5v9"/>',
+    water: '<path d="M3 8c2 0 2-1.5 4.5-1.5S9.5 8 12 8s2-1.5 4.5-1.5S18.5 8 21 8"/><path d="M3 13c2 0 2-1.5 4.5-1.5S9.5 13 12 13s2-1.5 4.5-1.5S18.5 13 21 13"/><path d="M3 18c2 0 2-1.5 4.5-1.5S9.5 18 12 18s2-1.5 4.5-1.5S18.5 18 21 18"/>',
+    island: '<path d="M3 19.5c3-2.5 15-2.5 18 0"/><path d="M12 17V9"/><path d="M12 9c-1.5-2.5-4.5-3-6.5-1.5M12 9c1.5-2.5 4.5-3 6.5-1.5M12 9c-.5-2.5 0-4.5 2-5.5"/>',
+    relief: '<path d="M2.5 19.5 9 8l4 6.5 2.5-3.5 6 8.5z"/><path d="M7.4 10.7l1.6 1.4 1.5-1.3"/>',
+    blind: '<path d="M2.8 12S6 5.8 12 5.8 21.2 12 21.2 12 18 18.2 12 18.2 2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.8"/><path d="M4 20 20 4"/>',
+    clue: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/><path d="M8.6 8.8a2 2 0 1 1 2.7 1.9c-.6.3-.8.7-.8 1.3"/><path d="M10.5 14.2v.1"/>',
+    halfway: '<circle cx="4.5" cy="16.5" r="2"/><circle cx="19.5" cy="7.5" r="2"/><path d="M6.3 15.4 17.7 8.6"/><path d="M12 8.5v6M9 11.5h6"/>',
+    antipode: '<circle cx="12" cy="12" r="8.5"/><circle cx="8.2" cy="8.2" r="1.7"/><circle cx="15.8" cy="15.8" r="1.7"/><path d="M9.6 9.6l4.8 4.8"/>',
+    coords: '<path d="M4 8h16M4 16h16M8 4v16M16 4v16"/><circle cx="16" cy="8" r="2.2"/>'
+  };
+
+  function modeIcon(id) {
+    return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (MODE_ICONS[id] || "") + "</svg>";
+  }
 
   // ---------- State ----------
 
   var world = null;
   var places = null;
+  var modes = null;
   var globe = null;
-  var run = null;          // the run on screen (see BearingsCore.cleanRun)
-  var unlimited = null;    // { run, seen, prefs, history, best }
+  var prefs = null;        // the mode screen's choices (BearingsModes.cleanPrefs)
+  var mode = null;         // the mode being played
+  var run = null;          // its run (see BearingsModes.cleanRun)
+  var seen = [];           // Unlimited: items of this mode already dealt
   var results = [];        // scored guesses of the run, cached
+  var screen = "modes";    // "modes" (choosing) or "run"
   var confirming = false;  // between Confirm and the result card
-  var setupOpen = false;   // Unlimited's run chooser is showing
   var recentPicks = [];    // for undoing the clicks of a double-click
   var saveTimer = 0;
 
@@ -77,16 +124,17 @@
     practiceName: "Unlimited",
     practiceAgain: "New run",
     helpBuild: buildHelp,
-    distTitle: "Daily totals",
-    distLabels: C.DIST_LABELS,
+    distTitle: "Daily results",
+    distLabels: C.PERCENT_LABELS,
     tools: [
-      { id: "new", label: "New run", icon: "refresh", onClick: function () { showSetup(); }, title: "Choose a new Unlimited run" }
+      { id: "modes", label: "Modes", icon: "games", onClick: function () { showModes(true); }, title: "Choose a mode" },
+      { id: "new", label: "New run", icon: "refresh", onClick: function () { newRun(); }, title: "Start a new Unlimited run" }
     ],
-    onMode: function () { load(); },
+    onMode: onVariant,
     onNewDay: onNewDay,
-    onPractice: function () { showSetup(); },
+    onPractice: function () { newRun(); },
     canSwitch: function () { return !confirming; },
-    statsExtra: buildStatsExtra
+    statsBody: buildStatsBody
   });
 
   // ---------- Loading the data and the globe ----------
@@ -99,18 +147,21 @@
       errorEl.appendChild(typeof line === "string" ? el("p", { text: line }) : line);
     });
     errorEl.hidden = false;
+    modesEl.hidden = true;
+    frame.toolButtons.modes.hidden = true;
+    frame.toolButtons["new"].hidden = true;
   }
 
   try {
     world = B.loadBorders(window.CB_BEARINGS_BORDERS);
     places = B.loadPlaces(window.CB_BEARINGS_PLACES, world);
+    modes = M.buildModes({ places: places }, world);
   } catch (e) {
     world = null;
   }
 
-  if (!world || !places || places.byType.country.length < 2 || places.byType.city.length < 2 || places.byType.landmark.length < 2) {
+  if (!world || !modes || !modes.list.some(function (m) { return m.available; })) {
     fail("The places didn't load", ["Try reloading the page."]);
-    frame.toolButtons["new"].hidden = true;
     return;
   }
 
@@ -130,12 +181,57 @@
     globe = null;
   }
 
-  // Country labels use the places' own names, and only countries that are
-  // in the game get one.
+  // Study mode's country labels use the places' own names, and only
+  // countries that are in the game get one. Labels are off otherwise.
   if (globe) {
     globe.setLabels(world.features.filter(function (f) { return !!places.names[f.id]; }).map(function (f) {
       return { id: f.id, name: places.names[f.id], at: f.label, area: f.area };
     }));
+  }
+
+  // ---------- Saved data ----------
+
+  /*
+   * Saves from before modes move over once (see BearingsModes.migrate):
+   * the daily record becomes Variety's and, in percent, the overall one;
+   * today's run carries on as Variety's; Unlimited runs, history, and
+   * bests go to their modes.
+   */
+  function migrateOnce() {
+    if (CB.store.get(KEYS.version, 0) === VERSION) return;
+    var out = M.migrate({
+      stats: CB.store.get(KEYS.overall, null),
+      daily: CB.store.get("bearings:daily", null),
+      unlimited: CB.store.get("bearings:unlimited", null)
+    }, modes, CB.stats.clean);
+    if (out.overall) CB.store.set(KEYS.overall, out.overall);
+    CB.store.set(KEYS.stats, out.stats);
+    Object.keys(out.daily).forEach(function (id) { CB.store.set(dailyKey(id), out.daily[id]); });
+    Object.keys(out.unlimited).forEach(function (id) { CB.store.set(unlimitedKey(id), out.unlimited[id]); });
+    CB.store.set(KEYS.prefs, out.prefs);
+    CB.store.set(KEYS.version, VERSION);
+  }
+
+  function loadPrefs() {
+    prefs = M.cleanPrefs(CB.store.get(KEYS.prefs, null));
+  }
+
+  function savePrefs() {
+    CB.store.set(KEYS.prefs, prefs);
+  }
+
+  function loadAllStats() {
+    return M.cleanAllStats(CB.store.get(KEYS.stats, null), CB.stats.clean);
+  }
+
+  function updateStats(fn) {
+    var all = loadAllStats();
+    fn(all);
+    CB.store.set(KEYS.stats, all);
+  }
+
+  function loadOverall() {
+    return CB.stats.load("bearings", C.PERCENT_LABELS.length);
   }
 
   // ---------- Helpers ----------
@@ -152,47 +248,67 @@
     return frame.hardMode();
   }
 
-  function place(i) {
-    return places.byId[run.ids[i]];
-  }
-
   function isDaily() {
     return frame.mode === "daily";
+  }
+
+  function item(i) {
+    return mode.get(run.ids[i]);
+  }
+
+  function scoreConfig(it) {
+    return M.scoreConfig(mode.cfg, it.kind);
+  }
+
+  // Most points one round of a mode can score (every kind in a mode has
+  // the same maximum; the tests check).
+  function roundMax(m) {
+    return M.scoreConfig(m.cfg, m.cfg.kinds[0]).max;
   }
 
   // Rounds in the run: 5 for Daily, the chosen length for Unlimited, or
   // Infinity for Endless.
   function runLength() {
     if (!run) return 0;
-    if (run.length === undefined) return C.ROUNDS;
+    if (run.day !== undefined) return run.ids.length;
     return run.length || Infinity;
   }
 
+  function runMax() {
+    var len = runLength();
+    return len === Infinity ? null : len * roundMax(mode);
+  }
+
   function endless() {
-    return !!run && run.length === 0;
+    return !!run && run.day === undefined && run.length === 0;
+  }
+
+  function strike(i) {
+    return M.isStrike(results[i], M.strikeKm(mode.cfg, item(i).kind));
   }
 
   function strikes(upTo) {
     var n = 0;
-    for (var i = 0; i < Math.min(upTo, results.length); i++) if (B.isStrike(results[i])) n++;
+    for (var i = 0; i < Math.min(upTo, results.length); i++) if (strike(i)) n++;
     return n;
   }
 
-  function runOver() {
-    if (!run) return false;
-    if (endless()) return strikes(run.guesses.length) >= C.ENDLESS.strikes;
-    return run.guesses.length >= runLength();
+  function runOver(r) {
+    r = r || run;
+    if (!r) return false;
+    if (r.day === undefined && r.length === 0) return r === run && strikes(r.guesses.length) >= C.ENDLESS.strikes;
+    return r.guesses.length >= (r.day !== undefined ? r.ids.length : r.length);
   }
 
   /*
-   * Where the run is:
-   *   setup   choosing an Unlimited run
+   * Where things are:
+   *   modes   choosing a mode
    *   result  a round's result card is showing
    *   over    the run is finished
    *   play    placing a pin
    */
   function phase() {
-    if (!run || setupOpen) return "setup";
+    if (screen === "modes" || !run || !mode) return "modes";
     if (run.acked < run.guesses.length) return "result";
     if (runOver()) return "over";
     return "play";
@@ -200,7 +316,7 @@
 
   function scoreAll() {
     results = run ? run.guesses.map(function (g, i) {
-      return B.scoreGuess(world, place(i), g.pin, g.hint);
+      return M.scoreItem(world, item(i), g.pin, g.hint, scoreConfig(item(i)));
     }) : [];
   }
 
@@ -214,17 +330,18 @@
     return [Math.round(p[0] * 10000) / 10000, Math.round(p[1] * 10000) / 10000];
   }
 
-  function placeTitle(p) {
-    return p.type === "country" ? p.name : p.name + ", " + places.countryName(p.country);
-  }
-
-  function clueFor(p) {
-    if (p.clue) return p.clue;
-    return p.type === "country" ? "" : "in " + B.inName(places.countryName(p.country));
-  }
-
   function hintKey(i) {
     return run.ids[i] + ":" + (run.day !== undefined ? "d" + run.day : "u" + run.seed);
+  }
+
+  // Variety's daily results are kept under the old daily's slot, so a
+  // day finished before modes isn't counted twice.
+  function slotFor(m) {
+    return m.id === "variety" ? "main" : m.id;
+  }
+
+  function studying() {
+    return !!run && run.study === true;
   }
 
   // ---------- Saving ----------
@@ -232,12 +349,9 @@
   function saveNow() {
     window.clearTimeout(saveTimer);
     saveTimer = 0;
-    if (!run) return;
-    if (run.day !== undefined) CB.store.set(DAILY_KEY, run);
-    else {
-      unlimited.run = run;
-      CB.store.set(UNLIMITED_KEY, unlimited);
-    }
+    if (!run || !mode) return;
+    if (run.day !== undefined) CB.store.set(dailyKey(mode.id), run);
+    else CB.store.set(unlimitedKey(mode.id), { run: run, seen: seen });
   }
 
   // Pin drags save a moment after they stop.
@@ -248,89 +362,176 @@
 
   window.addEventListener("pagehide", function () { if (saveTimer) saveNow(); });
 
-  function cleanUnlimited(raw) {
+  // A mode's saved Daily run for today, or null.
+  function savedDaily(m, day) {
+    var saved = M.cleanRun(CB.store.get(dailyKey(m.id), null), m);
+    return saved && saved.day === day ? saved : null;
+  }
+
+  function savedUnlimited(m) {
+    var raw = CB.store.get(unlimitedKey(m.id), null);
     raw = raw && typeof raw === "object" ? raw : {};
-    var prefs = raw.prefs && typeof raw.prefs === "object" ? raw.prefs : {};
-    var out = {
-      run: null,
-      seen: Array.isArray(raw.seen) ? raw.seen.filter(function (id) { return typeof id === "string" && places.byId[id]; }) : [],
-      prefs: {
-        length: C.RUN_LENGTHS.indexOf(prefs.length) !== -1 ? prefs.length : C.RUN_LENGTHS[0],
-        kinds: B.KINDS[prefs.kinds] ? prefs.kinds : "all"
-      },
-      history: [],
-      best: {}
+    var r = M.cleanRun(raw.run, m);
+    return {
+      run: r && r.day === undefined ? r : null,
+      seen: Array.isArray(raw.seen) ? raw.seen.filter(function (id) { return !!m.get(id); }) : []
     };
-    var r = B.cleanRun(raw.run, places);
-    if (r && r.length !== undefined && r.day === undefined) {
-      out.run = r;
-      if (raw.run.recorded === true) out.run.recorded = true;
-    }
-    (Array.isArray(raw.history) ? raw.history : []).forEach(function (h) {
-      if (h && typeof h === "object" && C.RUN_LENGTHS.indexOf(h.length) !== -1 && B.KINDS[h.kinds] &&
-          typeof h.score === "number" && h.score >= 0 && typeof h.rounds === "number" && h.rounds >= 0 &&
-          typeof h.date === "number" && out.history.length < C.HISTORY) {
-        out.history.push({ length: h.length, kinds: h.kinds, score: Math.round(h.score), rounds: Math.round(h.rounds), date: h.date });
-      }
-    });
-    var best = raw.best && typeof raw.best === "object" ? raw.best : {};
-    C.RUN_LENGTHS.forEach(function (len) {
-      if (typeof best[len] === "number" && best[len] >= 0) out.best[len] = Math.round(best[len]);
-    });
-    return out;
   }
 
-  // ---------- Starting runs ----------
+  // ---------- Runs ----------
 
-  function loadDaily() {
-    var ids = B.dailyIds(places, frame.today);
-    var saved = B.cleanRun(CB.store.get(DAILY_KEY, null), places);
-    var same = saved && saved.day === frame.today && saved.ids.length === ids.length &&
-      saved.ids.every(function (id, i) { return id === ids[i]; });
-    run = same ? saved : { day: frame.today, ids: ids, guesses: [], acked: 0, pending: { pin: null, hint: false } };
-    frame.setLabel(frame.dailyLabel());
+  function loadDaily(m) {
+    run = savedDaily(m, frame.today) || { mode: m.id, day: frame.today, ids: m.daily(frame.today), guesses: [], acked: 0, pending: { pin: null, hint: false } };
+    seen = [];
   }
 
-  function loadUnlimited() {
-    unlimited = cleanUnlimited(CB.store.get(UNLIMITED_KEY, null));
-    run = unlimited.run;
-    frame.setLabel("Unlimited");
+  function loadUnlimited(m) {
+    var u = savedUnlimited(m);
+    run = u.run;
+    seen = u.seen;
   }
 
   // Unlimited deals one place at a time, as each round starts.
   function ensureDealt() {
     if (!run || run.day !== undefined || run.ids.length > run.guesses.length || runOver()) return;
-    var dealt = B.dealUnlimited(places, unlimited.seen, run.kinds, run.ids[run.ids.length - 1] || null, Math.random);
-    unlimited.seen = dealt.seen;
+    var dealt = mode.deal(seen, run.ids[run.ids.length - 1] || null, Math.random);
+    seen = dealt.seen;
     run.ids.push(dealt.id);
-    saveNow();
   }
 
-  function load() {
-    window.clearTimeout(saveTimer);
-    confirming = false;
-    setupOpen = false;
-    frame.clearFinished();
-    if (isDaily()) loadDaily();
-    else loadUnlimited();
-    if (!run && !isDaily()) {
-      showSetup();
-      return;
+  function startUnlimited() {
+    // A run left unfinished is dropped, but still counts toward history if
+    // it had any rounds.
+    if (run && run.day === undefined && !run.recorded && run.acked > 0) recordUnlimited();
+    run = { mode: mode.id, ids: [], guesses: [], acked: 0, pending: { pin: null, hint: false }, length: prefs.length, seed: Math.floor(Math.random() * 1e9) };
+    if (prefs.study) run.study = true;
+    results = [];
+  }
+
+  function setLabel() {
+    if (screen === "modes" || !mode) frame.setLabel(isDaily() ? frame.dailyLabel() : "Unlimited");
+    else frame.setLabel(mode.cfg.name + ", " + (run && run.day !== undefined ? "No. " + (run.day + 1) : "Unlimited"));
+  }
+
+  /*
+   * Opens a mode in the current variant. Daily picks up today's run (or
+   * shows it finished). Unlimited carries on a run under way, or starts a
+   * new one unless restoring after a refresh.
+   */
+  function openMode(id, restoring) {
+    var m = modes.byId[id];
+    if (!m || !m.available || confirming) return false;
+    saveNow();
+    mode = m;
+    if (isDaily()) loadDaily(m);
+    else {
+      loadUnlimited(m);
+      // After a refresh, a finished run shows its summary; from the mode
+      // screen, a finished run (or none) means a new one.
+      if (!run && restoring) return false;
+      if (!run || (!restoring && runOverStored(run))) startUnlimited();
     }
+    prefs.lastMode = m.id;
+    if (prefs.tried.indexOf(m.id) === -1) prefs.tried.push(m.id);
+    prefs.screen = "run";
+    savePrefs();
+    enterRun();
+    return true;
+  }
+
+  function enterRun() {
+    screen = "run";
+    confirming = false;
+    recentPicks = [];
+    frame.clearFinished();
     scoreAll();
     ensureDealt();
     saveNow();
     showRun();
     if (phase() === "over") finishRun(true);
+    if (phase() === "over") summaryTitle.focus({ preventScroll: true });
+    else if (phase() === "result") nextBtn.focus({ preventScroll: true });
+    else focusGlobe();
+  }
+
+  function newRun() {
+    if (confirming) return;
+    if (isDaily()) {
+      frame.setMode("practice");
+      return;
+    }
+    if (!mode) {
+      showModes(true);
+      return;
+    }
+    startUnlimited();
+    prefs.screen = "run";
+    savePrefs();
+    enterRun();
+  }
+
+  // The header's Daily / Unlimited switch: the same mode, in the other
+  // variant, if there's something to show; otherwise the mode screen.
+  function onVariant() {
+    window.clearTimeout(saveTimer);
+    confirming = false;
+    frame.clearFinished();
+    if (screen === "modes" || !mode) {
+      showModes(false);
+      return;
+    }
+    if (isDaily()) {
+      openMode(mode.id, true);
+      return;
+    }
+    var u = savedUnlimited(mode);
+    if (u.run && !runOverStored(u.run)) openMode(mode.id, true);
+    else showModes(false);
+  }
+
+  // runOver for a saved run that isn't on screen (Endless needs scoring).
+  function runOverStored(r) {
+    if (r.day !== undefined || r.length !== 0) return runOver(r);
+    var m = modes.byId[r.mode] || mode;
+    var n = 0;
+    r.guesses.forEach(function (g, i) {
+      var it = m.get(r.ids[i]);
+      var res = M.scoreItem(world, it, g.pin, g.hint, M.scoreConfig(m.cfg, it.kind));
+      if (M.isStrike(res, M.strikeKm(m.cfg, it.kind))) n++;
+    });
+    return n >= C.ENDLESS.strikes;
   }
 
   function onNewDay() {
+    if (screen === "modes") {
+      renderModes();
+      setLabel();
+      return;
+    }
     // A daily run that's under way finishes first; the new places wait.
     if (run && run.day !== undefined && run.day !== frame.today && run.guesses.length && phase() !== "over") return;
-    load();
+    openMode(mode.id, true);
   }
 
-  // ---------- Unlimited setup ----------
+  // ---------- The mode screen ----------
+
+  function showModes(userAsked) {
+    if (confirming) return;
+    saveNow();
+    screen = "modes";
+    prefs.screen = "modes";
+    savePrefs();
+    frame.clearFinished();
+    if (globe) {
+      globe.setMarks(null);
+      clearRoundMarks();
+      applyGlobeOptions();
+    }
+    render();
+    var last = userAsked && prefs.lastMode && gridEl.querySelector("[data-play='" + prefs.lastMode + "']");
+    if (last) last.focus({ preventScroll: true });
+    else modesTitle.focus({ preventScroll: true });
+  }
 
   function segmented(container, options, current, onPick) {
     container.innerHTML = "";
@@ -341,62 +542,92 @@
     });
   }
 
-  function renderSetup() {
-    var prefs = unlimited.prefs;
-    segmented(lengthsEl, C.RUN_LENGTHS.map(function (len) { return { value: len, label: LENGTH_NAMES[len] }; }), prefs.length, function (v) {
-      prefs.length = v;
-      CB.store.set(UNLIMITED_KEY, unlimited);
-      renderSetup();
-      lengthsEl.querySelector("[aria-pressed='true']").focus();
-    });
-    segmented(kindsEl, Object.keys(KIND_NAMES).map(function (k) { return { value: k, label: KIND_NAMES[k] }; }), prefs.kinds, function (v) {
-      prefs.kinds = v;
-      CB.store.set(UNLIMITED_KEY, unlimited);
-      renderSetup();
-      kindsEl.querySelector("[aria-pressed='true']").focus();
-    });
-    var fresh = B.unseenCount(places, unlimited.seen, prefs.kinds);
-    var notes = [];
-    if (prefs.length === 0) notes.push("Endless ends after " + C.ENDLESS.strikes + " pins more than " + dist(C.ENDLESS.strikeKm) + " off.");
-    notes.push(fresh === 0 ? "You've seen every place here, so they'll start over." : fresh === 1 ? "1 place you haven't seen yet." : B.withCommas(fresh) + " places you haven't seen yet.");
-    setupNote.textContent = notes.join(" ");
-  }
-
-  function showSetup() {
-    if (confirming) return;
-    // From Daily, Unlimited picks up a run left going, or opens the chooser.
+  // What a mode's card says about the player's runs in this variant.
+  function cardState(m) {
+    var max = C.ROUNDS * roundMax(m);
+    var st = loadAllStats()[m.id];
     if (isDaily()) {
-      frame.setMode("practice");
-      return;
+      var d = savedDaily(m, frame.today);
+      var best = st.daily.best === null ? null : B.withCommas(st.daily.best) + "/" + B.withCommas(max);
+      if (d && runOver(d)) {
+        var sum = 0;
+        d.guesses.forEach(function (g, i) {
+          var it = m.get(d.ids[i]);
+          sum += M.scoreItem(world, it, g.pin, g.hint, M.scoreConfig(m.cfg, it.kind)).points;
+        });
+        return { action: "See result", status: "Today: " + B.withCommas(sum) + "/" + B.withCommas(max), done: true };
+      }
+      if (d && (d.guesses.length || d.pending.pin)) return { action: "Continue", status: "Round " + Math.min(d.guesses.length + 1, d.ids.length) + " of " + d.ids.length };
+      return { action: "Play", status: best ? "Best: " + best : "No score yet" };
     }
-    if (!unlimited) loadUnlimited();
-    setupOpen = true;
-    resumeBtn.hidden = !run || runOver();
-    frame.clearFinished();
-    renderSetup();
-    render();
-    if (globe) {
-      globe.setMarks(null);
-      clearRoundMarks();
+    var u = savedUnlimited(m);
+    if (u.run && !runOverStored(u.run)) {
+      return { action: "Continue", status: (u.run.study ? "Study, " : "") + LENGTH_NAMES[u.run.length].toLowerCase() + ", round " + (u.run.guesses.length + 1) };
     }
-    setupTitle.focus({ preventScroll: true });
+    var b = st.best[prefs.length];
+    return { action: "Play", status: b === undefined ? "No score yet" : "Best, " + LENGTH_NAMES[prefs.length].toLowerCase() + ": " + B.withCommas(b) };
   }
 
-  function startRun() {
-    var prefs = unlimited.prefs;
-    // A run left unfinished is dropped, but still counts toward history if
-    // it had any rounds.
-    if (run && run.day === undefined && !run.recorded && run.acked > 0) recordUnlimited();
-    run = { ids: [], guesses: [], acked: 0, pending: { pin: null, hint: false }, length: prefs.length, kinds: prefs.kinds, seed: Math.floor(Math.random() * 1e9) };
-    unlimited.run = run;
-    setupOpen = false;
-    results = [];
-    frame.clearFinished();
-    ensureDealt();
-    saveNow();
-    showRun();
-    focusGlobe();
+  function renderModes() {
+    var daily = isDaily();
+    modesLead.textContent = daily ?
+      "Five places in each mode, the same for everyone today." :
+      "As many places as you like. Nothing repeats until you've seen them all.";
+    optsEl.hidden = daily;
+    if (!daily) {
+      segmented(lengthsEl, C.RUN_LENGTHS.map(function (len) { return { value: len, label: LENGTH_NAMES[len] }; }), prefs.length, function (v) {
+        prefs.length = v;
+        savePrefs();
+        renderModes();
+        lengthsEl.querySelector("[aria-pressed='true']").focus();
+      });
+      studySwitch.setAttribute("aria-checked", String(prefs.study));
+    }
+    var rec = M.recommended(modes, prefs);
+    gridEl.innerHTML = "";
+    modes.list.forEach(function (m) {
+      if (!m.available) return;
+      var cfg = m.cfg;
+      var state = cardState(m);
+      var last = prefs.lastMode === m.id;
+      var tag = last ? "Last played" : rec === m.id ? "Recommended for you" : "";
+      var play = el("button", {
+        type: "button",
+        className: "btn btn--sm br-mode__play " + (last || state.action === "Continue" ? "btn--accent" : "btn--ghost"),
+        text: state.action,
+        "data-play": m.id,
+        "aria-describedby": "br-mode-" + m.id
+      });
+      play.addEventListener("click", function () { openMode(m.id, false); });
+      var level = ["Easy", "Medium", "Hard", "Expert"].indexOf(cfg.level) + 1;
+      var meter = el("span", { className: "br-mode__meter", "aria-hidden": "true" });
+      for (var k = 1; k <= 4; k++) meter.appendChild(el("span", { className: k <= level ? "is-on" : "" }));
+      var card = el("li", { className: "br-mode" + (last ? " br-mode--last" : "") + (state.done ? " br-mode--done" : "") }, [
+        el("div", { className: "br-mode__head" }, [
+          el("span", { className: "br-mode__icon", html: modeIcon(cfg.icon) }),
+          el("h3", { className: "br-mode__name", id: "br-mode-" + m.id, text: cfg.name }),
+          el("span", { className: "br-mode__level" }, [meter, el("span", { text: cfg.level })])
+        ]),
+        el("p", { className: "br-mode__blurb", text: cfg.blurb }),
+        tag ? el("p", { className: "br-mode__tag", text: tag }) : null,
+        el("div", { className: "br-mode__foot" }, [
+          el("p", { className: "br-mode__status", text: state.status }),
+          play
+        ])
+      ]);
+      card.style.setProperty("--mode-accent", cfg.accent);
+      gridEl.appendChild(card);
+    });
   }
+
+  studySwitch.addEventListener("click", function () {
+    prefs.study = !prefs.study;
+    savePrefs();
+    studySwitch.setAttribute("aria-checked", String(prefs.study));
+    CB.ui.announce(prefs.study ? "Study mode on. New runs show country names and don't count." : "Study mode off.");
+  });
+
+  // ---------- Focus ----------
 
   // Focus moves to the globe so keys work at once. Its focus ring and
   // crosshair stay hidden until a key is pressed, unless the last input
@@ -412,17 +643,11 @@
     canvas.focus({ preventScroll: true });
   }
 
-  startBtn.addEventListener("click", startRun);
-  resumeBtn.addEventListener("click", function () {
-    if (!run || runOver()) return;
-    setupOpen = false;
-    showRun();
-    focusGlobe();
-  });
+  chipBtn.addEventListener("click", function () { showModes(true); });
 
-  // Home-page status, for today's daily run only.
+  // Home-page status, for today's daily runs only.
   function markPlaying(detail) {
-    if (run && run.day === frame.today) frame.markPlaying(detail);
+    if (run && run.day === frame.today) frame.markPlaying(mode.cfg.name + ": " + detail);
   }
 
   // ---------- Pins ----------
@@ -440,7 +665,7 @@
     run.pending.pin = roundPin(p);
     globe.setPin(run.pending.pin, { drop: true });
     saveNow();
-    markPlaying("Round " + (run.guesses.length + 1) + " of " + C.ROUNDS);
+    markPlaying("round " + (run.guesses.length + 1) + " of " + run.ids.length);
     renderControls();
     if (how === "key") CB.ui.announce(before ? "Pin moved to the middle of the view." : "Pin dropped in the middle of the view. Tab to Confirm when you're ready.");
     else CB.ui.announce(before ? "Pin moved." : "Pin dropped.");
@@ -470,17 +695,23 @@
     renderControls();
   }
 
+  function hintCost() {
+    var i = run.guesses.length;
+    return item(i) ? scoreConfig(item(i)).hint || 0 : 0;
+  }
+
   function useHint() {
-    if (phase() !== "play" || confirming || run.pending.hint || hardMode()) return;
+    if (phase() !== "play" || confirming || run.pending.hint || hardMode() || !hintCost()) return;
     run.pending.hint = true;
     saveNow();
     var i = run.guesses.length;
-    var circle = B.hintCircle(place(i).at, hintKey(i));
+    var circle = B.hintCircle(item(i).center, hintKey(i));
     globe.setHint(circle);
     var fit = globe.fitView([], [{ center: circle.center, radius: circle.radiusDeg * Math.PI / 180 }], 4, cardInsets(false));
     globe.flyTo(fit.center, fit.zoom);
     renderControls();
-    CB.ui.announce("Hint: it's somewhere inside the circle, about " + dist(circle.radiusKm) + " across from the middle. This round now scores up to " + (C.MAX - C.HINT.cost) + ".");
+    var sc = scoreConfig(item(i));
+    CB.ui.announce("Hint: it's somewhere inside the circle, about " + dist(circle.radiusKm) + " across from the middle. This round now scores up to " + (sc.max - sc.hint) + ".");
   }
 
   hintBtn.addEventListener("click", useHint);
@@ -493,9 +724,12 @@
     var i = run.guesses.length;
     run.guesses.push({ pin: run.pending.pin.slice(), hint: run.pending.hint });
     run.pending = { pin: null, hint: false };
-    results[i] = B.scoreGuess(world, place(i), run.guesses[i].pin, run.guesses[i].hint);
+    results[i] = M.scoreItem(world, item(i), run.guesses[i].pin, run.guesses[i].hint, scoreConfig(item(i)));
     saveNow();
-    markPlaying(run.guesses.length + " of " + C.ROUNDS + " placed");
+    if (!studying()) {
+      updateStats(function (all) { all[mode.id].bands[results[i].band] += 1; });
+    }
+    markPlaying(run.guesses.length + " of " + run.ids.length + " placed");
     renderControls();
     // The card shows when the flight ends, or after a moment regardless (a
     // hidden tab doesn't animate).
@@ -517,31 +751,37 @@
 
   confirmBtn.addEventListener("click", confirm);
 
+  // Where the pin landed, in words, for the result card and the screen
+  // reader.
+  function whereLine(i, short) {
+    var it = item(i), r = results[i], sc = scoreConfig(it);
+    if (r.how === "inside" || r.how === "zone") return "Your pin is inside " + B.inName(it.name) + ".";
+    if (r.how === "near") return "Within " + dist(sc.reachKm) + " of " + B.inName(it.name) + "'s coast, so it counts as inside.";
+    if (r.how === "close") return "Within " + dist(sc.fullKm) + ", so full marks.";
+    if (it.target.type === "country") return (short ? "" : "You were ") + dist(r.km) + " from the border of " + B.inName(it.name) + ".";
+    return (short ? "" : "You were ") + dist(r.km) + " away.";
+  }
+
   function resultSentence(i) {
-    var p = place(i), r = results[i];
-    var where;
-    if (r.how === "inside" || r.how === "zone") where = "Inside " + B.inName(p.name) + ".";
-    else if (r.how === "near") where = "Close enough to " + B.inName(p.name) + " to count as inside.";
-    else if (p.type === "country") where = "You were " + dist(r.km) + " from " + B.inName(p.name) + ".";
-    else where = "You were " + dist(r.km) + " away.";
+    var r = results[i];
     var pts = r.points + (r.points === 1 ? " point" : " points");
-    var extra = endless() && B.isStrike(r) ? " That's a strike." : "";
-    return where + " " + pts + "." + extra;
+    var extra = endless() && strike(i) ? " That's a strike." : "";
+    return whereLine(i, false) + " " + pts + "." + extra;
   }
 
   // Shows round i's answer on the globe: the pin, the true spot, the arc
   // between them, and the country tinted for country rounds.
   function reveal(i, animated) {
-    var p = place(i), g = run.guesses[i], r = results[i];
+    var it = item(i), g = run.guesses[i], r = results[i];
     globe.setMarks(null);
     globe.setHint(null);
     globe.setHidden([]);
     globe.setPin(g.pin, { drop: false });
     var points = [g.pin];
     var caps = [];
-    if (p.type === "country") {
-      globe.setHighlight(p.features.map(function (id) { return world.byId[id].index; }));
-      var f = world.byId[p.country];
+    if (it.target.type === "country") {
+      globe.setHighlight(it.target.features.map(function (id) { return world.byId[id].index; }));
+      var f = world.byId[it.country];
       // Frame the main part of the country, not far-off islands.
       caps.push({ center: f.label, radius: Math.min(f.cap.radius, Math.sqrt(f.area / Math.PI) / C.EARTH_KM * 1.4) });
       var mark = r.target || (f.small ? f.label : null);
@@ -549,8 +789,8 @@
       if (r.target) points.push(r.target);
     } else {
       globe.setHighlight([]);
-      globe.setTruth(p.at, { pulse: animated });
-      points.push(p.at);
+      globe.setTruth(it.target.at, { pulse: animated });
+      points.push(it.target.at);
     }
     var fit = globe.fitView(points, caps, 9, cardInsets(true));
     if (!animated) {
@@ -595,17 +835,18 @@
     globe.setArc(null, null);
     globe.setHint(null);
     globe.setHighlight([]);
+    globe.setHidden([]);
   }
 
-  // Shows the round being played: its pin and hint, if any, and hides the
-  // target country's label.
+  // Shows the round being played: its pin and hint, if any. In Study mode
+  // the target country's own label stays hidden.
   function showPlay(fresh) {
     var i = run.guesses.length;
-    var p = place(i);
+    var it = item(i);
     globe.setMarks(null);
     clearRoundMarks();
-    globe.setHidden(p.type === "country" ? p.features : []);
-    if (run.pending.hint) globe.setHint(B.hintCircle(p.at, hintKey(i)));
+    globe.setHidden(it.target.type === "country" ? it.target.features : []);
+    if (run.pending.hint) globe.setHint(B.hintCircle(it.center, hintKey(i)));
     if (run.pending.pin) {
       globe.setPin(run.pending.pin, { drop: false });
       globe.flyTo(run.pending.pin, Math.max(globe.getView().zoom, 1.4), { instant: true });
@@ -646,39 +887,60 @@
   // ---------- The end of a run ----------
 
   function recordUnlimited() {
+    if (run.study) {
+      run.recorded = true;
+      return;
+    }
     var count = run.acked;
-    var entry = { length: run.length, kinds: run.kinds, score: total(count), rounds: count, date: Date.now() };
-    unlimited.history.unshift(entry);
-    unlimited.history = unlimited.history.slice(0, C.HISTORY);
+    var entry = { length: run.length, score: total(count), rounds: count, date: Date.now() };
+    if (run.length) entry.max = run.length * roundMax(mode);
     var finished = runOver();
-    if (finished && (unlimited.best[run.length] === undefined || entry.score > unlimited.best[run.length])) unlimited.best[run.length] = entry.score;
+    updateStats(function (all) {
+      var st = all[mode.id];
+      st.history.unshift(entry);
+      st.history = st.history.slice(0, C.HISTORY);
+      if (finished && (st.best[run.length] === undefined || entry.score > st.best[run.length])) st.best[run.length] = entry.score;
+    });
     run.recorded = true;
+  }
+
+  function shareHead() {
+    var site = CB.registry.site.name + " Bearings " + mode.cfg.name;
+    if (run.day !== undefined) return site + " No. " + (run.day + 1);
+    return site + " Unlimited, " + LENGTH_NAMES[run.length].toLowerCase();
   }
 
   function finishRun(silent) {
     var sum = total(results.length);
-    var max = runLength() === Infinity ? null : runLength() * C.MAX;
+    var max = runMax();
     var row = B.shareRow(results);
-    var label;
-    if (isDaily()) label = null;
-    else label = endless() ? "Endless" : LENGTH_NAMES[run.length];
     var scoreText = max ? B.withCommas(sum) + "/" + B.withCommas(max) : B.withCommas(sum) + " points, " + results.length + (results.length === 1 ? " place" : " places");
-    var share = [frame.shareTitle(label), row + " " + scoreText, frame.shareUrl()].filter(Boolean).join("\n");
-    if (!isDaily() && !run.recorded) {
+    var share = studying() ? "" : [shareHead(), row + " " + scoreText, frame.shareUrl()].filter(Boolean).join("\n");
+    if (run.day === undefined && !run.recorded) {
       recordUnlimited();
       saveNow();
     }
+    var pct = max ? M.percent(sum, max) : 0;
     // A daily run finished after midnight still counts for its own day.
     var today = frame.today;
-    if (run.day !== undefined) frame.today = run.day;
+    if (run.day !== undefined) {
+      var day = run.day;
+      var slot = slotFor(mode);
+      updateStats(function (all) {
+        all[mode.id].daily = CB.stats.apply(all[mode.id].daily, { day: day, won: true, bucket: M.percentBucket(pct), slot: slot, score: sum });
+      });
+      frame.today = day;
+    }
     frame.finish({
       won: true,
-      score: sum,
-      bucket: B.bucket(sum),
+      score: pct,
+      bucket: M.percentBucket(pct),
+      slot: slotFor(mode),
       title: max ? B.verdictTitle(sum, max) : endlessTitle(results.length),
-      text: max ? "You scored " + B.withCommas(sum) + " out of " + B.withCommas(max) + "." : "You found " + results.length + (results.length === 1 ? " place" : " places") + " for " + B.withCommas(sum) + " points.",
+      text: (max ? "You scored " + B.withCommas(sum) + " out of " + B.withCommas(max) : "You found " + results.length + (results.length === 1 ? " place" : " places") + " for " + B.withCommas(sum) + " points") +
+        " in " + mode.cfg.name + (studying() ? " (Study mode, not counted)." : "."),
       share: share,
-      detail: "Scored " + sum + "/" + (max || ""),
+      detail: mode.cfg.name + " " + B.withCommas(sum) + (max ? "/" + B.withCommas(max) : " points"),
       silent: silent,
       delay: 900
     });
@@ -694,9 +956,8 @@
   function showSummaryMap() {
     if (!globe) return;
     clearRoundMarks();
-    globe.setHidden([]);
     var marks = run.guesses.map(function (g, i) {
-      return { pin: g.pin, truth: results[i].target || place(i).at };
+      return { pin: g.pin, truth: results[i].target || item(i).center };
     });
     globe.setMarks(marks);
     var pts = [];
@@ -705,27 +966,24 @@
     globe.flyTo(fit.center, fit.zoom, { instant: true });
   }
 
-  function newRunOrDaily() {
-    if (isDaily()) {
-      if (run.day !== frame.today) {
-        load();
-        focusGlobe();
-      } else showSetup();
-    } else showSetup();
-  }
-
-  againBtn.addEventListener("click", newRunOrDaily);
+  againBtn.addEventListener("click", function () {
+    if (isDaily() && run && run.day !== frame.today) openMode(mode.id, true);
+    else if (isDaily()) showModes(true);
+    else newRun();
+  });
   statsBtn.addEventListener("click", function () { frame.openStats(frame.finished); });
 
   // ---------- Drawing the page ----------
 
-  function bandName(r) {
-    return C.BANDS[r.band].name;
-  }
-
   function renderTop() {
     var ph = phase();
     var shown = ph === "result" ? run.guesses.length : run.acked;
+    chipBtn.innerHTML = "";
+    chipBtn.insertAdjacentHTML("afterbegin", modeIcon(mode.cfg.icon));
+    chipBtn.appendChild(el("span", { text: mode.cfg.name }));
+    chipBtn.setAttribute("aria-label", mode.cfg.name + " mode. Choose another mode");
+    chipBtn.style.setProperty("--mode-accent", mode.cfg.accent);
+    studyBadge.hidden = !studying();
     pipsEl.innerHTML = "";
     var len = runLength();
     if (len === Infinity) {
@@ -736,7 +994,7 @@
         var done = i < shown;
         var li = el("li", {
           className: "br-pip" + (done ? " br-pip--done" : "") + (i === now ? " br-pip--current" : ""),
-          "aria-label": "Place " + (i + 1) + ": " + (done ? results[i].points + " points" : i === now ? "now" : "to come"),
+          "aria-label": "Round " + (i + 1) + ": " + (done ? results[i].points + " points" : i === now ? "now" : "to come"),
           "aria-current": i === now ? "step" : null
         }, [el("span", { text: String(i + 1), "aria-hidden": "true" })]);
         if (done) li.style.setProperty("--band", "var(--band-" + results[i].band + ")");
@@ -744,10 +1002,11 @@
       }
     }
     var sum = total(shown);
+    var max = runMax();
     totalEl.innerHTML = "";
     totalEl.appendChild(el("strong", { text: B.withCommas(sum) }));
-    if (len !== Infinity) totalEl.appendChild(el("span", { text: " / " + B.withCommas(len * C.MAX) }));
-    totalEl.setAttribute("aria-label", "Total " + sum + (len !== Infinity ? " of " + len * C.MAX : " points"));
+    if (max) totalEl.appendChild(el("span", { text: " / " + B.withCommas(max) }));
+    totalEl.setAttribute("aria-label", "Score " + sum + (max ? " of " + max : " points"));
     strikesEl.hidden = !endless();
     strikesEl.innerHTML = "";
     if (endless()) {
@@ -762,13 +1021,12 @@
   function renderPrompt() {
     var ph = phase();
     var i = ph === "result" ? run.guesses.length - 1 : run.guesses.length;
-    var p = place(i);
-    if (!p) return;
-    kindEl.textContent = B.TYPE_NAMES[p.type];
-    kindEl.setAttribute("data-kind-type", p.type);
-    nameEl.textContent = p.name;
-    clueEl.textContent = clueFor(p);
-    canvas.setAttribute("aria-label", "Globe. Find " + p.name + (clueFor(p) ? ", " + clueFor(p) : "") + ".");
+    var it = item(i);
+    if (!it) return;
+    kindEl.textContent = it.prompt.label;
+    kindEl.setAttribute("data-kind-type", it.kind);
+    nameEl.textContent = it.prompt.text;
+    clueEl.textContent = it.prompt.sub || "";
   }
 
   function renderControls() {
@@ -776,13 +1034,13 @@
     var playing = ph === "play" && !confirming;
     panelEl.hidden = ph !== "play";
     confirmBtn.disabled = !playing || !run.pending.pin;
-    var hard = hardMode();
-    hintBtn.hidden = hard;
+    var cost = ph === "play" ? hintCost() : 0;
+    hintBtn.hidden = hardMode() || !cost;
     hintBtn.disabled = !playing || run.pending.hint;
     hintBtn.setAttribute("aria-pressed", String(!!(run && run.pending.hint)));
     hintBtn.firstChild.nodeValue = run && run.pending.hint ? "Hint used " : "Hint ";
-    hintCostEl.textContent = "−" + C.HINT.cost;
-    hintSr.textContent = ", costs " + C.HINT.cost + " points";
+    hintCostEl.textContent = "−" + cost;
+    hintSr.textContent = ", costs " + cost + " points";
     Array.prototype.forEach.call(zoomBtns, function (b) { b.disabled = !!confirming; });
     if (ph !== "play") tipEl.textContent = "";
     else if (confirming) tipEl.textContent = "";
@@ -796,45 +1054,42 @@
 
   function renderResult() {
     var i = run.guesses.length - 1;
-    var p = place(i), r = results[i];
+    var it = item(i), r = results[i];
     bandEl.textContent = "";
     bandEl.appendChild(el("span", { text: C.BANDS[r.band].emoji, "aria-hidden": "true" }));
-    bandEl.appendChild(document.createTextNode(bandName(r)));
+    bandEl.appendChild(document.createTextNode(C.BANDS[r.band].name));
     resultEl.style.setProperty("--band", "var(--band-" + r.band + ")");
     pointsEl.textContent = "+" + r.points;
     pointsEl.setAttribute("aria-label", r.points + (r.points === 1 ? " point" : " points"));
-    resultName.textContent = placeTitle(p);
-    var line;
-    if (r.how === "inside" || r.how === "zone") line = "Your pin is inside " + B.inName(p.name) + ".";
-    else if (r.how === "near") line = "Within " + dist(C.SMALL.reachKm) + " of a small island country, so it counts as inside.";
-    else if (p.type === "country") line = dist(r.km) + " from the border.";
-    else line = dist(r.km) + " away.";
-    if (r.hinted) line += " Hint used: −" + C.HINT.cost + ".";
-    if (endless() && B.isStrike(r)) line += " Strike " + strikes(i + 1) + " of " + C.ENDLESS.strikes + ".";
+    resultName.textContent = it.title;
+    var line = whereLine(i, true);
+    if (r.hinted) line += " Hint used: −" + scoreConfig(it).hint + ".";
+    if (endless() && strike(i)) line += " Strike " + strikes(i + 1) + " of " + C.ENDLESS.strikes + ".";
     distEl.textContent = line;
-    factEl.textContent = p.fact;
+    factEl.textContent = it.fact;
     nextBtn.textContent = runOver() ? "See results" : "Next place";
   }
 
   function renderSummary() {
-    var len = runLength();
     var sum = total(results.length);
+    var max = runMax();
     scoreEl.innerHTML = "";
     scoreEl.appendChild(el("strong", { text: B.withCommas(sum) }));
-    if (len !== Infinity) scoreEl.appendChild(el("span", { text: "/" + B.withCommas(len * C.MAX) }));
-    scoreEl.setAttribute("aria-label", len !== Infinity ? sum + " out of " + len * C.MAX : sum + " points");
-    summaryTitle.textContent = len !== Infinity ? B.verdictTitle(sum, len * C.MAX) : endlessTitle(results.length);
+    if (max) scoreEl.appendChild(el("span", { text: "/" + B.withCommas(max) }));
+    scoreEl.setAttribute("aria-label", max ? sum + " out of " + max : sum + " points");
+    summaryMode.textContent = mode.cfg.name + (run.day !== undefined ? ", Daily No. " + (run.day + 1) : ", Unlimited" + (studying() ? ", Study mode (not counted)" : ""));
+    summaryTitle.textContent = max ? B.verdictTitle(sum, max) : endlessTitle(results.length);
     reviewEl.innerHTML = "";
     run.guesses.forEach(function (g, i) {
-      var p = place(i), r = results[i];
+      var it = item(i), r = results[i];
       var num = el("span", { className: "br-review__num", text: String(i + 1), "aria-hidden": "true" });
       num.style.setProperty("--band", "var(--band-" + r.band + ")");
-      var howFar = r.inside ? "Inside" : dist(r.km, true) + (p.type === "country" ? " from the border" : " away");
+      var howFar = r.inside ? (r.how === "close" ? "Spot on" : "Inside") : dist(r.km, true) + (it.target.type === "country" ? " from the border" : " away");
       reviewEl.appendChild(el("li", { className: "br-review__item" }, [
         num,
         el("span", { className: "br-review__name" }, [
-          placeTitle(p),
-          el("span", { className: "br-review__kind", text: B.TYPE_NAMES[p.type] + (r.hinted ? ", hint used" : "") + (endless() && B.isStrike(r) ? ", strike" : "") })
+          it.title,
+          el("span", { className: "br-review__kind", text: it.prompt.label + (r.hinted ? ", hint used" : "") + (endless() && strike(i) ? ", strike" : "") })
         ]),
         el("span", { className: "br-review__points" }, [
           el("span", { className: "visually-hidden", text: C.BANDS[r.band].name + ", " }),
@@ -843,19 +1098,26 @@
         ])
       ]));
     });
-    if (isDaily()) againBtn.textContent = run.day !== frame.today ? "Play today's places" : "Play Unlimited";
+    if (isDaily()) againBtn.textContent = run.day !== frame.today ? "Play today's places" : "Play another mode";
     else againBtn.textContent = "New run";
   }
 
   function render() {
     var ph = phase();
-    stage.classList.toggle("br-stage--setup", ph === "setup");
+    stage.classList.toggle("br-stage--modes", ph === "modes");
     stage.classList.toggle("br-stage--over", ph === "over");
-    setupEl.hidden = ph !== "setup";
+    modesEl.hidden = ph !== "modes";
     summaryEl.hidden = ph !== "over";
     resultEl.hidden = ph !== "result" || confirming;
-    frame.toolButtons["new"].hidden = isDaily();
-    if (ph === "setup") {
+    // The globe sits still behind the mode screen.
+    canvas.tabIndex = ph === "modes" ? -1 : 0;
+    canvas.setAttribute("aria-hidden", ph === "modes" ? "true" : "false");
+    frame.toolButtons.modes.hidden = ph === "modes";
+    frame.toolButtons["new"].hidden = isDaily() || ph === "modes";
+    setLabel();
+    applyGlobeOptions();
+    if (ph === "modes") {
+      renderModes();
       frame.setProgress(0, 0);
       return;
     }
@@ -886,60 +1148,164 @@
     });
   });
 
-  function applySettings() {
+  // Country names show only in Study mode, and never on the mode screen.
+  function applyGlobeOptions() {
     if (!globe) return;
     var s = CB.settings.get();
-    globe.setOptions({ labels: !s.globeExpert, grid: !!s.globeGrid });
-    globe.refreshColors();
+    globe.setOptions({ labels: screen === "run" && studying(), grid: !!s.globeGrid });
   }
 
   document.addEventListener("cb:settings", function () {
-    applySettings();
-    if (setupOpen) renderSetup();
-    if (run) render();
+    if (globe) {
+      applyGlobeOptions();
+      globe.refreshColors();
+    }
+    render();
   });
 
-  // ---------- Stats: Unlimited's own section ----------
+  // ---------- Stats ----------
 
-  function buildStatsExtra(body) {
-    var data = unlimited || cleanUnlimited(CB.store.get(UNLIMITED_KEY, null));
-    if (!data.history.length && isDaily()) return;
-    body.appendChild(el("h3", { className: "section-title", text: "Unlimited" }));
-    body.appendChild(el("div", { className: "stat-row" }, C.RUN_LENGTHS.map(function (len) {
-      return el("div", { className: "stat" }, [
-        el("span", { className: "stat__value", text: data.best[len] === undefined ? "–" : B.withCommas(data.best[len]) }),
-        el("span", { className: "stat__label", text: "Best, " + LENGTH_NAMES[len].toLowerCase() })
-      ]);
-    })));
-    if (!data.history.length) {
-      body.appendChild(el("p", { className: "empty-note", text: "Finish an Unlimited run to see it here." }));
-      return;
-    }
-    var list = el("ol", { className: "br-history", "aria-label": "Last " + data.history.length + " Unlimited runs" });
-    data.history.forEach(function (h) {
-      var when = new Date(h.date);
-      var max = h.length ? h.length * C.MAX : null;
-      list.appendChild(el("li", { className: "br-history__item" }, [
-        el("span", { className: "br-history__what", text: LENGTH_NAMES[h.length] + ", " + KIND_NAMES[h.kinds].toLowerCase() + (h.length && h.rounds < h.length ? " (left early)" : "") }),
-        el("span", { className: "br-history__when", text: CB.time.dateLabel(when) }),
-        el("span", { className: "br-history__score", text: B.withCommas(h.score) + (max ? "/" + B.withCommas(max) : " in " + h.rounds) })
+  function statBox(value, label) {
+    return el("div", { className: "stat" }, [
+      el("span", { className: "stat__value", text: String(value) }),
+      el("span", { className: "stat__label", text: label })
+    ]);
+  }
+
+  function chart(rows, current) {
+    var most = Math.max.apply(null, rows.map(function (r) { return r.count; })) || 1;
+    var list = el("ol", { className: "dist" });
+    rows.forEach(function (r, i) {
+      var bar = el("span", { className: "dist__bar" });
+      bar.style.width = "calc((100% - 3em) * " + (r.count / most) + ")";
+      list.appendChild(el("li", { className: "dist__row" + (i === current ? " dist__row--current" : "") }, [
+        el("span", { className: "dist__label", text: r.label }),
+        el("span", { className: "dist__track" }, [bar, el("span", { className: "dist__count", text: String(r.count) })])
       ]));
     });
-    body.appendChild(list);
+    return list;
+  }
+
+  // The distance bands, labeled in the player's units.
+  function bandRows(counts) {
+    return C.BANDS.map(function (b, i) {
+      var prev = i ? C.BANDS[i - 1].upToKm : 0;
+      var label = i === 0 ? "Under " + dist(b.upToKm, true) : b.upToKm === Infinity ? dist(prev, true) + " or more" : dist(prev, true) + "–" + dist(b.upToKm, true);
+      return { label: label, count: counts[i] };
+    });
+  }
+
+  var statsView = "all"; // the mode the stats panel shows, or "all"
+
+  function buildStatsBody(body, result) {
+    var all = loadAllStats();
+    var shown = modes.list.filter(function (m) { return m.available; });
+    // Opened during a run, the panel shows that run's mode.
+    statsView = mode && screen === "run" ? mode.id : "all";
+
+    var pickId = "br-stats-mode";
+    var select = el("select", { className: "field br-stats__pick", id: pickId });
+    select.appendChild(el("option", { value: "all", text: "All modes" }));
+    shown.forEach(function (m) { select.appendChild(el("option", { value: m.id, text: m.cfg.name })); });
+    select.value = statsView;
+    var section = el("div", { className: "br-stats", "aria-live": "polite" });
+    select.addEventListener("change", function () {
+      statsView = select.value;
+      fill();
+    });
+    body.appendChild(el("div", { className: "br-stats__head" }, [
+      el("label", { className: "br-stats__label", "for": pickId, text: "Show" }),
+      select
+    ]));
+    body.appendChild(section);
+
+    function fill() {
+      section.innerHTML = "";
+      var today = frame.today;
+      if (statsView === "all") {
+        var overall = loadOverall();
+        section.appendChild(el("div", { className: "stat-row" }, [
+          statBox(overall.played, "Daily runs"),
+          statBox(overall.best === null ? "–" : overall.best + "%", "Best"),
+          statBox(overall.played ? Math.round(overall.total / overall.played) + "%" : "–", "Average"),
+          statBox(CB.stats.visibleStreak(overall, today), "Day streak")
+        ]));
+        section.appendChild(el("h3", { className: "section-title", text: "Daily results, every mode" }));
+        if (!overall.played) section.appendChild(el("p", { className: "empty-note", text: "Finish a Daily run in any mode to start your chart." }));
+        else section.appendChild(chart(C.PERCENT_LABELS.map(function (label, i) { return { label: label, count: overall.dist[i] }; }), result && result.mode === "daily" ? result.bucket : -1));
+        var bands = [0, 0, 0, 0, 0];
+        shown.forEach(function (m) { all[m.id].bands.forEach(function (n, i) { bands[i] += n; }); });
+        section.appendChild(el("h3", { className: "section-title", text: "How far off, every round" }));
+        if (!bands.some(Boolean)) section.appendChild(el("p", { className: "empty-note", text: "Your rounds will show here." }));
+        else section.appendChild(chart(bandRows(bands), -1));
+        var rows = el("ul", { className: "br-modestats", "aria-label": "Each mode" });
+        shown.forEach(function (m) {
+          var st = all[m.id];
+          var played = st.daily.played + st.history.length;
+          if (!played) return;
+          rows.appendChild(el("li", { className: "br-modestats__row" }, [
+            el("span", { className: "br-modestats__name", text: m.cfg.name }),
+            el("span", { text: st.daily.played + " daily" }),
+            el("span", { text: st.history.length + " unlimited" }),
+            el("span", { className: "br-modestats__best", text: st.daily.best === null ? "–" : "Best " + B.withCommas(st.daily.best) })
+          ]));
+        });
+        if (rows.childNodes.length) {
+          section.appendChild(el("h3", { className: "section-title", text: "By mode" }));
+          section.appendChild(rows);
+        }
+      } else {
+        var m = modes.byId[statsView];
+        var st2 = all[m.id];
+        var d = st2.daily;
+        var max = C.ROUNDS * roundMax(m);
+        section.appendChild(el("div", { className: "stat-row" }, [
+          statBox(d.played, "Played"),
+          statBox(d.best === null ? "–" : B.withCommas(d.best), "Best of " + B.withCommas(max)),
+          statBox(d.played ? B.withCommas(Math.round(d.total / d.played)) : "–", "Average"),
+          statBox(CB.stats.visibleStreak(d, today), "Day streak")
+        ]));
+        section.appendChild(el("h3", { className: "section-title", text: m.cfg.name + " daily results" }));
+        if (!d.played) section.appendChild(el("p", { className: "empty-note", text: "Finish a " + m.cfg.name + " Daily run to start your chart." }));
+        else section.appendChild(chart(C.PERCENT_LABELS.map(function (label, i) { return { label: label, count: d.dist[i] }; }), result && result.mode === "daily" && mode === m ? result.bucket : -1));
+        section.appendChild(el("h3", { className: "section-title", text: "How far off, every round" }));
+        if (!st2.bands.some(Boolean)) section.appendChild(el("p", { className: "empty-note", text: "Your " + m.cfg.name + " rounds will show here." }));
+        else section.appendChild(chart(bandRows(st2.bands), -1));
+        section.appendChild(el("h3", { className: "section-title", text: "Unlimited" }));
+        section.appendChild(el("div", { className: "stat-row" }, C.RUN_LENGTHS.map(function (len) {
+          return statBox(st2.best[len] === undefined ? "–" : B.withCommas(st2.best[len]), "Best, " + LENGTH_NAMES[len].toLowerCase());
+        })));
+        if (!st2.history.length) {
+          section.appendChild(el("p", { className: "empty-note", text: "Finish an Unlimited run to see it here." }));
+        } else {
+          var list = el("ol", { className: "br-history", "aria-label": "Last " + st2.history.length + " Unlimited runs" });
+          st2.history.forEach(function (h) {
+            list.appendChild(el("li", { className: "br-history__item" }, [
+              el("span", { className: "br-history__what", text: LENGTH_NAMES[h.length] + (h.length && h.rounds < h.length ? " (left early)" : "") }),
+              el("span", { className: "br-history__when", text: CB.time.dateLabel(new Date(h.date)) }),
+              el("span", { className: "br-history__score", text: B.withCommas(h.score) + (h.max ? "/" + B.withCommas(h.max) : " in " + h.rounds) })
+            ]));
+          });
+          section.appendChild(list);
+        }
+      }
+      section.appendChild(el("p", { className: "setting__hint", text: "Daily runs count toward streaks, one day for any mode. Study runs aren't counted." }));
+    }
+    fill();
   }
 
   // ---------- Help ----------
 
   function buildHelp(body) {
-    body.appendChild(el("p", { text: "Find each place on the globe. Drag to spin, scroll or pinch to zoom, and click or tap to drop your pin. Move it all you like, then Confirm." }));
+    body.appendChild(el("p", { text: "Pick a mode, then find each place on the globe. The globe has no names on it. Drag to spin, scroll or pinch to zoom, and click or tap to drop your pin. Move it, then Confirm." }));
     var list = el("ul", { className: "br-help-list" });
     [
-      "Closer pins score more, up to " + C.MAX + " a place. Anywhere inside the right country scores " + C.MAX + ".",
-      "A hint circles the area for " + C.HINT.cost + " points.",
+      "Closer pins score more. Inside the right country is full marks.",
+      "One hint per round circles the area, for a few points.",
       "Keys: arrows spin, + and − zoom, Enter drops a pin in the middle."
     ].forEach(function (t) { list.appendChild(el("li", { text: t })); });
     body.appendChild(list);
-    body.appendChild(el("p", { text: "Five new places every day. Unlimited keeps going with no repeats." }));
+    body.appendChild(el("p", { text: "Daily: five places per mode, the same for everyone. Unlimited: as many as you like." }));
   }
 
   // ---------- Start ----------
@@ -948,17 +1314,21 @@
     fail("Your browser couldn't draw the globe", [
       "Bearings needs canvas drawing, which is turned off or not supported here. Try another browser, or turn off any setting that blocks canvas."
     ]);
-    frame.toolButtons["new"].hidden = true;
     return;
   }
 
-  applySettings();
+  migrateOnce();
+  loadPrefs();
+  applyGlobeOptions();
   CB.ui.setFocusFallback(canvas);
-  load();
+
+  // After a refresh, a run that was on screen comes back; otherwise the
+  // mode screen.
+  var restored = prefs.screen === "run" && prefs.lastMode && openMode(prefs.lastMode, true);
+  if (!restored) showModes(false);
   if (!frame.firstVisit() && phase() === "over" && isDaily()) {
     window.setTimeout(function () {
       if (!CB.ui.anyDialogOpen()) frame.openStats(frame.finished);
     }, 500);
   }
-  if (!CB.ui.anyDialogOpen() && phase() === "play") focusGlobe();
 })();

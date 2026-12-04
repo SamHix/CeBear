@@ -1129,6 +1129,9 @@
    *                "New practice puzzle" by default)
    *   statsExtra   function (body, result) that adds the game's own section
    *                at the end of the stats panel (optional)
+   *   statsBody    function (body, result) that draws the stats panel's
+   *                record in place of the standard one, for games that keep
+   *                several records (optional; statsExtra still follows)
    */
   function setupGame(options) {
     var game = findGame(options.id);
@@ -1352,7 +1355,9 @@
         body.appendChild(hero);
       }
 
-      if (!result || result.mode === "daily") {
+      if (typeof options.statsBody === "function") {
+        options.statsBody(body, result || null);
+      } else if (!result || result.mode === "daily") {
         var row = el("div", { className: "stat-row" }, options.scored ? [
           statBox(stats.played, "Played"),
           statBox(stats.best === null ? "–" : showScore(stats.best), options.bestLabel || "Best score"),

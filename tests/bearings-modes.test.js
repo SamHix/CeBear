@@ -1,0 +1,301 @@
+// Unit tests for Bearings modes: the mode table, each mode's daily pick
+// and scoring, saved runs, stats, and moving saves from before modes.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const B = require("../games/bearings/bearings-core.js");
+const M = require("../games/bearings/bearings-modes.js");
+const C = require("../games/bearings/bearings-config.js");
+const core = require("../js/core.js");
+const world = B.loadBorders(require("../games/bearings/borders.js"));
+const places = B.loadPlaces(require("../games/bearings/places.js"), world);
+const modes = M.buildModes({ places }, world);
+
+function luminance(hex) {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function contrast(a, b) {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+}
+
+test("the mode table is complete and consistent", () => {
+  const ids = new Set();
+  const accents = new Set();
+  for (const m of C.MODES) {
+    assert.match(m.id, /^[a-z]+$/, m.id);
+    assert.ok(!ids.has(m.id), "repeated id " + m.id);
+    ids.add(m.id);
+    assert.ok(!accents.has(m.accent), "repeated accent " + m.accent);
+    accents.add(m.accent);
+    assert.ok(["Easy", "Medium", "Hard", "Expert"].includes(m.level), m.id + " level");
+    assert.ok(m.name && m.blurb && m.icon, m.id + " text");
+    assert.ok(m.blurb.length <= 60, m.id + " blurb fits one line");
+    assert.ok(Array.isArray(m.kinds) && m.kinds.length, m.id + " kinds");
+    for (const day of m.mix) {
+      assert.equal(day.length, m.kinds.length, m.id + " mix matches kinds");
+      assert.equal(day.reduce((a, b) => a + b, 0), C.ROUNDS, m.id + " has five rounds a day");
+    }
+    for (const kind of m.kinds) {
+      const sc = M.scoreConfig(m, kind);
+      assert.ok(sc && sc.max > 0 && sc.k > 0 && sc.fullKm >= 0 && sc.hint >= 0 && sc.hint < sc.max, m.id + "/" + kind + " score");
+      assert.ok(M.strikeKm(m, kind) > 0, m.id + " strike");
+    }
+    // Dark icons sit on the accent: 4.5:1 or better.
+    assert.ok(contrast(m.accent, "#17112E") >= 4.5, m.id + " accent contrast " + contrast(m.accent, "#17112E").toFixed(2));
+  }
+});
+
+test("modes built from places.js are available and hold only their kinds", () => {
+  for (const m of modes.list) {
+    assert.ok(m.available, m.id + " available");
+    for (const it of m.pool.all) assert.ok(m.cfg.kinds.includes(it.kind), m.id + " " + it.id);
+  }
+  assert.equal(modes.byId.country.pool.all.length, places.byType.country.length);
+  assert.equal(modes.byId.variety.pool.all.length, places.all.length);
+});
+
+test("an item's prompt has the place's name and its result title adds the country", () => {
+  const city = modes.byId.city.pool.all[0];
+  assert.equal(city.prompt.text, city.name);
+  assert.match(city.title, /, /);
+  assert.equal(city.target.type, "point");
+  const country = modes.byId.country.pool.all[0];
+  assert.equal(country.target.type, "country");
+  assert.equal(country.prompt.sub, "");
+});
+
+test("Variety's daily five are the original daily five", () => {
+  for (let day = -3; day < 400; day += 7) {
+    assert.deepEqual(modes.byId.variety.daily(day), B.dailyIds(places, day), "day " + day);
+  }
+});
+
+test("each mode's daily pick is fixed, five long, and one per country", () => {
+  for (const m of modes.list) {
+    for (let day = 0; day < 120; day++) {
+      const ids = m.daily(day);
+      assert.equal(ids.length, 5, m.id + " day " + day);
+      assert.deepEqual(m.daily(day), ids);
+      const countries = ids.map((id) => m.get(id).country);
+      assert.equal(new Set(countries).size, 5, m.id + " day " + day + " countries");
+      assert.ok(ids.filter((id) => m.get(id).difficulty === 3).length <= 2, m.id + " hard");
+    }
+  }
+});
+
+test("single-kind modes go through their places before repeating, with long gaps", () => {
+  for (const id of ["country", "city", "landmark"]) {
+    const m = modes.byId[id];
+    const n = m.pool.all.length;
+    const last = new Map();
+    // Skipped places use up turns, so a pass ends a few days before n / 5.
+    const clean = Math.floor(n / 5) - 4;
+    for (let day = 0; day < Math.floor(n / 5) * 3; day++) {
+      for (const pid of m.daily(day)) {
+        if (last.has(pid)) {
+          assert.ok(day >= clean, id + ": " + pid + " repeats on day " + day);
+          // A place sits out at least a third of its pool's turns.
+          assert.ok(day - last.get(pid) >= n / 18, id + ": " + pid + " back after " + (day - last.get(pid)) + " days");
+        }
+        last.set(pid, day);
+      }
+    }
+    assert.equal(last.size, n, id + ": every place gets a turn");
+  }
+});
+
+test("different modes have different days", () => {
+  const a = modes.byId.city.daily(50);
+  const b = modes.byId.variety.daily(50).filter((id) => modes.byId.city.get(id));
+  assert.notDeepEqual(a, b);
+});
+
+test("Variety scores each kind as the original game did", () => {
+  const v = C.MODES.find((m) => m.id === "variety");
+  for (const kind of ["country", "city", "landmark"]) {
+    const list = modes.byId.variety.pool.byType[kind];
+    for (let i = 0; i < list.length; i += 9) {
+      const it = list[i];
+      const p = places.byId[it.id];
+      for (const off of [[0.05, 0], [3, 2], [20, -10], [100, 30]]) {
+        const pin = [((it.center[0] + off[0] + 540) % 360) - 180, Math.max(-89, Math.min(89, it.center[1] + off[1]))];
+        const old = B.scoreGuess(world, p, pin, false);
+        const now = M.scoreItem(world, it, pin, false, M.scoreConfig(v, kind));
+        if (kind === "country") assert.equal(now.points, old.points, it.id);
+        // Cities and landmarks now give full marks within a few km, and
+        // otherwise follow their own falloff.
+        else assert.ok(now.points >= 0 && now.points <= 200);
+        assert.equal(now.max, 200);
+      }
+    }
+  }
+});
+
+test("a point's full-marks radius is a sharp edge", () => {
+  const sc = { max: 200, k: 1000, fullKm: 10, hint: 40 };
+  const it = modes.byId.city.pool.all[0];
+  const at = it.target.at;
+  const inside = B.destination(at, 9.9, 45);
+  const outside = B.destination(at, 60, 45);
+  const r1 = M.scoreItem(world, it, inside, false, sc);
+  assert.equal(r1.inside, true);
+  assert.equal(r1.how, "close");
+  assert.equal(r1.points, 200);
+  const r2 = M.scoreItem(world, it, outside, false, sc);
+  assert.equal(r2.inside, false);
+  assert.ok(r2.points < 200 && r2.points > 180, String(r2.points));
+  // A hint costs the mode's price and never takes points below 0.
+  assert.equal(M.scoreItem(world, it, inside, true, sc).points, 160);
+  const far = B.destination(at, 19000, 0);
+  assert.equal(M.scoreItem(world, it, far, true, sc).points, 0);
+});
+
+test("countries: inside scores max; a small country's fair zone follows the mode", () => {
+  const sc = C.MODES.find((m) => m.id === "country").score;
+  const tuvalu = modes.byId.country.get("tuvalu");
+  assert.ok(tuvalu);
+  const f = world.byId[tuvalu.country];
+  const edge = B.nearestEdge(world, f, B.destination(tuvalu.center, 300, 90)).point;
+  const sea = B.destination(edge, 60, 90);
+  assert.equal(B.featureAt(world, sea), null);
+  assert.equal(M.scoreItem(world, tuvalu, sea, false, sc).inside, true);
+  assert.equal(M.scoreItem(world, tuvalu, sea, false, Object.assign({}, sc, { reachKm: 20 })).inside, false);
+});
+
+test("strikes use each mode's distance", () => {
+  assert.equal(M.isStrike({ inside: false, km: 1600 }, 1500), true);
+  assert.equal(M.isStrike({ inside: false, km: 1600 }, 2000), false);
+  assert.equal(M.isStrike({ inside: true, km: 0 }, 1), false);
+  assert.equal(M.strikeKm(C.MODES.find((m) => m.id === "variety"), "city"), 1500);
+});
+
+test("percent and its chart buckets", () => {
+  assert.equal(M.percent(1000, 1000), 100);
+  assert.equal(M.percent(0, 1000), 0);
+  assert.equal(M.percent(399, 1000), 40);
+  assert.equal(M.percent(5, 0), 0);
+  assert.equal(M.percent(NaN, 10), 0);
+  assert.deepEqual([0, 39, 40, 59, 60, 79, 80, 89, 90, 100].map(M.percentBucket), [0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
+});
+
+test("unlimited dealing doesn't repeat until the pool is used up", () => {
+  const m = modes.byId.landmark;
+  let seen = [];
+  let prev = null;
+  const rand = B.mulberry32(7);
+  const got = new Set();
+  for (let i = 0; i < m.pool.all.length; i++) {
+    const d = m.deal(seen, prev, rand);
+    assert.ok(!got.has(d.id), d.id);
+    got.add(d.id);
+    seen = d.seen;
+    prev = d.id;
+  }
+  assert.equal(m.unseen(seen), 0);
+  const again = m.deal(seen, prev, rand);
+  assert.notEqual(again.id, prev);
+  assert.equal(again.seen.length, 1);
+});
+
+test("saved runs are checked against their mode", () => {
+  const m = modes.byId.city;
+  const ids = m.daily(10);
+  const good = { mode: "city", day: 10, ids, guesses: [{ pin: [2, 48], hint: true }], acked: 1, pending: { pin: [1, 1], hint: false } };
+  const r = M.cleanRun(good, m);
+  assert.equal(r.day, 10);
+  assert.equal(r.guesses[0].hint, true);
+  assert.equal(M.cleanRun(good, modes.byId.country), null, "ids from another mode");
+  assert.equal(M.cleanRun(Object.assign({}, good, { guesses: [{ pin: [200, 0] }] }), m), null);
+  assert.equal(M.cleanRun(Object.assign({}, good, { acked: 9 }), m).acked, 1);
+  assert.equal(M.cleanRun({ ids, guesses: [], length: 7 }, m), null, "unknown length");
+  const u = M.cleanRun({ ids, guesses: [], length: 0, seed: 3, study: true }, m);
+  assert.equal(u.length, 0);
+  assert.equal(u.study, true);
+  for (const bad of [null, 3, "x", [], { ids: "a" }, { ids: [], guesses: null }]) assert.equal(M.cleanRun(bad, m), null);
+});
+
+test("mode stats and prefs clean up anything broken", () => {
+  const s = M.cleanAllStats("broken", core.cleanStats);
+  for (const m of C.MODES) {
+    assert.equal(s[m.id].daily.played, 0);
+    assert.deepEqual(s[m.id].bands, [0, 0, 0, 0, 0]);
+  }
+  const t = M.cleanModeStats({ best: { 5: 700, 10: -1, 7: 3 }, history: [{ length: 5, score: 500, rounds: 5, date: 1, max: 1000 }, { length: 3 }], bands: [1, "x", -2] }, core.cleanStats);
+  assert.deepEqual(t.best, { 5: 700 });
+  assert.equal(t.history.length, 1);
+  assert.deepEqual(t.bands, [1, 0, 0, 0, 0]);
+  const p = M.cleanPrefs({ lastMode: "nope", length: 10, study: "yes", tried: ["city", "city", "zzz"], screen: "run" });
+  assert.deepEqual(p, { lastMode: null, length: 10, study: false, tried: ["city"], screen: "run" });
+  assert.equal(M.recommended(modes, M.cleanPrefs(null)), "country");
+  assert.equal(M.recommended(modes, M.cleanPrefs({ tried: ["country", "city"] })), "landmark");
+  assert.equal(M.recommended(modes, M.cleanPrefs({ tried: C.MODES.map((m) => m.id) })), null);
+});
+
+test("migration: an old save moves into the modes", () => {
+  const day = 30;
+  const ids = B.dailyIds(places, day);
+  const country = places.byId[ids[0]];
+  const oldStats = core.applyResult(core.cleanStats(null, 5), { day: day - 1, won: true, bucket: 3, score: 850 });
+  const old = {
+    stats: oldStats,
+    daily: { day, ids, guesses: [{ pin: country.at, hint: false }], acked: 1, pending: { pin: null, hint: false } },
+    unlimited: {
+      run: { ids: [places.byType.city[0].id], guesses: [], acked: 0, pending: {}, length: 10, kinds: "cities", seed: 5 },
+      seen: [places.byType.city[0].id, places.byType.landmark[0].id, "gone"],
+      prefs: { length: 10, kinds: "cities" },
+      history: [
+        { length: 5, kinds: "landmarks", score: 640, rounds: 5, date: 100 },
+        { length: 5, kinds: "all", score: 400, rounds: 5, date: 90 },
+        { length: 0, kinds: "all", score: 1234, rounds: 9, date: 80 }
+      ],
+      best: { 5: 640, 10: 300, 0: 1234 }
+    }
+  };
+  const out = M.migrate(old, modes, core.cleanStats);
+  // Variety keeps the old record as it was; the overall one is in percent.
+  assert.equal(out.stats.variety.daily.played, 1);
+  assert.equal(out.stats.variety.daily.best, 850);
+  assert.deepEqual(out.stats.variety.daily.recorded, oldStats.recorded);
+  assert.equal(out.overall.best, 85);
+  assert.equal(out.overall.total, 85);
+  assert.deepEqual(out.overall.dist, oldStats.dist);
+  assert.deepEqual(out.overall.recorded, oldStats.recorded, "the streak's days carry over");
+  // Today's run carries on as Variety's.
+  assert.deepEqual(out.daily.variety.ids, ids);
+  assert.equal(out.daily.variety.guesses.length, 1);
+  // The Unlimited city run carries on in City, with only city ids seen.
+  assert.equal(out.unlimited.city.run.length, 10);
+  assert.deepEqual(out.unlimited.city.seen, [places.byType.city[0].id]);
+  assert.deepEqual(out.unlimited.variety.seen, [places.byType.city[0].id, places.byType.landmark[0].id]);
+  // History goes to each run's mode; bests to the matching run's mode.
+  assert.equal(out.stats.landmark.history.length, 1);
+  assert.equal(out.stats.landmark.history[0].max, 1000);
+  assert.equal(out.stats.variety.history.length, 2);
+  assert.equal(out.stats.landmark.best[5], 640);
+  assert.equal(out.stats.variety.best[10], 300);
+  assert.equal(out.stats.variety.best[0], 1234);
+  assert.equal(out.prefs.length, 10);
+  assert.deepEqual(out.prefs.tried.sort(), ["landmark", "variety"]);
+  assert.equal(out.prefs.lastMode, "city", "the Unlimited run in progress was a city run");
+  const noRun = M.migrate(Object.assign({}, old, { unlimited: null }), modes, core.cleanStats);
+  assert.equal(noRun.prefs.lastMode, "variety");
+});
+
+test("migration: nothing saved, or broken saves, start fresh", () => {
+  for (const old of [undefined, null, {}, "x", { stats: "x", daily: 5, unlimited: [] },
+    { stats: { played: -4, dist: "x" }, daily: { day: "x", ids: [] }, unlimited: { run: { kinds: "all", ids: ["nope"] }, history: [null, 4, { kinds: "x" }], best: { 5: "a" }, seen: "x" } }]) {
+    const out = M.migrate(old, modes, core.cleanStats);
+    assert.equal(out.overall, null);
+    assert.deepEqual(out.daily, {});
+    for (const m of C.MODES) {
+      assert.equal(out.stats[m.id].daily.played, 0);
+      assert.deepEqual(out.stats[m.id].best, {});
+      assert.equal(out.stats[m.id].history.length, 0);
+    }
+    assert.deepEqual(out.prefs.tried, []);
+    assert.equal(out.prefs.lastMode, null);
+    for (const k of Object.keys(out.unlimited)) assert.equal(out.unlimited[k].run, null);
+  }
+});

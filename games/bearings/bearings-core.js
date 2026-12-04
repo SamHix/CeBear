@@ -339,12 +339,14 @@
   }
 
   /*
-   * How far a pin is from a country, for scoring.
+   * How far a pin is from a country, for scoring. reachKm is the fair
+   * zone around small countries (SMALL.reachKm unless given).
    *   { km, inside, how, nearest }  how: "inside", "zone", "near" (at
    *   sea within a small country's fair zone), or "outside"; nearest is the
    *   closest point of the country's edge, when outside or near
    */
-  function countryDistance(world, ids, p) {
+  function countryDistance(world, ids, p, reachKm) {
+    var reach = typeof reachKm === "number" ? reachKm : C.SMALL.reachKm;
     var fs = ids.map(function (id) { return world.byId[id]; }).filter(Boolean);
     if (!fs.length) throw new Error("Unknown country " + ids.join("/"));
     for (var i = 0; i < fs.length; i++) if (inFeature(p, fs[i])) return { km: 0, inside: true, how: "inside" };
@@ -363,7 +365,7 @@
     });
     // The fair zone is open sea only: a pin on a neighbor's land never
     // counts as inside a small country.
-    if (small && best <= C.SMALL.reachKm && !featureAt(world, p)) return { km: 0, inside: true, how: "near", nearest: nearest };
+    if (small && best <= reach && !featureAt(world, p)) return { km: 0, inside: true, how: "near", nearest: nearest };
     return { km: best, inside: false, how: "outside", nearest: nearest };
   }
 
@@ -377,12 +379,17 @@
    *   points(d) = MAX × (e^(−d/K) − e^(−D/K)) / (1 − e^(−D/K))
    */
   function curve(km) {
+    return curveWith(km, C.MAX, C.K);
+  }
+
+  // The same curve for any maximum and falloff (each mode has its own).
+  function curveWith(km, max, k) {
     if (typeof km !== "number" || isNaN(km)) return 0;
-    if (km <= 0) return C.MAX;
+    if (km <= 0) return max;
     if (km >= C.HALF_KM) return 0;
-    var floor = Math.exp(-C.HALF_KM / C.K);
-    var v = (Math.exp(-km / C.K) - floor) / (1 - floor);
-    return Math.max(0, Math.min(C.MAX, Math.round(C.MAX * v)));
+    var floor = Math.exp(-C.HALF_KM / k);
+    var v = (Math.exp(-km / k) - floor) / (1 - floor);
+    return Math.max(0, Math.min(max, Math.round(max * v)));
   }
 
   // Points for a round: the curve, less the hint's cost, never below 0.
@@ -607,11 +614,14 @@
     return a;
   }
 
-  // How many places of type index t the days before `day` use.
-  function usedBefore(day, t) {
-    var cycles = Math.floor(day / 3);
-    var n = cycles * 5;
-    for (var d = 0; d < mod(day, 3); d++) n += DAY_MIX[d][t];
+  // How many places of kind index t the days before `day` use, for a mix
+  // of daily counts that repeats every mix.length days.
+  function usedBefore(day, t, mix) {
+    var len = mix.length;
+    var perCycle = 0;
+    mix.forEach(function (m) { perCycle += m[t]; });
+    var n = Math.floor(day / len) * perCycle;
+    for (var d = 0; d < mod(day, len); d++) n += mix[d][t];
     return n;
   }
 
@@ -641,13 +651,13 @@
    * are moved out of the first third of this one, so a place never comes
    * back soon after its turn.
    */
-  function passOrder(cache, list, type, pass) {
+  function passOrder(cache, list, type, pass, seed) {
     var key = type + ":" + pass;
     if (cache[key]) return cache[key];
     var n = list.length;
-    var order = spreadByDifficulty(list, mulberry32(hash("bearings:" + type + ":" + pass)));
+    var order = spreadByDifficulty(list, mulberry32(hash(seed + type + ":" + pass)));
     if (pass > 0 && n >= 3) {
-      var prev = passOrder(cache, list, type, pass - 1);
+      var prev = passOrder(cache, list, type, pass - 1, seed);
       var m = Math.floor(n / 3);
       var tail = {};
       prev.slice(n - m).forEach(function (id) { tail[id] = true; });
@@ -667,29 +677,36 @@
   }
 
   // The place at position pos of a type's endless sequence of passes.
-  function sequenceAt(cache, list, type, pos) {
+  function sequenceAt(cache, list, type, pos, seed) {
     var n = list.length;
-    return passOrder(cache, list, type, Math.floor(pos / n))[mod(pos, n)];
+    return passOrder(cache, list, type, Math.floor(pos / n), seed)[mod(pos, n)];
   }
 
   /*
    * The daily picks are worked out day by day from day 0, so that a place
    * skipped because it doesn't fit (its country is already in that day,
    * or the day has its two hard places) waits for the next day instead of
-   * being lost or repeated. The days worked out are kept on the places
-   * object, so later calls only add the days since.
+   * being lost or repeated. The days worked out are kept on the pool, per
+   * plan, so later calls only add the days since.
+   *
+   * pool: { byId, byType: { kind: [places] } }, places with id, country,
+   *       and difficulty
+   * plan: { key, kinds, mix, seed }  mix lists each day's count per kind
+   *       and repeats; seed starts every random seed (it keeps each
+   *       mode's days its own)
    */
-  function simulate(places, upTo) {
-    var sim = places._daily;
+  function simulate(pool, plan, upTo) {
+    var all = pool._daily || (pool._daily = {});
+    var sim = all[plan.key];
     var from = Math.min(0, upTo);
     if (!sim || sim.from !== from) {
-      sim = places._daily = { from: from, days: [], cache: {}, state: TYPES.map(function (type, t) {
-        return { pos: usedBefore(from, t), waiting: [], used: {} };
+      sim = all[plan.key] = { from: from, days: [], cache: {}, state: plan.kinds.map(function (type, t) {
+        return { pos: usedBefore(from, t, plan.mix), waiting: [], used: {} };
       }) };
     }
     while (sim.from + sim.days.length <= upTo) {
       var day = sim.from + sim.days.length;
-      var mix = DAY_MIX[mod(day, 3)];
+      var mix = plan.mix[mod(day, plan.mix.length)];
       var picks = [];
       var countries = {};
       var hard = 0;
@@ -697,15 +714,15 @@
       var fits = function (p) {
         return !countries[p.country] && picks.indexOf(p.id) === -1 && (p.difficulty < 3 || hard < MAX_HARD);
       };
-      TYPES.forEach(function (type, t) {
-        var list = places.byType[type];
+      plan.kinds.forEach(function (type, t) {
+        var list = pool.byType[type] || [];
         var st = sim.state[t];
         if (!list.length) return;
         for (var k = 0; k < mix[t]; k++) {
           var chosen = null;
           // Places that waited go first, if they fit today.
           for (var w = 0; w < st.waiting.length && !chosen; w++) {
-            var wp = places.byId[st.waiting[w]];
+            var wp = pool.byId[st.waiting[w]];
             if (fits(wp)) {
               chosen = wp;
               st.waiting.splice(w, 1);
@@ -713,16 +730,16 @@
           }
           var guard = 0;
           while (!chosen && guard++ < list.length * 2) {
-            var id = sequenceAt(sim.cache, list, type, st.pos++);
+            var id = sequenceAt(sim.cache, list, type, st.pos++, plan.seed);
             // Already waiting, or shown lately after waiting: this turn is
             // skipped.
             if (st.waiting.indexOf(id) !== -1 || picks.indexOf(id) !== -1) continue;
             if (st.used[id] !== undefined && st.pos - st.used[id] < list.length / 3) continue;
-            var p = places.byId[id];
+            var p = pool.byId[id];
             if (fits(p)) chosen = p;
             else st.waiting.push(id);
           }
-          if (!chosen) chosen = places.byId[st.waiting.shift() || sequenceAt(sim.cache, list, type, st.pos++)];
+          if (!chosen) chosen = pool.byId[st.waiting.shift() || sequenceAt(sim.cache, list, type, st.pos++, plan.seed)];
           st.used[chosen.id] = st.pos;
           picks.push(chosen.id);
           countries[chosen.country] = true;
@@ -735,21 +752,30 @@
   }
 
   /*
-   * The five place ids for a day number: the same for everyone on the same
-   * local date. Two places from one country never share a day, a day has
-   * at most two hard places, nothing
-   * repeats until every place of its type has had a turn, and the rounds
-   * run from easiest to hardest.
+   * The place ids for a day number and plan: the same for everyone on the
+   * same local date. Two places from one country never share a day, a day
+   * has at most two hard places, nothing repeats until every place of its
+   * kind has had a turn, and the rounds run from easiest to hardest.
+   * orderSeed seeds the order of places of equal difficulty.
    */
-  function dailyIds(places, day) {
-    if (typeof day !== "number" || !isFinite(day)) throw new Error("dailyIds needs a day number");
-    var picks = simulate(places, Math.floor(day)).slice();
+  function dailyPicks(pool, plan, day, orderSeed) {
+    if (typeof day !== "number" || !isFinite(day)) throw new Error("dailyPicks needs a day number");
+    var picks = simulate(pool, plan, Math.floor(day)).slice();
     // Easiest first; ties keep a fixed, shuffled order for the day.
-    var order = shuffle(picks, mulberry32(hash("bearings:order:" + day)));
+    var order = shuffle(picks, mulberry32(hash(orderSeed + day)));
     return order.slice().sort(function (a, b) {
-      var d = places.byId[a].difficulty - places.byId[b].difficulty;
+      var d = pool.byId[a].difficulty - pool.byId[b].difficulty;
       return d || order.indexOf(a) - order.indexOf(b);
     });
+  }
+
+  // The original daily five (countries, cities, and landmarks), which the
+  // Variety mode still uses.
+  var CLASSIC_PLAN = { key: "classic", kinds: TYPES, mix: DAY_MIX, seed: "bearings:" };
+
+  function dailyIds(places, day) {
+    if (typeof day !== "number" || !isFinite(day)) throw new Error("dailyIds needs a day number");
+    return dailyPicks(places, CLASSIC_PLAN, day, "bearings:order:");
   }
 
   // ==========================================================================
@@ -887,6 +913,7 @@
     nearestEdge: nearestEdge,
     countryDistance: countryDistance,
     curve: curve,
+    curveWith: curveWith,
     roundPoints: roundPoints,
     hintRadiusDeg: hintRadiusDeg,
     hintCircle: hintCircle,
@@ -905,6 +932,8 @@
     scoreGuess: scoreGuess,
     isStrike: isStrike,
     dailyIds: dailyIds,
+    dailyPicks: dailyPicks,
+    shuffle: shuffle,
     dealUnlimited: dealUnlimited,
     unseenCount: unseenCount,
     cleanRun: cleanRun,

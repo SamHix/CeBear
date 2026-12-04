@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
   <title>Bearings | cebear</title>
-  <meta name="description" content="Spin the globe, drop a pin, and see how far you drifted. Five places a day, from countries to cities to landmarks. A daily geography game from cebear.">
+  <meta name="description" content="Spin a globe with no names on it, drop a pin, and see how far you drifted. Pick a mode, from countries to cities to landmarks. A daily geography game from cebear.">
   <meta name="theme-color" content="#14102A">
   <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../css/fonts.css">
@@ -23,14 +23,20 @@
       <main class="game" id="main">
         <header class="game-head" data-game-head></header>
         <div class="stage br-stage" id="stage" data-stage>
-          <canvas class="br-globe" data-globe tabindex="0" role="application" aria-roledescription="globe" aria-label="Globe" aria-describedby="br-keys">
+          <canvas class="br-globe" data-globe tabindex="0" role="application" aria-roledescription="globe" aria-label="Globe. Place your pin" aria-describedby="br-keys">
             <p>Your browser can't draw the globe.</p>
           </canvas>
           <p class="visually-hidden" id="br-keys">Drag or use the arrow keys to spin. Plus and minus zoom. Click, or press Enter to drop your pin in the middle.</p>
           <div class="br-crosshair" data-crosshair aria-hidden="true"></div>
 
           <div class="br-top" data-top>
-            <ol class="br-pips" data-pips aria-label="Rounds"></ol>
+            <div class="br-top__left">
+              <div class="br-top__mode">
+                <button type="button" class="br-mode-chip" data-mode-chip></button>
+                <p class="br-study-badge" data-study-badge hidden>Study mode: not counted</p>
+              </div>
+              <ol class="br-pips" data-pips aria-label="Rounds"></ol>
+            </div>
             <section class="br-prompt" data-prompt aria-labelledby="br-name">
               <p class="br-kind" data-kind></p>
               <h2 class="br-name" id="br-name" data-name tabindex="-1"></h2>
@@ -67,6 +73,7 @@
 
           <section class="br-summary" data-summary hidden aria-labelledby="br-summary-title">
             <div class="br-summary__head">
+              <p class="br-summary__mode" data-summary-mode></p>
               <p class="br-summary__score" data-score></p>
               <h2 class="br-summary__title" id="br-summary-title" data-summary-title tabindex="-1"></h2>
             </div>
@@ -77,22 +84,21 @@
             </div>
           </section>
 
-          <section class="br-setup" data-setup hidden aria-labelledby="br-setup-title">
-            <h2 class="br-setup__title" id="br-setup-title" tabindex="-1">Unlimited</h2>
-            <p class="br-setup__lead">Random places, no repeats until you've seen them all.</p>
-            <div class="br-setup__row">
-              <p class="br-setup__label" id="br-len-label">Run length</p>
-              <div class="segmented" role="group" aria-labelledby="br-len-label" data-lengths></div>
+          <section class="br-modes" data-modes hidden aria-labelledby="br-modes-title">
+            <div class="br-modes__head">
+              <div class="br-modes__titles">
+                <h2 class="br-modes__title" id="br-modes-title" tabindex="-1">Choose a mode</h2>
+                <p class="br-modes__lead" data-modes-lead></p>
+              </div>
+              <div class="br-modes__opts" data-unlimited-opts hidden>
+                <div class="segmented" role="group" aria-label="Run length" data-lengths></div>
+                <div class="br-modes__study">
+                  <button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="br-study-label" aria-describedby="br-study-note" data-study></button>
+                  <p class="br-modes__study-text"><span id="br-study-label">Study mode</span> <span class="br-modes__study-note" id="br-study-note">Shows country names. Runs don't count.</span></p>
+                </div>
+              </div>
             </div>
-            <div class="br-setup__row">
-              <p class="br-setup__label" id="br-kind-label">Places</p>
-              <div class="segmented" role="group" aria-labelledby="br-kind-label" data-kinds></div>
-            </div>
-            <p class="br-setup__note" data-setup-note></p>
-            <div class="br-actions br-setup__actions">
-              <button type="button" class="btn btn--ghost" data-resume hidden>Back to your run</button>
-              <button type="button" class="btn btn--accent br-start" data-start>Start</button>
-            </div>
+            <ul class="br-modes__grid" data-mode-grid aria-label="Modes"></ul>
           </section>
 
           <div class="br-error" data-error hidden></div>
@@ -108,6 +114,7 @@
   <script src="borders.js"></script>
   <script src="places.js"></script>
   <script src="bearings-core.js"></script>
+  <script src="bearings-modes.js"></script>
   <script src="bearings-globe.js"></script>
   <script src="bearings.js"></script>
 </body>

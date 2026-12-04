@@ -237,6 +237,17 @@
       s += '<circle cx="148" cy="118" r="10" class="art-guess"/>';
       return s;
     },
+    bearings: function () {
+      // A globe with a dotted arc from a dropped pin to the true spot.
+      var s = '<circle cx="120" cy="72" r="58" class="art-soft"/>';
+      s += '<ellipse cx="120" cy="72" rx="24" ry="58" fill="none" class="art-ring"/>';
+      s += '<path d="M62 72 H178 M70 44 H170 M70 100 H170" fill="none" class="art-ring"/>';
+      s += '<path d="M90 52 Q128 26 158 92" fill="none" class="art-line art-dashed"/>';
+      s += '<circle cx="158" cy="92" r="13" class="art-accent-soft"/>';
+      s += '<circle cx="158" cy="92" r="6" class="art-accent"/>';
+      s += '<path d="M90 52 C87 46 79 41 79 33 A11 11 0 0 1 101 33 C101 41 93 46 90 52 Z" class="art-guess"/>';
+      return s;
+    },
     fulcrum: function () {
       // A plank tipping off its support, with a dashed outline of the
       // support where it would have balanced.

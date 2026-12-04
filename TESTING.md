@@ -66,7 +66,7 @@ To start from a clean slate, use **Settings** > **Reset all data**.
 
 ## Each game
 
-Do these for all twenty games. Some don't apply to every game: the newer
+Do these for all twenty-one games. Some don't apply to every game: the newer
 games end with a score instead of a win or loss, and Snug has no hints.
 
 - [ ] The how-to-play popup opens on the first visit and from the `?`
@@ -161,11 +161,51 @@ games end with a score instead of a win or loss, and Snug has no hints.
       are placed. When nothing fits, the game ends. Reloading mid-game resumes
       the same board and tray.
 
+- [ ] **Bearings:** check each in light and dark, at 1366x768 and
+      1920x1080, with nothing scrolling:
+  - [ ] Drag spins the globe without dropping a pin. Wheel, trackpad pinch,
+        touch pinch, double-click, and the − and + buttons zoom. The page
+        never scrolls or zooms instead.
+  - [ ] A click or tap drops a pin with a little drop. Clicking elsewhere
+        moves it, and so does dragging it. Confirm stays off until there's
+        a pin, and a quick double press scores only once.
+  - [ ] On load the globe has focus but shows no ring or crosshair until
+        a key is pressed. The tip says "Tap" on touch screens and "Click"
+        elsewhere.
+  - [ ] Keyboard only: Tab to the globe (a crosshair shows), arrows spin,
+        + and − zoom, Enter drops the pin in the middle, Tab reaches
+        Confirm, and Enter or Space goes on to the next place.
+  - [ ] After Confirm, the globe flies to the answer (or jumps, with reduce
+        motion on), draws the arc, and pulses the true spot. Country rounds
+        tint the country. The card shows the place, distance, points, and a
+        fact, and the screen reader hears "You were … away. … points."
+  - [ ] Try each kind of place: a country (a pin inside scores 200), an
+        island country (a pin in the sea within 100 km of Tuvalu or Nauru
+        counts as inside), a city, and a landmark.
+  - [ ] Hint circles an area with the answer inside, costs 40, and pins can
+        still go anywhere. Hard mode hides it.
+  - [ ] Reload with a pin down but not confirmed, and again on a result
+        card: both come back as they were.
+  - [ ] Settings: Distance units switches miles and kilometers everywhere.
+        Expert hides country labels; the round's own country is never
+        labeled anyway. Latitude and longitude lines show and hide.
+  - [ ] The end screen shows every pin and answer numbered on the globe, the
+        total, and each round. Share copies the score and a row of colored
+        circles with no place names.
+  - [ ] Unlimited: 5, 10, and Endless, with each place type. Endless shows
+        three strike marks and ends on the third pin more than 1,243 miles
+        (2,000 km) off. New run mid-run offers "Back to your run". Stats
+        show the best for each length and the last 20 runs.
+  - [ ] With colorblind mode on, the pin is orange and the true spot blue,
+        and the distance bands run blue to orange.
+
 ## Edge cases
 
 - [ ] **Midnight:** leave a daily game open across midnight (or change the
       Chromebook's time). It switches to the new day's puzzle and shows "A new
-      daily puzzle is ready". Yesterday's result stays in the stats.
+      daily puzzle is ready". Yesterday's result stays in the stats. In
+      Bearings, a daily run already started finishes first and counts for
+      its own day; then **Play today's places** loads the new one.
 - [ ] **Corrupted storage:** in the console, run
       `localStorage.setItem("cebear:v1:settings", "{broken")` on the About
       page, then open any game. It loads with default settings and no error.

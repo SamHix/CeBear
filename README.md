@@ -1,6 +1,6 @@
 # cebear
 
-Twenty daily and unlimited word, fact, and logic games. No accounts, no ads,
+Twenty-one daily and unlimited word, fact, geography, and logic games. No accounts, no ads,
 and no tracking. Progress, stats, and settings stay in the player's browser.
 
 The site is plain HTML, CSS, and JavaScript. There is no build step and no
@@ -33,6 +33,7 @@ The home page and sidebar list the games in four sections, set by `group` in
 | -------- | ------------------------------------------------------------------ | ------------------------ |
 | Hearsay  | Five claims a day, one from each of five topics: fact or myth?     | 100 daily claims, 311 in all for practice |
 | Yearmark | Read five events and name the year each one happened               | 220 events               |
+| Bearings | Spin a globe and drop a pin on five places; closer scores more      | 223 countries and territories, 339 cities, 184 landmarks |
 
 **Intuition**
 
@@ -53,15 +54,17 @@ The home page and sidebar list the games in four sections, set by `group` in
 | Snug     | Fit pieces on a 9x9 board, clear lines, and last as long as you can | Pieces dealt from the date, the same for everyone |
 
 Every game has a daily puzzle, which changes at midnight in the player's own
-time zone, and a practice mode with unlimited puzzles. Daily puzzle No. 1 is
+time zone, and a practice mode with unlimited puzzles (Bearings calls it
+Unlimited). Daily puzzle No. 1 is
 on 2 December 2026, set as `launch` in `js/games.js`. When a game runs past
 the end of its list, the daily puzzles start again from the top.
 
 Every puzzle, word group, theme, clue, claim, question, and level was written
 or generated for this site. Facts were checked against published references,
 noted beside each entry (not shown in the game). Word lists are filtered from
-SCOWL. Kindred's word vectors come from GloVe. See `credits.html` for every
-source and license.
+SCOWL. Kindred's word vectors come from GloVe. Bearings' country shapes and
+city locations come from Natural Earth, and its globe is drawn with d3-geo.
+See `credits.html` for every source and license.
 
 Slipkey and Scurry practice levels, Twine boards, and Snug deals are made in
 the browser from a random seed, so practice never runs out. Budge practice
@@ -167,6 +170,7 @@ js/crossword-core.js  Crossword rules and grid checks (no DOM)
 js/crossword.js       Crossword page used by Nibble and Feast
 js/theme-boot.js      Applies the saved theme, sidebar width, and focus mode
                       before the page draws
+js/vendor/            d3-geo and d3-array, bundled for Bearings' globe
 data/                 Shared dictionary and crossword clues
 scripts/              Word list, puzzle, level, font, and Kindred vector
                       builders, the level validators, and the accent
@@ -214,6 +218,37 @@ anything sources disagree on. The file header lists the exact rules.
 | Sizewise | `games/sizewise/items.js`     | `s(id, question, label, meters, explain, notes)`; references stay sorted by size |
 | Yearmark | `games/yearmark/events.js`    | `y(id, text, year, explain, notes)`, with one clear, agreed year           |
 | Fulcrum  | `games/fulcrum/objects.js`    | `o(id, name, parts)`, built from rectangles, tapers, circles, ellipses, and rings of the listed materials |
+
+### Bearings
+
+Places live in `games/bearings/places.js`, one entry per line, in three
+lists: `countries`, `cities`, and `landmarks`. Each entry has an `id`,
+`name`, `type`, `lat`, `lon`, `country` (the three-letter id of its shape in
+`games/bearings/borders.js`), `difficulty` (1 to 3), and a one-line `fact`.
+Cities also have `pop`; countries can have `alt` names and `features`
+(other shapes that count as inside them). The file header has the details.
+Leave out disputed territories, and keep cities and landmarks out of
+disputed areas.
+
+```bash
+npm run bearings:check
+```
+
+checks every field and range, finds repeated ids and names, and checks that
+every city and landmark is inside the country it names. It flags problems
+and never changes the file. Points within 25 km of their country (usually
+coasts the simplified shapes miss) are listed as notes.
+
+```bash
+npm run bearings:days
+```
+
+prints the daily places for the next 30 days. Adding places changes which
+days get which places, so add them before the days you care about.
+
+The scoring curve and its constants are in `games/bearings/bearings-config.js`,
+with the formula in its header. `npm run bearings` rebuilds `borders.js` and
+the bundled d3 from Natural Earth's downloads (it needs the internet).
 
 ### Classics
 
@@ -268,7 +303,9 @@ npm test
 The unit tests cover scoring, daily numbering across daylight saving
 changes, streaks, recovery from damaged saved data, share text, every puzzle
 bank, the crossword grids and clues, Kindred's ranking, every fact entry's
-format, and the rules, solvers, and generators of the Classics games.
+format, the rules, solvers, and generators of the Classics games, and
+Bearings' distances, point-in-country checks, scoring curve, daily pick, and
+saved games.
 
 The validators in the table above go further for the generated games:
 
@@ -311,4 +348,6 @@ clears everything after a confirmation.
 - Fonts: Outfit and Inter, SIL Open Font License. See `assets/fonts/`.
 - Kindred vectors: derived from GloVe (Public Domain Dedication and License)
   through wink-embeddings-sg-100d (MIT).
+- Bearings maps: Natural Earth (public domain). Globe drawing: d3-geo and
+  d3-array (ISC), with GeographicLib code (MIT). See `js/vendor/LICENSE-d3.txt`.
 - Icons and sounds: drawn and synthesized in code for cebear.

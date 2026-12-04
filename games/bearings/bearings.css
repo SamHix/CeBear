@@ -175,6 +175,14 @@
   opacity: 1;
 }
 
+.br-globe.is-quiet:focus-visible {
+  box-shadow: none;
+}
+
+.br-globe.is-quiet:focus-visible ~ .br-crosshair {
+  opacity: 0;
+}
+
 .br-stage--over .br-crosshair {
   display: none;
 }
@@ -905,6 +913,21 @@
 }
 
 /* Short, wide screens (a phone on its side): tighter top and bottom. */
+@media (max-width: 360px) {
+  .br-panel {
+    gap: 4px;
+    padding: 6px;
+  }
+
+  .br-zoom {
+    gap: 2px;
+  }
+
+  .br-panel .btn {
+    padding: 0 12px;
+  }
+}
+
 @media (max-height: 520px) {
   .br-top {
     top: 6px;

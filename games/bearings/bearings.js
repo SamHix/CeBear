@@ -27,6 +27,7 @@
   var panelEl = $("[data-panel]");
   var hintBtn = $("[data-hint]");
   var hintCostEl = $("[data-hint-cost]");
+  var hintSr = $("[data-hint-sr]");
   var confirmBtn = $("[data-confirm]");
   var tipEl = $("[data-tip]");
   var resultEl = $("[data-result]");
@@ -394,6 +395,20 @@
     ensureDealt();
     saveNow();
     showRun();
+    focusGlobe();
+  }
+
+  // Focus moves to the globe so keys work at once. Its focus ring and
+  // crosshair stay hidden until a key is pressed, unless the last input
+  // was already the keyboard.
+  var lastInput = "";
+  document.addEventListener("keydown", function () { lastInput = "key"; }, true);
+  document.addEventListener("pointerdown", function () { lastInput = "pointer"; }, true);
+  canvas.addEventListener("keydown", function () { canvas.classList.remove("is-quiet"); });
+  canvas.addEventListener("blur", function () { canvas.classList.remove("is-quiet"); });
+
+  function focusGlobe() {
+    canvas.classList.toggle("is-quiet", lastInput !== "key");
     canvas.focus({ preventScroll: true });
   }
 
@@ -402,7 +417,7 @@
     if (!run || runOver()) return;
     setupOpen = false;
     showRun();
-    canvas.focus({ preventScroll: true });
+    focusGlobe();
   });
 
   // Home-page status, for today's daily run only.
@@ -615,7 +630,7 @@
     saveNow();
     showPlay({ instant: false });
     render();
-    canvas.focus({ preventScroll: true });
+    focusGlobe();
   }
 
   nextBtn.addEventListener("click", next);
@@ -694,7 +709,7 @@
     if (isDaily()) {
       if (run.day !== frame.today) {
         load();
-        canvas.focus({ preventScroll: true });
+        focusGlobe();
       } else showSetup();
     } else showSetup();
   }
@@ -767,12 +782,16 @@
     hintBtn.setAttribute("aria-pressed", String(!!(run && run.pending.hint)));
     hintBtn.firstChild.nodeValue = run && run.pending.hint ? "Hint used " : "Hint ";
     hintCostEl.textContent = "−" + C.HINT.cost;
-    hintBtn.setAttribute("aria-label", run && run.pending.hint ? "Hint used, costs " + C.HINT.cost + " points" : "Hint, costs " + C.HINT.cost + " points");
+    hintSr.textContent = ", costs " + C.HINT.cost + " points";
     Array.prototype.forEach.call(zoomBtns, function (b) { b.disabled = !!confirming; });
     if (ph !== "play") tipEl.textContent = "";
     else if (confirming) tipEl.textContent = "";
-    else if (!run.pending.pin) tipEl.textContent = "Click the globe to drop your pin.";
-    else tipEl.textContent = "Drag the pin or click elsewhere to move it, then Confirm.";
+    else if (!run.pending.pin) tipEl.textContent = (touchFirst() ? "Tap" : "Click") + " the globe to drop your pin.";
+    else tipEl.textContent = "Drag the pin or " + (touchFirst() ? "tap" : "click") + " elsewhere to move it, then Confirm.";
+  }
+
+  function touchFirst() {
+    return !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
   }
 
   function renderResult() {
@@ -912,7 +931,7 @@
   // ---------- Help ----------
 
   function buildHelp(body) {
-    body.appendChild(el("p", { text: "Find each place on the globe. Drag to spin, scroll or pinch to zoom, and click to drop your pin. Move it all you like, then Confirm." }));
+    body.appendChild(el("p", { text: "Find each place on the globe. Drag to spin, scroll or pinch to zoom, and click or tap to drop your pin. Move it all you like, then Confirm." }));
     var list = el("ul", { className: "br-help-list" });
     [
       "Closer pins score more, up to " + C.MAX + " a place. Anywhere inside the right country scores " + C.MAX + ".",
@@ -941,5 +960,5 @@
       if (!CB.ui.anyDialogOpen()) frame.openStats(frame.finished);
     }, 500);
   }
-  if (!CB.ui.anyDialogOpen() && phase() === "play") canvas.focus({ preventScroll: true });
+  if (!CB.ui.anyDialogOpen() && phase() === "play") focusGlobe();
 })();

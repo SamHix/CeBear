@@ -179,3 +179,23 @@ Each stage of the work in `PLAN.md` ends with a self-audit. This file records wh
 - Leak check: 20 mode runs, clean. axe: clean on a Water result in four themes.
 
 **Kept on purpose:** facts were written for cebear. Contested names (see NEEDS_REVIEW.md) are left out, and the validator fails any name or fact that uses one.
+
+## Stage A-c: Island
+
+**Built:** Island (Medium), 98 islands and island groups from Natural Earth's 1:10m region polygons, with facts written for cebear. Rounds are scored like Water: inside, or within 25 km of the coast, is full marks; otherwise the score falls off with the distance to the coast.
+
+- A few names that are ambiguous on their own say where they are under the name ("South Island, in New Zealand").
+- Names read naturally in sentences ("the Azores", "Svalbard").
+- The validator checks islands as it checks water, and fails any island named like a country round or using a contested name. Water and islands share one id space.
+
+**Pass 1 found:**
+
+1. On small shapes (Bora Bora, Crete, small lakes and straits), the answer's tag sat on top of the shape and hid it, and a pin inside left nothing marking the answer. A shape smaller than a "small country" (25,000 km²) now gets a marker with the tag above it, as small countries do. This applies to Water too.
+2. A stray placeholder line in the island list was caught by review before the build.
+
+**Pass 2 found nothing new.** Checks run:
+
+- `npm test`: 213 tests. They cover every island's outline, label, key and fill; pins inside Borneo, Hawaiʻi Island, Great Britain and Tierra del Fuego; a pin in the Irish Sea scored by distance; articles; and the "in New Zealand" line.
+- Browser: reveals of Borneo, Polynesia (across the date line), Bora Bora, Crete, the Aleutians and Svalbard. No console errors.
+- Mode screen: 11 cards fit without scrolling at 1366×768, 1920×1080 and 1280×720, with room for a third row.
+- Leak check: 22 mode runs, clean. axe: clean on an Island result in four themes.

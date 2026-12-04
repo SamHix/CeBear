@@ -141,6 +141,13 @@
         strikeKm: 1500, borders: true, needs: ["geo"]
       },
       {
+        id: "island", name: "Island", level: "Medium", icon: "island", accent: "#F3D2A2",
+        blurb: "Islands and island groups, large and small.",
+        kinds: ["island"], mix: [[5]], geo: "islands",
+        score: { max: 200, k: 1000, fullKm: 25, hint: 40 },
+        strikeKm: 1500, borders: true, needs: ["geo"]
+      },
+      {
         id: "variety", name: "Variety", level: "Medium", icon: "variety", accent: "#93C8F5",
         blurb: "A mix: countries, cities, and landmarks.",
         kinds: ["country", "city", "landmark"], mix: [[2, 2, 1], [2, 1, 2], [1, 2, 2]],

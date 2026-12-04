@@ -530,3 +530,53 @@ test("Water names read naturally in a sentence", () => {
   assert.equal(m.get("lake-volta").inName, "Lake Volta");
   assert.equal(m.get("great-salt-lake").inName, "the Great Salt Lake");
 });
+
+// ---------- Island: shapes from geo.js ----------
+
+test("Island rounds are areas with an outline, a label inside, and their own key", () => {
+  const m = modes.byId.island;
+  assert.ok(m.available);
+  assert.equal(m.pool.all.length, geo.islands.length);
+  const countryNames = new Set(places.byType.country.map((c) => c.name.toLowerCase()));
+  for (const it of m.pool.all) {
+    assert.equal(it.kind, "island");
+    assert.equal(it.target.type, "area", it.id);
+    assert.ok(it.target.shape.edges.length > 0, it.id + " outline");
+    assert.ok(B.inShape(it.center, it.target.shape), it.id + " label inside");
+    assert.equal(it.country, "geo:" + it.id);
+    assert.ok(["Island", "Islands"].includes(it.prompt.label), it.id + " label");
+    assert.ok(!countryNames.has(it.name.toLowerCase()), it.id + " isn't named like a country round");
+    const whole = fillArea(it.target.shape.polys.map((p) => p.rings));
+    assert.ok(Math.abs(fillArea(B.fillPolygons(it.target.shape)) - whole) <= whole * 0.01 + 1e-6, it.id + " fill");
+  }
+  // Water and Island ids never collide: both live in geo.js.
+  const water = new Set(geo.water.map((w) => w.id));
+  for (const w of geo.islands) assert.ok(!water.has(w.id), w.id);
+});
+
+test("Island: pins inside score full marks; open sea scores by distance to the coast", () => {
+  const m = modes.byId.island;
+  const sc = M.scoreConfig(m.cfg, "island");
+  for (const [id, pin] of [["borneo", [114, 0]], ["hawaii-island", [-155.5, 19.6]], ["great-britain", [-1.5, 53]],
+    ["tierra-del-fuego", [-68.5, -54]]]) {
+    const r = M.scoreItem(world, m.get(id), pin, false, sc);
+    assert.equal(r.how, "inside", id);
+    assert.equal(r.points, sc.max);
+  }
+  // A pin in the Irish Sea, about 100 km off Great Britain's coast.
+  const r = M.scoreItem(world, m.get("great-britain"), [-5.2, 53.9], false, sc);
+  assert.equal(r.how, "outside");
+  assert.ok(r.km > 25 && r.km < 150, "km " + r.km);
+  assert.ok(r.points > 0 && r.points < sc.max);
+});
+
+test("Island names read naturally, and an ambiguous name says where it is", () => {
+  const m = modes.byId.island;
+  assert.equal(m.get("azores").inName, "the Azores");
+  assert.equal(m.get("outer-hebrides").inName, "the Outer Hebrides");
+  assert.equal(m.get("svalbard").inName, "Svalbard");
+  assert.equal(m.get("borneo").inName, "Borneo");
+  assert.equal(m.get("south-island").inName, "the South Island");
+  assert.equal(m.get("south-island").prompt.sub, "in New Zealand");
+  assert.equal(m.get("borneo").prompt.sub, "");
+});

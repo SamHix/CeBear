@@ -797,13 +797,17 @@
       globe.setAnswer({ at: f.label, name: it.name, centered: !f.small });
     } else if (it.target.type === "area" || it.target.type === "line") {
       // A sea, island, or range is tinted and outlined; a river is drawn
-      // over. The name sits on the shape.
+      // over. The name sits on the shape, or above it when the shape is as
+      // small as a small country (which also gets a marker, so a pin
+      // inside it doesn't hide the answer).
+      var smallShape = it.target.type === "area" && it.km2 < C.SMALL.areaKm2;
       globe.setHighlight([]);
       globe.setShape(it.target.shape);
       caps.push({ center: it.center, radius: Math.min(it.extent, Math.PI / 2) });
-      globe.setTruth(r.target, { pulse: animated && !!r.target });
+      var spot = r.target || (smallShape ? it.center : null);
+      globe.setTruth(spot, { pulse: animated && !!spot });
       if (r.target) points.push(r.target);
-      globe.setAnswer({ at: it.center, name: it.name, centered: it.target.type === "area" });
+      globe.setAnswer({ at: it.center, name: it.name, centered: it.target.type === "area" && !smallShape });
     } else {
       globe.setHighlight([]);
       globe.setTruth(it.target.at, { pulse: animated });

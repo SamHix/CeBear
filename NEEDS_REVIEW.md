@@ -7,7 +7,7 @@ These are facts and choices I couldn't settle with certainty, so I left them out
 These names or places are disputed, or their naming is contested. They aren't in any mode's pool.
 
 - **Water.** Sea of Japan / East Sea, Persian Gulf / Arabian Gulf, Gulf of Mexico (renamed in some official US usage in 2025), and the South China Sea (overlapping claims). The Sea of Azov is also left out, because who controls its coast is disputed. The validator fails any water name or fact that uses one of these names.
-- **Islands.** Falkland Islands / Islas Malvinas, the Kuril Islands, the Spratly and Paracel Islands, Senkaku / Diaoyu, Dokdo / Takeshima, and Taiwan.
+- **Islands.** Falkland Islands / Islas Malvinas, the Kuril Islands, the Spratly and Paracel Islands, Senkaku / Diaoyu, Dokdo / Takeshima, and Taiwan. Also left out: the Chagos Archipelago (sovereignty agreed to pass to Mauritius, not yet settled when this was written), South Georgia and the South Sandwich Islands (claimed by Argentina), Socotra (contested control within Yemen), Mayotte (claimed by Comoros), Bougainville (moving toward independence from Papua New Guinea), the islands of Antarctica (under territorial claims), and Fraser Island (renamed K'gari in 2023, and both names are in use). The validator fails any island name or fact that uses one of these names.
 - **Capitals.** The Capital mode has no round for these countries:
   - *Split between cities:* Bolivia (Sucre and La Paz), South Africa (Pretoria, Cape Town and Bloemfontein), the Netherlands (Amsterdam, with the government in The Hague), Benin (Porto-Novo and Cotonou), Côte d'Ivoire (Yamoussoukro and Abidjan), Sri Lanka (Sri Jayawardenepura Kotte and Colombo), Malaysia (Kuala Lumpur and Putrajaya), Eswatini (Mbabane and Lobamba).
   - *Moved, or moving:* Tanzania (Dodoma; Natural Earth still marks Dar es Salaam), Burundi (Gitega; Natural Earth marks Bujumbura), Myanmar (Naypyidaw), Indonesia (Nusantara), Egypt (the New Administrative Capital), Equatorial Guinea (Ciudad de la Paz), Palau (Ngerulmud, in Melekeok state).
@@ -30,3 +30,10 @@ Facts that named a contested sea now avoid it: "the Gulf" for the Persian / Arab
 - **Left out for the data, not the name:** the Drake Passage (Natural Earth's shape has no area at this scale).
 - **Lake Maracaibo** is in Natural Earth's marine areas rather than its lakes; it's used from there.
 - **Facts worth a second look:** the Southern Ocean ("carried by the largest ocean current on Earth"), Lake Baikal, Lake Titicaca, Lake Volta ("one of the largest reservoirs in the world by area") and the Bay of Fundy (tides). Each is something I'm confident of, but they're the claims most worth checking.
+
+## Island mode
+
+- **Island groups are Natural Earth's envelopes.** For a group (the Azores, the Galápagos, Polynesia), Natural Earth draws an outline around the islands and the sea between them, and a pin anywhere inside it counts. The result draws that outline, so what you see is what was scored.
+- **Islands named like a country round are left out** (Iceland, Madagascar, Cuba, Sri Lanka, Jamaica, Cyprus, Malta, Mauritius, Puerto Rico, Greenland, Ireland, Trinidad, and island countries as groups, such as Japan or Fiji), so Island never repeats a Country round. The validator fails any island that shares a country round's name.
+- **Natural Earth "islands" that aren't** are left out: Labrador, Nova Scotia, the Darién Gap and the Peloponnese.
+- **Facts worth a second look:** Banks Island ("a large share of the world's musk oxen"), Marajó ("about the size of Switzerland"), the Bijagós ("about 88 islands"), the Marquesas ("among the island groups farthest from any continent"), the Tuamotus ("the largest chain of atolls in the world") and the Aleutians ("about 1,900 km").

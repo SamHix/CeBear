@@ -280,7 +280,8 @@
         country: "geo:" + g.id,
         difficulty: g.difficulty,
         fact: g.fact,
-        extent: shape ? extentOf(shape, g.at) : 0
+        extent: shape ? extentOf(shape, g.at) : 0,
+        km2: g.km2 || 0
       };
     });
   }
@@ -296,7 +297,8 @@
   }
 
   var GEO_SOURCES = {
-    water: function (geo, modeId) { return geoItems(geo.water, geo.q, modeId, function () { return "water"; }); }
+    water: function (geo, modeId) { return geoItems(geo.water, geo.q, modeId, function () { return "water"; }); },
+    islands: function (geo, modeId) { return geoItems(geo.islands, geo.q, modeId, function () { return "island"; }); }
   };
 
   // A pool of items: { all, byId, byType }, the shape BearingsCore's daily

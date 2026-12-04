@@ -388,6 +388,133 @@ function labelPoint(polys) {
   return [Math.round(best[0] * 100) / 100, Math.round(best[1] * 100) / 100];
 }
 
+/*
+ * Islands: [id, name, what, difficulty, Natural Earth names, fact, options]
+ *   what     the prompt's label: Island or Islands
+ *   names    1:10m region polygons (Island and Island group); NAME@REGION
+ *            picks one of two features with the same name
+ *   options  { the: true } for a name read with "the" (groups always are),
+ *            { sub } for a line under the name when the name alone is
+ *            ambiguous
+ *
+ * Left out on purpose: islands that share a name with a country round
+ * (Iceland, Madagascar, Cuba, Sri Lanka, Jamaica, Cyprus, Malta,
+ * Mauritius, Puerto Rico, Greenland, Ireland, Trinidad, and island
+ * countries such as Japan or Fiji as groups), disputed or sensitive ones
+ * (Taiwan, the Falklands / Malvinas, the Kurils, the Spratly and Paracel
+ * Islands, the Chagos Archipelago, South Georgia and the South Sandwich
+ * Islands, Socotra, Mayotte, Bougainville), islands of Antarctica (under
+ * territorial claims), Fraser Island (renamed K'gari in 2023), and
+ * Natural Earth "islands" that aren't (Labrador, Nova Scotia, the Darién
+ * Gap, the Peloponnese).
+ */
+var ISLANDS = [
+  // Large islands
+  ["new-guinea", "New Guinea", "Island", 1, ["NEW GUINEA"], "New Guinea is the second-largest island on Earth, shared by Indonesia and Papua New Guinea."],
+  ["borneo", "Borneo", "Island", 1, ["BORNEO"], "Borneo is the only island divided among three countries: Indonesia, Malaysia, and Brunei."],
+  ["baffin-island", "Baffin Island", "Island", 2, ["BAFFIN ISLAND"], "Baffin Island, in Canada's Arctic, is the fifth-largest island in the world."],
+  ["sumatra", "Sumatra", "Island", 1, ["SUMATRA"], "Sumatra is the largest island wholly in Indonesia, and the equator crosses it."],
+  ["honshu", "Honshu", "Island", 1, ["HONSH\u00dc"], "Honshu is Japan's largest island, home to Tokyo, Osaka, and Kyoto."],
+  ["victoria-island", "Victoria Island", "Island", 3, ["VICTORIA ISLAND"], "Victoria Island, in Canada's Arctic, is split between the Northwest Territories and Nunavut."],
+  ["great-britain", "Great Britain", "Island", 1, ["GREAT BRITAIN"], "Great Britain holds England, Scotland, and Wales, and is Europe's largest island."],
+  ["ellesmere-island", "Ellesmere Island", "Island", 3, ["ELLESMERE  ISLAND"], "Ellesmere Island is Canada's northernmost island, reaching past 83\u00b0N."],
+  ["sulawesi", "Sulawesi", "Island", 2, ["SULAWESI"], "Sulawesi, in Indonesia, has an unusual shape: four long arms reaching into the sea."],
+  ["south-island", "South Island", "Island", 2, ["SOUTH ISLAND"], "New Zealand's South Island is the larger of its two main islands, with the Southern Alps along its length.", { the: true, sub: "in New Zealand" }],
+  ["java", "Java", "Island", 1, ["JAVA"], "Java, in Indonesia, is the most populous island on Earth, home to Jakarta."],
+  ["north-island", "North Island", "Island", 2, ["NORTH ISLAND"], "New Zealand's North Island holds Auckland and the capital, Wellington.", { the: true, sub: "in New Zealand" }],
+  ["newfoundland", "Newfoundland", "Island", 2, ["ISLAND OF NEWFOUNDLAND"], "Norse sailors reached Newfoundland about 1,000 years ago, at L'Anse aux Meadows."],
+  ["luzon", "Luzon", "Island", 2, ["LUZON"], "Luzon is the largest island of the Philippines and home to Manila."],
+  ["mindanao", "Mindanao", "Island", 2, ["MINDANAO"], "Mindanao is the Philippines' second-largest island, in the south of the country."],
+  ["hokkaido", "Hokkaido", "Island", 2, ["HOKKAID\u00d6"], "Hokkaido is the northernmost of Japan's main islands; Sapporo is its largest city."],
+  ["sakhalin", "Sakhalin", "Island", 2, ["SAKHALIN"], "Sakhalin, north of Japan's Hokkaido, is Russia's largest island."],
+  ["hispaniola", "Hispaniola", "Island", 1, ["HISPANIOLA"], "Hispaniola, in the Caribbean, is shared by Haiti and the Dominican Republic."],
+  ["banks-island", "Banks Island", "Island", 3, ["BANKS ISLAND"], "Banks Island, in Canada's Arctic, is home to a large share of the world's musk oxen."],
+  ["tasmania", "Tasmania", "Island", 1, ["TASMANIA"], "Tasmania is an Australian state, across the Bass Strait from the mainland."],
+  ["tierra-del-fuego", "Tierra del Fuego", "Island", 2, ["TIERRA DEL FUEGO"], "Tierra del Fuego, at the southern tip of South America, is shared by Argentina and Chile."],
+  ["hainan", "Hainan", "Island", 2, ["HAINAN"], "Hainan is a tropical island province at China's southern edge."],
+  ["kyushu", "Kyushu", "Island", 2, ["KY\u00dcSH\u00dc"], "Kyushu is the southernmost of Japan's four main islands."],
+  ["shikoku", "Shikoku", "Island", 3, ["SHIKOKU"], "Shikoku is the smallest of Japan's four main islands."],
+  ["vancouver-island", "Vancouver Island", "Island", 2, ["Vancouver Island"], "Vancouver Island holds Victoria, the capital of British Columbia; the city of Vancouver is on the mainland."],
+  ["timor", "Timor", "Island", 2, ["TIMOR"], "Timor is divided between Timor-Leste and Indonesia."],
+  // Europe
+  ["sicily", "Sicily", "Island", 1, ["Sicilia"], "Sicily is the largest island in the Mediterranean, and home to Mount Etna."],
+  ["sardinia", "Sardinia", "Island", 2, ["Sardegna"], "Sardinia, west of mainland Italy, is the Mediterranean's second-largest island."],
+  ["corsica", "Corsica", "Island", 2, ["Corse"], "Corsica is a French island in the Mediterranean, where Napoleon was born."],
+  ["crete", "Crete", "Island", 1, ["Crete"], "Crete is Greece's largest island, once the home of the Minoan civilization."],
+  ["zealand", "Zealand", "Island", 3, ["Zealand"], "Zealand is Denmark's largest island, and home to Copenhagen."],
+  ["mallorca", "Mallorca", "Island", 2, ["Mallorca"], "Mallorca is the largest of Spain's Balearic Islands."],
+  ["ibiza", "Ibiza", "Island", 3, ["Ibiza"], "Ibiza is one of Spain's Balearic Islands, south-west of Mallorca."],
+  ["gotland", "Gotland", "Island", 3, ["Gotland"], "Gotland is Sweden's largest island, out in the Baltic Sea."],
+  ["saaremaa", "Saaremaa", "Island", 3, ["Saaremaa"], "Saaremaa is Estonia's largest island."],
+  ["lesbos", "Lesbos", "Island", 3, ["Lesbos"], "Lesbos is a Greek island in the north-east Aegean, close to the coast of Turkey."],
+  ["rhodes", "Rhodes", "Island", 2, ["Rhodes"], "Rhodes, a Greek island, was home to the Colossus, one of the Seven Wonders of the Ancient World."],
+  ["madeira", "Madeira", "Island", 2, ["Madeira"], "Madeira, a Portuguese island in the Atlantic, gives its name to a fortified wine."],
+  ["tenerife", "Tenerife", "Island", 2, ["Tenerife"], "Tenerife is the largest of the Canary Islands, and rises to Mount Teide, Spain's highest peak."],
+  ["lofoten", "Lofoten", "Islands", 2, ["Lofoten"], "Lofoten, in northern Norway, is known for steep peaks rising straight from the sea."],
+  ["jan-mayen", "Jan Mayen", "Island", 3, ["Jan Mayen"], "Jan Mayen is a remote Norwegian island in the Arctic, crowned by the volcano Beerenberg."],
+  ["svalbard", "Svalbard", "Islands", 2, ["SVALBARD"], "Svalbard is a Norwegian archipelago in the Arctic, home to the Global Seed Vault."],
+  ["novaya-zemlya", "Novaya Zemlya", "Islands", 3, ["NOVAYA ZEMLYA"], "Novaya Zemlya, in Russia's Arctic, was the site of the largest nuclear test ever, in 1961."],
+  ["franz-josef-land", "Franz Josef Land", "Islands", 3, ["FRANZ JOSEF LAND"], "Franz Josef Land is a Russian archipelago, one of the northernmost in the world."],
+  ["outer-hebrides", "Outer Hebrides", "Islands", 3, ["Outer Hebrides"], "The Outer Hebrides, off Scotland's west coast, are a stronghold of the Gaelic language."],
+  ["shetland", "Shetland", "Islands", 2, ["Shetland Is."], "Shetland is the northernmost part of the United Kingdom."],
+  ["orkney", "Orkney", "Islands", 2, ["Orkney Is."], "Orkney, off Scotland's north coast, holds Neolithic sites such as Skara Brae."],
+  ["frisian-islands", "Frisian Islands", "Islands", 3, ["Frisian Is."], "The Frisian Islands line the North Sea coast of the Netherlands, Germany, and Denmark."],
+  ["cyclades", "Cyclades", "Islands", 2, ["Cyclades"], "The Cyclades are a ring of Greek islands in the Aegean, including Mykonos and Santorini."],
+  ["ionian-islands", "Ionian Islands", "Islands", 3, ["Ionian Is."], "The Ionian Islands lie off Greece's west coast; Corfu is the best known."],
+  ["azores", "Azores", "Islands", 2, ["A\u00c7ORES"], "The Azores are Portuguese islands in the mid-Atlantic, on the Mid-Atlantic Ridge."],
+  ["canary-islands", "Canary Islands", "Islands", 1, ["ISLAS CANARIAS"], "The Canary Islands are a Spanish archipelago off north-west Africa."],
+  // Asia
+  ["jeju", "Jeju", "Island", 2, ["Cheju I."], "Jeju, off South Korea's south coast, is a volcanic island topped by Hallasan."],
+  ["bali", "Bali", "Island", 1, ["Bali"], "Bali is mostly Hindu, unlike the rest of Indonesia."],
+  ["lombok", "Lombok", "Island", 3, ["Lombok"], "Lombok lies just east of Bali, across the Lombok Strait."],
+  ["flores", "Flores", "Island", 3, ["Flores@Asia"], "Flores lies just east of Komodo, and Komodo dragons live on both.", { sub: "in Indonesia" }],
+  ["palawan", "Palawan", "Island", 2, ["Palawan"], "Palawan is the long, thin island at the Philippines' western edge."],
+  ["leyte", "Leyte", "Island", 3, ["Leyte"], "Leyte, in the Philippines, gave its name to one of the largest naval battles in history, in 1944."],
+  ["phuket", "Phuket", "Island", 2, ["Phuket I."], "Phuket is Thailand's largest island, on the Andaman Sea."],
+  ["okinawa", "Okinawa", "Island", 2, ["Okinawa"], "Okinawa is the largest of Japan's Ryukyu Islands."],
+  ["ryukyu-islands", "Ryukyu Islands", "Islands", 3, ["RY\u00dcKY\u00dc ISLANDS"], "The Ryukyu Islands stretch about 1,000 km south-west from Kyushu."],
+  ["maluku-islands", "Maluku Islands", "Islands", 2, ["MOLUCCAS"], "Indonesia's Maluku Islands are the original Spice Islands, home of nutmeg and cloves."],
+  ["andaman-islands", "Andaman Islands", "Islands", 2, ["ANDAMAN ISLANDS"], "The Andaman Islands, in the Bay of Bengal, are part of India."],
+  ["nicobar-islands", "Nicobar Islands", "Islands", 3, ["NICOBAR ISLANDS"], "The Nicobar Islands are part of India, south of the Andamans."],
+  ["lakshadweep", "Lakshadweep", "Islands", 3, ["Laccadive Islands"], "Lakshadweep, a scatter of coral islands off India's south-west coast, is its smallest union territory."],
+  ["wrangel-island", "Wrangel Island", "Island", 3, ["Wrangel I."], "Wrangel Island, in Russia's Arctic, was home to the last known mammoths, about 4,000 years ago."],
+  // Africa and the Indian Ocean
+  ["zanzibar", "Zanzibar", "Island", 2, ["Zanzibar I."], "Zanzibar, off Tanzania, was long a center of the spice trade, especially in cloves."],
+  ["bioko", "Bioko", "Island", 3, ["Bioko"], "Bioko is part of Equatorial Guinea, though it lies much closer to Cameroon."],
+  ["reunion", "R\u00e9union", "Island", 2, ["Reunion"], "R\u00e9union, a French island east of Madagascar, has one of the world's most active volcanoes."],
+  ["bijagos", "Bijag\u00f3s Islands", "Islands", 3, ["Arquip\u00e9lago dos Bijag\u00f3s"], "The Bijag\u00f3s are an archipelago of about 88 islands off Guinea-Bissau."],
+  ["kerguelen", "Kerguelen Islands", "Islands", 3, ["\u00celes Kerguelen"], "The Kerguelen Islands, French islands in the far south of the Indian Ocean, are among the most remote on Earth."],
+  // The Americas
+  ["long-island", "Long Island", "Island", 2, ["Long I."], "Long Island stretches east from New York City, and holds Brooklyn and Queens."],
+  ["cape-breton-island", "Cape Breton Island", "Island", 3, ["Cape Breton Island"], "Cape Breton Island is part of Nova Scotia, on Canada's Atlantic coast."],
+  ["prince-edward-island", "Prince Edward Island", "Island", 2, ["Prince Edward I."], "Prince Edward Island is Canada's smallest province, linked to the mainland by the Confederation Bridge."],
+  ["kodiak-island", "Kodiak Island", "Island", 3, ["Kodiak Island"], "Kodiak Island, in Alaska, gives its name to the Kodiak bear, one of the largest bears."],
+  ["devon-island", "Devon Island", "Island", 3, ["Devon Island"], "Devon Island, in Canada's Arctic, is the largest uninhabited island on Earth."],
+  ["haida-gwaii", "Haida Gwaii", "Islands", 3, ["Haida Gwaii"], "Haida Gwaii, off British Columbia, is the homeland of the Haida people."],
+  ["alexander-archipelago", "Alexander Archipelago", "Islands", 3, ["Alexander Archipelago"], "The Alexander Archipelago lines the coast of Alaska's panhandle."],
+  ["aleutian-islands", "Aleutian Islands", "Islands", 2, ["ALEUTIAN ISLANDS"], "The Aleutian Islands curve west from Alaska for about 1,900 km."],
+  ["chiloe", "Chilo\u00e9", "Island", 3, ["Isla de Chilo\u00e9"], "Chilo\u00e9, off southern Chile, is known for its wooden churches."],
+  ["marajo", "Maraj\u00f3", "Island", 3, ["Ilha de Maraj\u00f3"], "Maraj\u00f3 sits at the mouth of the Amazon and is about the size of Switzerland."],
+  ["galapagos", "Gal\u00e1pagos Islands", "Islands", 1, ["ARCHIPI\u00c9LAGO DE COL\u00d3N"], "The Gal\u00e1pagos Islands, part of Ecuador, shaped Charles Darwin's thinking on evolution."],
+  ["juan-fernandez", "Juan Fern\u00e1ndez Islands", "Islands", 3, ["Islas Juan Fernandez"], "Chile's Juan Fern\u00e1ndez Islands were home to the castaway whose story inspired Robinson Crusoe."],
+  // The Pacific
+  ["hawaii-island", "Hawai\u02bbi Island", "Island", 1, ["Hawai\u2018i"], "Hawai\u02bbi Island, the Big Island, holds the volcanoes Mauna Kea and K\u012blauea."],
+  ["maui", "Maui", "Island", 2, ["Maui"], "Maui, in Hawai\u02bbi, rises to the volcano Haleakal\u0101."],
+  ["oahu", "O\u02bbahu", "Island", 2, ["O\u2018ahu"], "O\u02bbahu, in Hawai\u02bbi, holds Honolulu and Pearl Harbor."],
+  ["kauai", "Kaua\u02bbi", "Island", 3, ["Kaua\u2018i"], "Kaua\u02bbi, Hawai\u02bbi's Garden Isle, is known for the cliffs of the N\u0101 Pali Coast."],
+  ["tahiti", "Tahiti", "Island", 2, ["Tahiti"], "Tahiti is the largest island of French Polynesia."],
+  ["bora-bora", "Bora Bora", "Island", 2, ["Bora Bora"], "Bora Bora, in French Polynesia, is ringed by a lagoon and a barrier reef."],
+  ["tuamotu", "Tuamotu Islands", "Islands", 3, ["ARCHIPEL DES TUAMOTU"], "The Tuamotus, in French Polynesia, are the largest chain of atolls in the world."],
+  ["marquesas", "Marquesas Islands", "Islands", 3, ["\u00ceLES MARQUESAS"], "The Marquesas, in French Polynesia, are among the island groups farthest from any continent."],
+  ["guadalcanal", "Guadalcanal", "Island", 3, ["Guadalcanal"], "Guadalcanal holds Honiara, the capital of the Solomon Islands."],
+  ["viti-levu", "Viti Levu", "Island", 3, ["Viti Levu"], "Viti Levu is Fiji's largest island, and home to the capital, Suva."],
+  ["new-britain", "New Britain", "Island", 3, ["NEW BRITAIN"], "New Britain is the largest island of Papua New Guinea's Bismarck Archipelago."],
+  ["kangaroo-island", "Kangaroo Island", "Island", 3, ["Kangaroo I."], "Kangaroo Island, off South Australia, is the country's third-largest island."],
+  ["chatham-islands", "Chatham Islands", "Islands", 3, ["Chatham Islands"], "The Chatham Islands lie about 800 km east of New Zealand's mainland."],
+  ["polynesia", "Polynesia", "Islands", 2, ["POLYNESIA"], "Polynesia is a vast triangle of islands with corners at Hawai\u02bbi, New Zealand, and Easter Island."],
+  ["melanesia", "Melanesia", "Islands", 2, ["MELANESIA"], "Melanesia stretches from New Guinea east to Fiji."]
+];
+
 // ---------- Building ----------
 
 function byName(features, key) {
@@ -427,13 +554,44 @@ function buildWater(problems) {
   }).filter(Boolean);
 }
 
+function buildIslands(problems) {
+  var regions = source("regions").features.filter(function (f) { return /^Island/.test(f.properties.FEATURECLA); });
+  var named = byName(regions, "NAME");
+  return ISLANDS.map(function (w) {
+    var opts = w[6] || {};
+    var feats = [];
+    w[4].forEach(function (n) {
+      var parts = n.split("@");
+      var list = (named[parts[0]] || []).filter(function (f) { return !parts[1] || f.properties.REGION === parts[1]; });
+      if (list.length !== 1) problems.push("islands " + w[0] + ": " + list.length + " Natural Earth features named " + n);
+      else feats.push(list[0]);
+    });
+    var polys = [];
+    feats.forEach(function (f) { polys = polys.concat(polygonsOf(f.geometry)); });
+    if (!polys.length) return null;
+    var area = encodeArea(polys);
+    if (!area.encoded.length) {
+      problems.push("islands " + w[0] + ": nothing left after simplifying");
+      return null;
+    }
+    // "the Azores", "the Outer Hebrides", but "Svalbard" and "Borneo".
+    var the = opts.the !== undefined ? opts.the : w[2] === "Islands" && /(Islands|Archipelago|s)$/.test(w[1]);
+    return {
+      id: w[0], name: w[1], what: w[2], difficulty: w[3], fact: w[5], sub: opts.sub || undefined,
+      the: the || undefined,
+      at: labelPoint(area.polys), km2: area.km2, area: area.encoded, edge: area.edge || undefined
+    };
+  }).filter(Boolean);
+}
+
 function main() {
   d3 = require(path.join(ROOT, "node_modules/d3-geo"));
   var problems = [];
   var data = {
     source: "Natural Earth 1:10m marine areas and regions, 1:50m lakes, 1:10m rivers and elevation points (public domain)",
     q: Q,
-    water: buildWater(problems)
+    water: buildWater(problems),
+    islands: buildIslands(problems)
   };
   if (problems.length) {
     console.error(problems.join("\n"));
@@ -458,6 +616,7 @@ function main() {
   ].join("\n");
   fs.writeFileSync(path.join(ROOT, "games/bearings/geo.js"), out);
   console.log("Water   " + data.water.length);
+  console.log("Islands " + data.islands.length);
   console.log("geo.js  " + (out.length / 1024).toFixed(0) + " KB");
 }
 

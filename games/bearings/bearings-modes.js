@@ -46,7 +46,7 @@
   var KIND_LABELS = {
     country: "Country", city: "City", landmark: "Landmark", capital: "Capital",
     halfway: "Halfway between", antipode: "Opposite of", land: "Coordinates", sea: "Coordinates",
-    water: "Water", island: "Island", peak: "Peak", range: "Range", river: "River"
+    flag: "Flag", water: "Water", island: "Island", peak: "Peak", range: "Range", river: "River"
   };
 
   /*
@@ -327,8 +327,8 @@
 
   /*
    * Builds every mode from the loaded data.
-   *   sources  { places } (BearingsCore.loadPlaces), and geo (geo.js) for
-   *            the shape modes
+   *   sources  { places } (BearingsCore.loadPlaces), geo (geo.js) for the
+   *            shape modes, and flags (flags.js) for Flag
    *   world    BearingsCore.loadBorders
    * Returns { list, byId }. A mode whose data is missing, or that has too
    * few places for a day, has available: false.
@@ -343,6 +343,20 @@
       // the page doesn't wait for them.
       if (places && cfg.generate) {
         return makeMode(cfg, function () { return makePool(GENERATORS[cfg.generate](places, world, cfg.id)); }, world, null);
+      }
+      // Flag: the countries with a flag in flags.js, asked by their flag.
+      if (cfg.flags) {
+        var flagItems = [];
+        if (places && sources.flags) {
+          (places.byType.country || []).forEach(function (p) {
+            var spec = sources.flags[p.country];
+            if (!spec || !B.flagShapes(spec)) return;
+            var it = placeItem(p, places, cfg.id);
+            it.prompt = { label: KIND_LABELS.flag, text: "Whose flag is this?", sub: spec.desc, flag: p.country };
+            flagItems.push(it);
+          });
+        }
+        return makeMode(cfg, makePool(flagItems), world, null);
       }
       // So are shapes from geo.js.
       if (cfg.geo) {

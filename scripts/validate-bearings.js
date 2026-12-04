@@ -231,9 +231,36 @@ Object.keys(GEO_KINDS).forEach(function (group) {
   });
 });
 
+// ---------- flags.js: Flag mode ----------
+
+var flags = require(path.join(__dirname, "../games/bearings/flags.js"));
+var countryByCode = {};
+places.byType.country.forEach(function (c) { countryByCode[c.country] = c; });
+var HEX = /^#[0-9A-F]{6}$/;
+Object.keys(flags).forEach(function (code) {
+  var f = flags[code], at = "flags " + code;
+  var country = countryByCode[code];
+  if (!country) errors.push(at + ": no country round has this code");
+  if (!B.flagShapes(f)) { errors.push(at + ": a layer can't be read"); return; }
+  if (!(f.size[0] > 0 && f.size[1] > 0)) errors.push(at + ": bad size");
+  if (!f.desc || f.desc.length > 140 || !/\.$/.test(f.desc)) errors.push(at + ": description missing, too long, or without a full stop");
+  // The description is shown during the round, so it never names a place.
+  if (country) {
+    [country.name].concat(country.alt || []).forEach(function (n) {
+      if (f.desc.toLowerCase().indexOf(n.toLowerCase()) >= 0) errors.push(at + ": description names " + n);
+    });
+  }
+  // Every color is written the same way, and every layer is inside the flag.
+  JSON.stringify(f.draw).replace(/"(#[^"]*)"/g, function (m, c) {
+    if (!HEX.test(c)) errors.push(at + ": color " + c + " isn't #RRGGBB");
+    return m;
+  });
+});
+console.log("  flags " + Object.keys(flags).length);
+
 // Each mode: how many places it can ask, by kind and difficulty.
 var M = require(path.join(__dirname, "../games/bearings/bearings-modes.js"));
-var modes = M.buildModes({ places: places, geo: geo }, world);
+var modes = M.buildModes({ places: places, geo: geo, flags: flags }, world);
 console.log("\nModes");
 modes.list.forEach(function (m) {
   var kinds = Object.keys(m.pool.byType).map(function (k) { return k + " " + m.pool.byType[k].length; }).join(", ");

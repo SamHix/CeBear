@@ -95,7 +95,9 @@
      *   strikeKm          Unlimited Endless: a pin farther off is a strike
      *   geo               its rounds are shapes from geo.js: water,
      *                     islands, or relief
-     *   generate          makes its rounds from the cities rather than
+     *   flags             its rounds are the countries with a flag in
+ *                     flags.js, shown as the flag
+ *   generate          makes its rounds from the cities rather than
      *                     listing them: halfway, antipode, or coords
      *   notCapitals       true leaves out cities that the Capital mode asks
      *   borders           false hides country borders while a round is
@@ -132,6 +134,13 @@
         kinds: ["landmark"], mix: [[5]],
         score: { max: 200, k: 1000, fullKm: 5, hint: 40 },
         strikeKm: 1500, borders: true, needs: []
+      },
+      {
+        id: "flag", name: "Flag", level: "Medium", icon: "flag", accent: "#F6A96B",
+        blurb: "See a flag, then find its country.",
+        kinds: ["country"], mix: [[5]], flags: true,
+        score: { max: 200, k: 1500, fullKm: 0, hint: 40, reachKm: 100 },
+        strikeKm: 2000, borders: true, needs: ["flags"]
       },
       {
         id: "water", name: "Water", level: "Medium", icon: "water", accent: "#8FB8F7",

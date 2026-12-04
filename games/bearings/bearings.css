@@ -281,6 +281,28 @@
   display: none;
 }
 
+/* Flag mode: the flag beside the question */
+.br-prompt--flag {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  text-align: left;
+}
+
+.br-flag[hidden] {
+  display: none;
+}
+
+.br-flag svg {
+  display: block;
+  width: auto;
+  max-width: 128px;
+  height: 64px;
+  border-radius: 3px;
+  /* A hairline edge, so white flags still show on light themes */
+  box-shadow: 0 0 0 1px var(--line);
+}
+
 .br-kind {
   display: inline-flex;
   align-items: center;
@@ -1243,6 +1265,10 @@
 
   .br-clue {
     display: none;
+  }
+
+  .br-flag svg {
+    height: 44px;
   }
 
   .br-dock {

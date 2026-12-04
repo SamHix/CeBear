@@ -31,6 +31,8 @@
   var kindEl = $("[data-kind]");
   var nameEl = $("[data-name]");
   var clueEl = $("[data-clue]");
+  var promptEl = $("[data-prompt]");
+  var flagEl = $("[data-flag]");
   var totalEl = $("[data-total]");
   var strikesEl = $("[data-strikes]");
   var panelEl = $("[data-panel]");
@@ -155,7 +157,7 @@
   try {
     world = B.loadBorders(window.CB_BEARINGS_BORDERS);
     places = B.loadPlaces(window.CB_BEARINGS_PLACES, world);
-    modes = M.buildModes({ places: places, geo: window.CB_BEARINGS_GEO || null }, world);
+    modes = M.buildModes({ places: places, geo: window.CB_BEARINGS_GEO || null, flags: window.CB_BEARINGS_FLAGS || null }, world);
   } catch (e) {
     world = null;
   }
@@ -843,7 +845,7 @@
   function cardInsets(forResult) {
     var box = canvas.getBoundingClientRect();
     var inset = { top: 0, bottom: 0 };
-    var prompt = $("[data-prompt]").getBoundingClientRect();
+    var prompt = promptEl.getBoundingClientRect();
     if (prompt.height) inset.top = Math.max(0, prompt.bottom - box.top + 8);
     var dock = forResult ? Math.min(190, box.height * 0.3) : box.bottom - panelEl.getBoundingClientRect().top + 30;
     inset.bottom = Math.max(0, dock);
@@ -1080,6 +1082,33 @@
     kindEl.setAttribute("data-kind-type", it.kind);
     nameEl.textContent = it.prompt.text;
     clueEl.textContent = it.prompt.sub || "";
+    renderFlag(it.prompt.flag);
+  }
+
+  // Flag mode: the flag beside the question. Its description is the line
+  // under the question, so screen readers get it from the picture and the
+  // line is hidden from them.
+  function renderFlag(code) {
+    var spec = code && window.CB_BEARINGS_FLAGS ? window.CB_BEARINGS_FLAGS[code] : null;
+    var shapes = spec ? B.flagShapes(spec) : null;
+    promptEl.classList.toggle("br-prompt--flag", !!shapes);
+    flagEl.hidden = !shapes;
+    flagEl.textContent = "";
+    if (shapes) clueEl.setAttribute("aria-hidden", "true");
+    else clueEl.removeAttribute("aria-hidden");
+    if (!shapes) return;
+    var NS = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 " + shapes.width + " " + shapes.height);
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "Flag: " + spec.desc);
+    svg.setAttribute("focusable", "false");
+    shapes.nodes.forEach(function (n) {
+      var e = document.createElementNS(NS, n.tag);
+      Object.keys(n.attrs).forEach(function (k) { e.setAttribute(k, n.attrs[k]); });
+      svg.appendChild(e);
+    });
+    flagEl.appendChild(svg);
   }
 
   function renderControls() {

@@ -198,6 +198,11 @@ games end with a score instead of a win or loss, and Snug has no hints.
         show the best for each length and the last 20 runs.
   - [ ] With colorblind mode on, the pin is orange and the true spot blue,
         and the distance bands run blue to orange.
+  - [ ] Flag mode: the flag shows beside "Whose flag is this?" with a
+        written description under it, and white flags have a thin edge in
+        the light theme. After Confirm the country is named and tinted.
+        To compare every flag with a reference set, see the top of
+        `scripts/check-bearings-flags.js`.
 
 ## Edge cases
 

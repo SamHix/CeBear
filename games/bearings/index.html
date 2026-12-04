@@ -38,9 +38,12 @@
               <ol class="br-pips" data-pips aria-label="Rounds"></ol>
             </div>
             <section class="br-prompt" data-prompt aria-labelledby="br-name">
-              <p class="br-kind" data-kind></p>
-              <h2 class="br-name" id="br-name" data-name tabindex="-1"></h2>
-              <p class="br-clue" data-clue></p>
+              <div class="br-flag" data-flag hidden></div>
+              <div class="br-prompt__text">
+                <p class="br-kind" data-kind></p>
+                <h2 class="br-name" id="br-name" data-name tabindex="-1"></h2>
+                <p class="br-clue" data-clue></p>
+              </div>
             </section>
             <div class="br-tally">
               <p class="br-total" data-total></p>
@@ -114,6 +117,7 @@
   <script src="borders.js"></script>
   <script src="places.js"></script>
   <script src="geo.js"></script>
+  <script src="flags.js"></script>
   <script src="bearings-core.js"></script>
   <script src="bearings-modes.js"></script>
   <script src="bearings-globe.js"></script>

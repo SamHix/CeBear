@@ -1091,9 +1091,102 @@
     return results.map(function (r) { return C.BANDS[r.band].emoji; }).join("");
   }
 
+  // ==========================================================================
+  // Flags (flags.js)
+  // ==========================================================================
+
+  var FLAG_LAYERS = { h: 2, v: 2, rect: 6, poly: 3, circle: 5, semi: 6, star: 5, band: 7 };
+
+  function fmt(n) {
+    return String(Math.round(n * 10000) / 10000);
+  }
+
+  function pointsAttr(pts) {
+    return pts.map(function (p) { return fmt(p[0]) + "," + fmt(p[1]); }).join(" ");
+  }
+
+  function starPoints(cx, cy, r, turn) {
+    var inner = r * 0.381966; // a regular five-pointed star
+    var pts = [];
+    for (var i = 0; i < 10; i++) {
+      var a = ((turn || 0) + i * 36) * Math.PI / 180;
+      var d = i % 2 ? inner : r;
+      pts.push([cx + d * Math.sin(a), cy - d * Math.cos(a)]);
+    }
+    return pts;
+  }
+
+  function stripes(colors, weights, total) {
+    var w = weights || colors.map(function () { return 1; });
+    var sum = w.reduce(function (a, b) { return a + b; }, 0);
+    var at = 0;
+    return colors.map(function (c, i) {
+      var from = at / sum * total;
+      at += w[i];
+      return { from: from, color: c };
+    });
+  }
+
+  /*
+   * The shapes of a flag from flags.js, as SVG elements: { width, height,
+   * nodes: [{ tag, attrs }] } in the flag's own units, bottom first. Each
+   * stripe runs to the far edge, under the next one, so no seam shows
+   * between stripes. Returns null for a spec it can't read.
+   */
+  function flagShapes(spec) {
+    if (!spec || !Array.isArray(spec.size) || !Array.isArray(spec.draw)) return null;
+    var W = spec.size[0], H = spec.size[1];
+    var nodes = [];
+    function rect(x, y, w, h, fill) {
+      nodes.push({ tag: "rect", attrs: { x: fmt(x), y: fmt(y), width: fmt(w), height: fmt(h), fill: fill } });
+    }
+    function poly(pts, fill) {
+      nodes.push({ tag: "polygon", attrs: { points: pointsAttr(pts), fill: fill } });
+    }
+    for (var i = 0; i < spec.draw.length; i++) {
+      var l = spec.draw[i];
+      if (!Array.isArray(l) || !FLAG_LAYERS[l[0]] || l.length < FLAG_LAYERS[l[0]]) return null;
+      if (l[0] === "h") stripes(l[1], l[2], H).forEach(function (s) { rect(0, s.from, W, H - s.from, s.color); });
+      else if (l[0] === "v") stripes(l[1], l[2], W).forEach(function (s) { rect(s.from, 0, W - s.from, H, s.color); });
+      else if (l[0] === "rect") rect(l[1], l[2], l[3], l[4], l[5]);
+      else if (l[0] === "poly") poly(l[1], l[2]);
+      else if (l[0] === "circle") nodes.push({ tag: "circle", attrs: { cx: fmt(l[1]), cy: fmt(l[2]), r: fmt(l[3]), fill: l[4] } });
+      else if (l[0] === "semi") {
+        // Half a disc: "top" or "bottom".
+        var sweep = l[5] === "top" ? 1 : 0;
+        nodes.push({ tag: "path", attrs: {
+          d: "M" + fmt(l[1] - l[3]) + "," + fmt(l[2]) + " A" + fmt(l[3]) + "," + fmt(l[3]) + " 0 0," + sweep + " " + fmt(l[1] + l[3]) + "," + fmt(l[2]) + " Z",
+          fill: l[4] } });
+      } else if (l[0] === "star") poly(starPoints(l[1], l[2], l[3], l[5]), l[4]);
+      else if (l[0] === "band") {
+        // Runs past both ends so it reaches the flag's corners.
+        var dx = l[3] - l[1], dy = l[4] - l[2], len = Math.sqrt(dx * dx + dy * dy);
+        var ux = dx / len, uy = dy / len, nx = -uy * l[5] / 2, ny = ux * l[5] / 2;
+        var ex = ux * l[5], ey = uy * l[5];
+        poly([[l[1] - ex + nx, l[2] - ey + ny], [l[3] + ex + nx, l[4] + ey + ny],
+          [l[3] + ex - nx, l[4] + ey - ny], [l[1] - ex - nx, l[2] - ey - ny]], l[6]);
+      }
+    }
+    return { width: W, height: H, nodes: nodes };
+  }
+
+  // The same flag as SVG markup (scripts and tests).
+  function flagMarkup(spec, px) {
+    var f = flagShapes(spec);
+    if (!f) return "";
+    var h = px ? Math.round(px * f.height / f.width) : 0;
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + fmt(f.width) + " " + fmt(f.height) + '"' +
+      (px ? ' width="' + px + '" height="' + h + '" preserveAspectRatio="none"' : "") + ">" +
+      f.nodes.map(function (n) {
+        return "<" + n.tag + Object.keys(n.attrs).map(function (k) { return " " + k + '="' + n.attrs[k] + '"'; }).join("") + "/>";
+      }).join("") + "</svg>";
+  }
+
   return {
     config: C,
     KM_PER_MILE: KM_PER_MILE,
+    flagShapes: flagShapes,
+    flagMarkup: flagMarkup,
     distanceKm: distanceKm,
     toMiles: toMiles,
     destination: destination,

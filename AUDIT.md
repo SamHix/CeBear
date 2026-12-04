@@ -220,3 +220,26 @@ Each stage of the work in `PLAN.md` ends with a self-audit. This file records wh
 - `node scripts/validate-bearings.js`: no errors. It lists 160 rounds by kind.
 - Browser: the Nile, the Alps, Everest, the Amazon and the Rhine, with no console errors. The mode screen fits 12 cards at 1366×768 and 1920×1080; the new title wraps to two lines.
 - Leak check: 24 mode runs, clean. axe: clean on a river result in four themes.
+
+## Stage A-c: Flag
+
+**Built:** Flag (Medium), 75 rounds. The round shows a country's flag and a written description of it ("Three vertical stripes: blue, white, and red."), and you pin the country. It scores exactly as Country.
+
+- Flags are drawn as SVG from short shape descriptions in `games/bearings/flags.js`: stripes, rectangles, triangles, discs, half discs, five-pointed stars and diagonal bands. The drawing code (`flagShapes` in `bearings-core.js`) runs each stripe to the far edge under the next one, so no hairline seam shows between stripes.
+- Only flags made of simple shapes are included. Flags with arms, seals or writing, and near-identical pairs, are left out (see NEEDS_REVIEW.md).
+- The picture is `role="img"` with the description as its name; the visible description line is hidden from screen readers so it isn't read twice. White flags get a hairline edge so they show on light themes.
+
+**Pass 1 found:**
+
+1. A pixel comparison against an MIT reference set (offline, not shipped) and a side-by-side contact sheet showed Micronesia's stars too small, Georgia's central cross too thin and its small crosses too small, and stars too small on about ten flags. All were redrawn and compared again.
+2. Greenland's disc needed a half-disc shape; added `semi`, rather than stacking rectangles over a circle.
+3. The UK's counterchanged red diagonals were too thin (2 units measured vertically rather than across the band). Redrawn at the correct width.
+
+**Pass 2 found nothing new.** Checks run:
+
+- `scripts/check-bearings-flags.js` (new): compares every flag with the reference set by broad color and writes a contact sheet. The largest remaining differences are shade (Armenia's orange) and the reference fitting 2:1 and 5:3 flags to 3:2.
+- Leak check: 26 mode runs, clean.
+- `npm test`: 219 tests. They cover every flag being a country round, no name in the question or description, Country scoring, the left-out pairs, seamless stripes, star points, refused bad specs, and well-formed SVG for every flag.
+- `node scripts/validate-bearings.js`: no errors. It now checks each flag's code, layers, colors and description.
+- Browser at 1366×768 (dark) and 1920×1080 (light): the flag sits beside the question, no page scroll, no console errors; the answer and fact show after Confirm.
+- axe: clean on a Flag round in four themes. Mode screen: 13 cards fit at 1366×768 and 1920×1080.

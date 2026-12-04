@@ -9,7 +9,8 @@ const core = require("../js/core.js");
 const world = B.loadBorders(require("../games/bearings/borders.js"));
 const places = B.loadPlaces(require("../games/bearings/places.js"), world);
 const geo = require("../games/bearings/geo.js");
-const modes = M.buildModes({ places, geo }, world);
+const flags = require("../games/bearings/flags.js");
+const modes = M.buildModes({ places, geo, flags }, world);
 
 function luminance(hex) {
   const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -225,7 +226,7 @@ test("Halfway: fixed pairs of well-known cities in different countries, 2,000 to
   }
   assert.ok(Math.max(...Object.values(uses)) <= 3);
   // The same pool every time it's built.
-  const again = M.buildModes({ places, geo }, world).byId.halfway;
+  const again = M.buildModes({ places, geo, flags }, world).byId.halfway;
   assert.deepEqual(again.pool.all.map((it) => it.id), m.pool.all.map((it) => it.id));
   const sc = C.MODES.find((x) => x.id === "halfway").score;
   const it = m.pool.all[0];
@@ -642,4 +643,49 @@ test("Mountains and rivers: names read naturally", () => {
   assert.equal(m.get("matterhorn").inName, "the Matterhorn");
   assert.equal(m.get("everest").inName, "Mount Everest");
   assert.equal(m.get("sierra-nevada").prompt.sub, "in the United States");
+});
+
+test("Flag rounds are countries asked by their flag, never by name", () => {
+  const m = modes.byId.flag;
+  assert.ok(m.available);
+  assert.equal(m.pool.all.length, Object.keys(flags).length);
+  for (const it of m.pool.all) {
+    const place = places.byType.country.find((c) => c.id === it.id);
+    assert.ok(place, it.id + " is a country round");
+    assert.equal(it.prompt.flag, place.country);
+    assert.equal(it.target.type, "country");
+    // The question and the description never give the country away.
+    for (const n of [place.name].concat(place.alt || [])) {
+      for (const text of [it.prompt.text, it.prompt.sub, it.prompt.label]) {
+        assert.ok(!text.toLowerCase().includes(n.toLowerCase()), it.id + ": " + text);
+      }
+    }
+  }
+  // Scored as Country.
+  assert.deepEqual(M.scoreConfig(m.cfg, "country"), M.scoreConfig(modes.byId.country.cfg, "country"));
+  // Near-identical flags are left out (see flags.js).
+  for (const code of ["TCD", "ROU", "IDN", "MCO", "LUX"]) assert.ok(!flags[code], code);
+});
+
+test("Flag shapes: stripes fill the flag, stars have ten points, bad specs are refused", () => {
+  const fr = B.flagShapes(flags.FRA);
+  assert.equal(fr.width, 3);
+  assert.equal(fr.nodes.length, 3);
+  // Each stripe runs to the far edge under the next, so none leaves a gap.
+  assert.deepEqual(fr.nodes.map((n) => [n.attrs.x, n.attrs.width]), [["0", "3"], ["1", "2"], ["2", "1"]]);
+  const lv = B.flagShapes(flags.LVA);
+  assert.deepEqual(lv.nodes.map((n) => n.attrs.y), ["0", "0.4", "0.6"]);
+  const vn = B.flagShapes(flags.VNM).nodes[1];
+  assert.equal(vn.tag, "polygon");
+  assert.equal(vn.attrs.points.split(" ").length, 10);
+  // The first point is straight up from the center.
+  assert.equal(vn.attrs.points.split(" ")[0], "1.5,0.4");
+  assert.equal(B.flagShapes(null), null);
+  assert.equal(B.flagShapes({ size: [3, 2], draw: [["wave", 1]] }), null);
+  assert.equal(B.flagShapes({ size: [3, 2], draw: [["rect", 0, 0]] }), null);
+  for (const code of Object.keys(flags)) {
+    const svg = B.flagMarkup(flags[code], 90);
+    assert.match(svg, /^<svg [^>]*viewBox="0 0 [\d.]+ [\d.]+"[^>]*>(<(rect|polygon|circle|path) [^>]*\/>)+<\/svg>$/, code);
+    assert.ok(!/NaN|undefined/.test(svg), code);
+  }
 });

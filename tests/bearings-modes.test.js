@@ -106,6 +106,50 @@ test("single-kind modes go through their places before repeating, with long gaps
   }
 });
 
+test("Capital: one capital per country, none split, moved, or disputed, and City leaves them out", () => {
+  const cap = modes.byId.capital;
+  const countries = new Set();
+  for (const it of cap.pool.all) {
+    assert.equal(it.kind, "capital");
+    assert.ok(!countries.has(it.country), "two capitals for " + it.country);
+    countries.add(it.country);
+    assert.match(it.prompt.sub, /^capital of /);
+    assert.equal(it.target.type, "point");
+  }
+  // Countries whose capital is split between cities, has moved or is
+  // moving, or is disputed (see NEEDS_REVIEW.md) have no round.
+  for (const a3 of ["BOL", "ZAF", "NLD", "CIV", "BEN", "TZA", "LKA", "MYS", "MMR", "SWZ", "BDI", "YEM", "IDN", "EGY", "SDN",
+    "ISR", "PSX", "KOS", "TWN", "SOL", "SAH", "CHE", "PLW", "GNQ", "CYP", "MCO", "SGP", "VAT", "SDS"]) {
+    assert.ok(!countries.has(a3), a3 + " should have no capital round");
+  }
+  assert.ok(cap.pool.all.length >= 150, String(cap.pool.all.length));
+  // City doesn't deal a capital, but a run saved before Capital existed
+  // can still hold one.
+  const city = modes.byId.city;
+  for (const c of places.capitals) {
+    if (c.city) assert.ok(!city.pool.byId[c.city], c.city + " is still dealt in City");
+  }
+  assert.ok(city.get("paris"), "an old City run with Paris still loads");
+  assert.ok(modes.byId.variety.pool.byId.paris, "Variety keeps its cities");
+  const seen = [];
+  const rand = B.mulberry32(3);
+  for (let i = 0; i < city.pool.all.length; i++) seen.push(city.deal(seen, null, rand).id);
+  assert.ok(seen.every((id) => city.pool.byId[id]));
+});
+
+test("Capital: full marks within 15 km, then the mode's falloff", () => {
+  const m = C.MODES.find((x) => x.id === "capital");
+  const it = modes.byId.capital.get("new-delhi");
+  assert.equal(it.name, "New Delhi");
+  assert.equal(it.title, "New Delhi, India");
+  const near = M.scoreItem(world, it, B.destination(it.target.at, 14.9, 120), false, m.score);
+  assert.equal(near.points, 200);
+  assert.equal(near.how, "close");
+  const off = M.scoreItem(world, it, B.destination(it.target.at, 15 + 300, 120), false, m.score);
+  assert.equal(off.points, B.curveWith(300, 200, m.score.k));
+  assert.equal(M.scoreItem(world, it, B.destination(it.target.at, 5, 0), true, m.score).points, 200 - m.score.hint);
+});
+
 test("different modes have different days", () => {
   const a = modes.byId.city.daily(50);
   const b = modes.byId.variety.daily(50).filter((id) => modes.byId.city.get(id));
@@ -229,7 +273,7 @@ test("mode stats and prefs clean up anything broken", () => {
   const p = M.cleanPrefs({ lastMode: "nope", length: 10, study: "yes", tried: ["city", "city", "zzz"], screen: "run" });
   assert.deepEqual(p, { lastMode: null, length: 10, study: false, tried: ["city"], screen: "run" });
   assert.equal(M.recommended(modes, M.cleanPrefs(null)), "country");
-  assert.equal(M.recommended(modes, M.cleanPrefs({ tried: ["country", "city"] })), "landmark");
+  assert.equal(M.recommended(modes, M.cleanPrefs({ tried: ["country", "city"] })), "capital");
   assert.equal(M.recommended(modes, M.cleanPrefs({ tried: C.MODES.map((m) => m.id) })), null);
 });
 

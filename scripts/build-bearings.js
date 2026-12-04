@@ -420,4 +420,6 @@ function main() {
   console.log("d3-geo.js             " + (fs.statSync(path.join(ROOT, "js/vendor/d3-geo.js")).size / 1024).toFixed(0) + " KB");
 }
 
-main();
+// Other build scripts reuse the download, simplification, and encoding.
+if (require.main === module) main();
+else module.exports = { CACHE: CACHE, NE: NE, Q: Q, simplify: simplify, encode: encode, ALPHABET: ALPHABET };

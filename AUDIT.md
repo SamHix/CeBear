@@ -82,3 +82,29 @@ Each stage of the work in `PLAN.md` ends with a self-audit. This file records wh
 **Pass 2 found nothing new.** The check is clean for 8 mode runs, `npm test` passes, and axe is clean on a result card in four themes.
 
 **Still to do:** TESTING.md still describes the Expert setting. It gets updated with the integration stage.
+
+## Stage A-c: Capital
+
+**Built:**
+
+- A `capitals` list in `places.js`: 134 capitals that were already cities (used as they are) and 35 new ones, from Natural Earth's points, each with a fact. That makes 169 capitals, one per country.
+- Countries whose capital is split, moving or disputed have no round. NEEDS_REVIEW.md lists each one with its reason.
+- The Capital mode (Easy) scores full marks within 15 km, with falloff k = 1,200 km. Its prompt reads "capital of …".
+- City no longer deals capitals (204 cities left). It can still load a saved run that holds one, so older runs carry on.
+- Variety and its daily are unchanged.
+- The validator checks capitals: a known city or a full entry, one per country, no excluded territory, and the point inside its country. It also prints a report for each mode.
+- `scripts/bearings-days.js` prints every mode's next 30 days, or one mode's.
+
+**Pass 1 found:**
+
+1. City's pool shrank, so an old Unlimited City run holding a capital would have been thrown away. Fixed: modes keep "retired" items that `get` still finds but `deal` never hands out.
+2. Several facts named contested seas (Persian Gulf, Sea of Japan, Gulf of Mexico). They're reworded neutrally and noted in NEEDS_REVIEW.md.
+3. A test expected Landmark as the recommendation after Country and City. Capital now comes before it in screen order; the test is updated.
+
+**Pass 2 found nothing new.** Checks run:
+
+- `npm test`: 200 tests.
+- Validator: no errors. Seven new island capitals sit within 0.1 km of their simplified coastlines and are listed as notes; the fair zone covers them.
+- Leak check: 10 mode runs against 1,380 names, clean.
+- A keyboard Daily run in Capital: the result card, stats and summary are right, with no console errors.
+- axe in four themes, on the mode screen and on a Capital result: clean.

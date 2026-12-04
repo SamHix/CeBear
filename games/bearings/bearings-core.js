@@ -510,9 +510,35 @@
   }
 
   /*
-   * Reads places.js ({ countries, cities, landmarks }). Entries with
+   * Problems with one entry of places.js's capitals list (empty if none).
+   * An entry is either { city } (the capital is that entry of the cities
+   * list, used as it is) or a place of its own, written like a city:
+   * { id, name, lat, lon, country, pop, difficulty, fact }, with same: the
+   * id of a city entry at the same place under another name, if any.
+   * places is what loadPlaces has read so far.
+   */
+  function capitalProblems(raw, places, world) {
+    if (!raw || typeof raw !== "object") return ["not an object"];
+    if (raw.city !== undefined) {
+      if (Object.keys(raw).length !== 1) return ["an entry with city has nothing else"];
+      var c = places.byId[raw.city];
+      return c && c.type === "city" ? [] : ["city " + raw.city + " isn't in the cities list"];
+    }
+    var copy = {};
+    Object.keys(raw).forEach(function (k) { if (k !== "same") copy[k] = raw[k]; });
+    copy.type = "city";
+    var out = placeProblems(copy, world);
+    if (raw.same !== undefined && !(places.byId[raw.same] && places.byId[raw.same].type === "city")) {
+      out.push("same must be the id of a city entry");
+    }
+    return out;
+  }
+
+  /*
+   * Reads places.js ({ countries, cities, landmarks, capitals }). Entries with
    * problems, or a repeated id, are left out (the validator reports them).
-   *   { all, byId, byType: { country, city, landmark }, countryName(id) }
+   *   { all, byId, byType: { country, city, landmark }, countryName(id),
+   *     capitals, capitalById }
    */
   function loadPlaces(data, world) {
     var places = { all: [], byId: {}, byType: { country: [], city: [], landmark: [] }, names: {} };
@@ -538,6 +564,25 @@
         places.byType[p.type].push(p);
         if (p.type === "country") places.names[p.country] = p.name;
       });
+    });
+    // National capitals, for the Capital mode. They're kept apart from
+    // all and byType, so the original daily five never changes.
+    places.capitals = [];
+    places.capitalById = {};
+    (Array.isArray(data.capitals) ? data.capitals : []).forEach(function (raw) {
+      if (capitalProblems(raw, places, world).length) return;
+      var from = raw.city ? places.byId[raw.city] : null;
+      var c = from ? {
+        id: from.id, name: from.name, at: from.at.slice(), country: from.country, difficulty: from.difficulty,
+        fact: from.fact, pop: from.pop, city: from.id
+      } : {
+        id: raw.id, name: raw.name, at: [raw.lon, raw.lat], country: raw.country, difficulty: raw.difficulty,
+        fact: raw.fact, pop: raw.pop, city: raw.same || null
+      };
+      if (places.capitalById[c.id]) return;
+      c.type = "capital";
+      places.capitals.push(c);
+      places.capitalById[c.id] = c;
     });
     places.countryName = function (id) {
       if (places.names[id]) return places.names[id];
@@ -928,6 +973,7 @@
     KINDS: KINDS,
     DAY_MIX: DAY_MIX,
     placeProblems: placeProblems,
+    capitalProblems: capitalProblems,
     loadPlaces: loadPlaces,
     scoreGuess: scoreGuess,
     isStrike: isStrike,

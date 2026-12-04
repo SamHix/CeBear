@@ -43,16 +43,17 @@
   // Items
   // ==========================================================================
 
-  var KIND_LABELS = { country: "Country", city: "City", landmark: "Landmark" };
+  var KIND_LABELS = { country: "Country", city: "City", landmark: "Landmark", capital: "Capital" };
 
   /*
-   * An item for one place of places.js (see BearingsCore.loadPlaces).
-   * Cities and landmarks name their country under the name; a place can
-   * give its own line instead (clue).
+   * An item for one place of places.js (see BearingsCore.loadPlaces), or
+   * one of its capitals. Cities and landmarks name their country under
+   * the name, and capitals say whose capital they are; a place can give
+   * its own line instead (clue).
    */
   function placeItem(p, places, modeId) {
     var countryName = places.countryName(p.country);
-    var sub = p.clue || (p.type === "country" ? "" : "in " + B.inName(countryName));
+    var sub = p.clue || (p.type === "country" ? "" : (p.type === "capital" ? "capital of " : "in ") + B.inName(countryName));
     return {
       id: p.id,
       kind: p.type,
@@ -100,21 +101,36 @@
    */
   function buildModes(sources, world) {
     var places = sources.places;
+    // Cities that are also in the Capital mode, by city id.
+    var capitalCities = {};
+    if (places) (places.capitals || []).forEach(function (c) { if (c.city) capitalCities[c.city] = true; });
     var list = C.MODES.map(function (cfg) {
       var items = [];
+      var retired = [];
       if (places) {
         cfg.kinds.forEach(function (kind) {
-          (places.byType[kind] || []).forEach(function (p) { items.push(placeItem(p, places, cfg.id)); });
+          var from = kind === "capital" ? places.capitals || [] : places.byType[kind] || [];
+          from.forEach(function (p) {
+            var it = placeItem(p, places, cfg.id);
+            if (cfg.notCapitals && kind === "city" && capitalCities[p.id]) retired.push(it);
+            else items.push(it);
+          });
         });
       }
-      return makeMode(cfg, makePool(items), world);
+      return makeMode(cfg, makePool(items), world, makePool(retired));
     });
     var byId = {};
     list.forEach(function (m) { byId[m.id] = m; });
     return { list: list, byId: byId };
   }
 
-  function makeMode(cfg, pool, world) {
+  /*
+   * A mode. retired holds items the mode no longer deals but that runs
+   * saved earlier may still hold (City's capitals, which once were among
+   * its cities), so those runs carry on.
+   */
+  function makeMode(cfg, pool, world, retired) {
+    retired = retired || makePool([]);
     var perDay = cfg.mix.reduce(function (most, day) {
       return Math.max(most, day.reduce(function (a, b) { return a + b; }, 0));
     }, 0);
@@ -140,7 +156,9 @@
       rounds: perDay,
       available: pool.all.length > 0 && enough,
       get: function (id) {
-        return typeof id === "string" && Object.prototype.hasOwnProperty.call(pool.byId, id) ? pool.byId[id] : null;
+        if (typeof id !== "string") return null;
+        if (Object.prototype.hasOwnProperty.call(pool.byId, id)) return pool.byId[id];
+        return Object.prototype.hasOwnProperty.call(retired.byId, id) ? retired.byId[id] : null;
       },
       daily: function (day) {
         return B.dailyPicks(pool, plan, day, orderSeed);

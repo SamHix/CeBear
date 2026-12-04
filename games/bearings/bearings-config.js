@@ -92,6 +92,7 @@
      *             their land counts as inside
      *   byKind            score overrides for one kind of place
      *   strikeKm          Unlimited Endless: a pin farther off is a strike
+     *   notCapitals       true leaves out cities that the Capital mode asks
      *   borders           false hides country borders (coastlines only)
      *   needs             data files beyond borders.js and places.js
      */
@@ -104,9 +105,16 @@
         strikeKm: 2000, borders: true, needs: []
       },
       {
+        id: "capital", name: "Capital", level: "Easy", icon: "capital", accent: "#F2C66D",
+        blurb: "Pin a national capital. You're told whose it is.",
+        kinds: ["capital"], mix: [[5]],
+        score: { max: 200, k: 1200, fullKm: 15, hint: 40 },
+        strikeKm: 1500, borders: true, needs: []
+      },
+      {
         id: "city", name: "City", level: "Medium", icon: "city", accent: "#F5A3BC",
         blurb: "Pin a city. You're told which country it's in.",
-        kinds: ["city"], mix: [[5]],
+        kinds: ["city"], mix: [[5]], notCapitals: true,
         score: { max: 200, k: 1000, fullKm: 10, hint: 40 },
         strikeKm: 1500, borders: true, needs: []
       },

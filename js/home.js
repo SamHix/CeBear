@@ -351,6 +351,20 @@
       });
       s += '<path d="M' + (x0 + 4 * c) + " " + (y0 + 3.4 * c) + "v" + (1.2 * c) + "m-5-5 5 5 5-5" + '" class="art-line"/>';
       return s;
+    },
+    hightail: function () {
+      // A ridge and the ground, a log, and the bear at the top of its
+      // leap, with the dashed arc it is following.
+      var s = '<path d="M28 112l34-30 22 16 30-34 34 30 24-18 40 36z" class="art-soft"/>';
+      s += '<path d="M24 118H216" class="art-line"/>';
+      s += '<rect x="112" y="102" width="44" height="14" rx="7" class="art-wall"/>';
+      s += '<path d="M62 116Q122 6 192 116" class="art-line art-dashed"/>';
+      // The bear: body, head, ears, and legs tucked up.
+      s += '<rect x="104" y="40" width="40" height="24" rx="12" class="art-accent"/>';
+      s += '<circle cx="146" cy="44" r="11" class="art-accent"/>';
+      s += '<circle cx="141" cy="33" r="4" class="art-accent"/><circle cx="152" cy="34" r="4" class="art-accent"/>';
+      s += '<rect x="108" y="58" width="9" height="12" rx="4.5" class="art-accent"/><rect x="131" y="58" width="9" height="12" rx="4.5" class="art-accent"/>';
+      return s;
     }
   };
 

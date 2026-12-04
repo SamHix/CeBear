@@ -121,8 +121,22 @@
       // globe, and latitude and longitude lines.
       units: raw.units === "mi" || raw.units === "km" ? raw.units : defaultUnits(),
       globeExpert: raw.globeExpert === true,
-      globeGrid: raw.globeGrid === true
+      globeGrid: raw.globeGrid === true,
+      // Hightail: Practice (nothing saved, hitboxes shown, start farther
+      // along), where Practice starts (in points), high contrast, and the
+      // volume of its sounds (0 to 100).
+      runnerPractice: raw.runnerPractice === true,
+      runnerStart: clampInt(raw.runnerStart, 0, 2000, 0, 100),
+      runnerContrast: raw.runnerContrast === true,
+      runnerVolume: clampInt(raw.runnerVolume, 0, 100, 70, 10)
     };
+  }
+
+  // A whole number in [lo, hi] on a step from lo, or the fallback.
+  function clampInt(v, lo, hi, fallback, step) {
+    if (typeof v !== "number" || !isFinite(v)) return fallback;
+    v = Math.max(lo, Math.min(hi, v));
+    return lo + Math.round((v - lo) / step) * step;
   }
 
   // Miles for browsers set to US English, kilometers everywhere else.
@@ -283,7 +297,8 @@
     "g-slipkey": '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h3M21 15h-3" stroke-width="3"/><circle cx="8" cy="15" r="2.4"/><path d="M10.4 15H15M15 13v4"/>',
     "g-scurry": '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v7h5M15 21v-6h-5"/><circle cx="16.5" cy="7.5" r="1.8"/><circle cx="6.5" cy="16.5" r="1.8"/>',
     "g-bearings": '<circle cx="10.5" cy="13.5" r="7.5"/><path d="M3 13.5h15M10.5 6c-2.4 2.3-2.4 12.7 0 15M10.5 6c2.4 2.3 2.4 12.7 0 15"/><path d="M18 2.5a3.2 3.2 0 0 0-3.2 3.2c0 2.3 3.2 5.3 3.2 5.3s3.2-3 3.2-5.3A3.2 3.2 0 0 0 18 2.5z"/>',
-    "g-snug": '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h12v6H9v6M15 3v6"/><path d="M15 15h6"/>'
+    "g-snug": '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h12v6H9v6M15 3v6"/><path d="M15 15h6"/>',
+    "g-hightail": '<path d="M6 17.5h10.5a1.75 1.75 0 0 1 0 3.5H6a1.75 1.75 0 0 1 0-3.5z"/><path d="M6.5 11.5c.4-3 2.8-4.8 6-4.8h3.3l1.4-1.6.6 1.9c1.6.5 2.7 1.7 2.7 3.2 0 1.1-.9 1.8-2 1.8H6.5z"/><path d="M9 12l-2.2 2.6M16 12l2 2.2M2.5 9.5h2.5"/>'
   };
 
   function icon(name) {
@@ -958,6 +973,35 @@
       ["globeGrid", "Latitude and longitude lines", "Draws a faint grid on the globe.", function () { return readSettings().globeGrid; }]
     ]);
 
+    group("Hightail");
+    switches([
+      ["runnerPractice", "Practice runs", "Shows the hitboxes, lets you start farther along, and saves no scores.", function () { return readSettings().runnerPractice; }],
+      ["runnerContrast", "High contrast", "Plain backgrounds and strong outlines on the bear and everything in its way.", function () { return readSettings().runnerContrast; }]
+    ]);
+    [["runnerStart", "Practice start", "Where Practice runs begin. Endless and Daily Run always start at the beginning.", 0, 2000, 100, function (v) { return v ? "At " + v + " points" : "At the beginning"; }],
+     ["runnerVolume", "Volume", "How loud Hightail's sounds are, when sound effects are on.", 0, 100, 10, function (v) { return v + "%"; }]].forEach(function (t) {
+      var id = "settings-" + t[0];
+      var out = el("output", { className: "setting__value", for: id });
+      var range = el("input", { className: "range", type: "range", id: id, min: String(t[3]), max: String(t[4]), step: String(t[5]) });
+      function show() {
+        var v = readSettings()[t[0]];
+        range.value = String(v);
+        out.textContent = t[6](v);
+        range.setAttribute("aria-valuetext", t[6](v));
+      }
+      range.addEventListener("input", function () {
+        setSetting(t[0], Number(range.value));
+        show();
+      });
+      syncers.push(show);
+      var row = el("div", { className: "setting setting--stack" });
+      row.appendChild(el("label", { className: "setting__label", for: id, text: t[1] }));
+      row.appendChild(el("div", { className: "setting__hint", id: id + "-hint", text: t[2] }));
+      range.setAttribute("aria-describedby", id + "-hint");
+      row.appendChild(el("div", { className: "range-row" }, [range, out]));
+      body.appendChild(row);
+    });
+
     group("Profile");
     var nameWrap = el("div", { className: "setting setting--stack" });
     nameWrap.appendChild(el("label", { className: "setting__label", for: "settings-name", text: "Your name" }));
@@ -1143,7 +1187,9 @@
 
     var frame = {
       game: game,
-      mode: store.get(game.id + ":mode", "daily") === "practice" ? "practice" : "daily",
+      // Most games open on the daily puzzle; a game can open on its other
+      // tab instead (defaultMode "practice") until the player picks one.
+      mode: store.get(game.id + ":mode", options.defaultMode === "practice" ? "practice" : "daily") === "practice" ? "practice" : "daily",
       today: dayNumber(new Date()),
       buckets: buckets,
       finished: null // the last result, while its puzzle is on screen

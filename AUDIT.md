@@ -299,3 +299,66 @@ The jump numbers in PLAN.md didn't agree with each other: 980 px/s with that gra
   - 300 courses solved to 2,500 points, with each plan replayed through a real run;
   - milestones; stats cleaning, records and streaks; share text; unlocks; safe Practice starts.
 - Bot: 6,000 runs (2,000 seeds at three frame rates) each to 3,000 points, past top speed and every obstacle type. All got through.
+
+## Stage B-e: Hightail art, sound and page
+
+**Built:** the playable game at `games/hightail/`, listed under Classics with a meadow-green accent (#A5D6A7, passed `scripts/check-accents.js`), a bear-leaping-a-log icon, and home-card art.
+
+- `hightail-art.js` draws everything on one canvas from rounded shapes, with no image files.
+  - Four biomes in turn, one every 600 points, blending into each other: pine forest, snowy peaks, aurora tundra, autumn hills. Each has far ridges, mid trees or hills, near ground details, and clouds.
+  - Day turns to night and back every 1,500 points, with stars, a moon, and (in the tundra) an aurora.
+  - The bear: a 4-frame leg cycle, a stretch on takeoff, a squash on landing, tucked legs in the air, a duck pose, and a startled crash pose. Four coats: Brown, then Honey, Polar and Midnight at 1,000, 2,500 and 5,000 points.
+  - Obstacles: logs, rocks, a stump, birds that flap, and a leafy hanging branch, all in one two-tone ink (dark fill, light rim).
+  - Particles come from a fixed pool of 48. Mixed colors are made once and kept, so a frame makes no new objects once it has run.
+  - The whole 1000 × 360 view always fits. Spare height mostly goes to sky, with the scenery scaled up to match; spare width shows more course ahead, never less.
+- `hightail-audio.js`: jump, duck, land, milestone, crash and new-best sounds from Web Audio, started on the first key press or tap.
+- `hightail.js` runs the page.
+  - Tabs are Daily Run and Endless, and the game opens on Endless (`setupGame` gained a `defaultMode` option; every other game still opens on Daily).
+  - The Daily Run allows any number of tries and keeps the best. The home card reads "Best today 01234", and the day counts toward the site's streak and week tracker.
+  - A run that crosses midnight is saved to the day it started on.
+  - Score and best show as five digits. Every 100 points brings a chime and a flash (no flash with Reduce motion), and screen readers hear every 500.
+  - The crash card names what the bear hit, gives the score, and offers Run again, Copy result and See stats. Space, Enter or R also runs again, after a 0.3 s guard.
+  - P, a blur or a hidden tab pauses; Resume counts 3, 2, 1 first. A dialog opening mid-run pauses it too.
+  - Switching tabs mid-run asks before ending the run.
+  - Resizing carries on without restarting.
+  - Mouse: press to jump, hold for higher. Touch: tap to jump, swipe down to duck (a touch waits 60 ms to tell which). Held keys don't repeat jumps.
+- Settings has a new Hightail group:
+  - Practice runs (hitboxes shown, a start point from 0 to 2,000 points, nothing saved);
+  - High contrast (a plain sky and ground, thick outlines, yellow rims);
+  - a volume slider.
+  - H shows or hides hitboxes at any time. Bear hitboxes are blue and obstacle hitboxes orange, which read with every kind of color blindness.
+- Stats: best, runs, average, total distance, the Daily Run's best today, day streak and longest streak, the last 20 runs, and the coats with what unlocks them.
+
+**Pass 1 found:**
+
+1. On tall screens most of the view was empty sky. A first fix sent the spare height the wrong way, below the ground; now three quarters goes to sky and the scenery grows to fill it.
+2. Birds and the branch had see-through holes where their shapes overlapped, because some parts were drawn in the opposite direction. Every part now winds the same way.
+3. The hanging branch looked like a pole. It's now a bending stem with leaves and a leafy clump.
+4. The sun and moon sat behind the score box. They're further left now.
+5. The jumping bear's legs hung straight down. They tuck up now.
+6. axe: the crash card's big score used the accent color as text (1.6:1 in the light theme). It uses the text color now.
+7. After "Run again" in the stats dialog, focus went back to the header's stats button, so Space reopened the dialog. Focus now goes to the game.
+8. After switching tabs with the keyboard, keys stayed on the tab button. Focus now moves to Start run.
+9. A dialog opening during the 3-2-1 count didn't pause it. It does now.
+10. The Run again button skipped the restart guard. It now waits like the keys do.
+
+**Pass 2 found nothing new.** Checks run:
+
+- `npm test`: 240 tests. The new ones check:
+  - that the ink keeps at least 3:1 contrast with all 13,464 sky and ground colors sampled across biomes, blends and times of day (the lowest is 3.9:1);
+  - the same for high contrast mode;
+  - that biomes loop and day cycles;
+  - that every unlock has a coat.
+- Browser at 1366×768 and 1920×1080: no page scroll and no console errors while starting, jumping, crashing and restarting.
+- Scripted checks, all passing:
+  - help opens on the first visit, and Endless is the default tab;
+  - Space starts a run, and resizing mid-run keeps it going;
+  - P pauses and the score stops; Resume counts 3-2-1 with no movement until it ends;
+  - blur pauses;
+  - the crash card takes focus, and R runs again; Space within the guard doesn't;
+  - an Endless run saves with no day, and a Daily run sets the home card to "Best today 00021";
+  - the stats list shows, and both settings sliders work.
+- All 22 game pages load with no console errors and no page scroll. The other games still open on Daily.
+- axe: clean in four themes on the start card, the crash card, help, stats and settings, and on the home page.
+- Drawing takes 3.8 ms a frame at 1636×990 in headless software rendering, through every biome with hitboxes on.
+- Screenshots checked: every obstacle kind, the run, crash, jump and duck poses, snowy night, aurora, autumn, Practice hitboxes, and high contrast.

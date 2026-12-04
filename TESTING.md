@@ -49,8 +49,8 @@ To start from a clean slate, use **Settings** > **Reset all data**.
 
 ## Settings
 
-- [ ] Settings are grouped: Appearance, Gameplay, Crosswords, Profile,
-      Data.
+- [ ] Settings are grouped: Appearance, Gameplay, Crosswords, Globe,
+      Hightail, Profile, Data.
 - [ ] Dark, light, and colorblind colors all apply straight away, on every
       page, and survive a reload. **System** follows the device's light or
       dark setting and changes when the device does.
@@ -66,7 +66,7 @@ To start from a clean slate, use **Settings** > **Reset all data**.
 
 ## Each game
 
-Do these for all twenty-one games. Some don't apply to every game: the newer
+Do these for all twenty-two games. Some don't apply to every game: the newer
 games end with a score instead of a win or loss, and Snug has no hints.
 
 - [ ] The how-to-play popup opens on the first visit and from the `?`
@@ -203,6 +203,30 @@ games end with a score instead of a win or loss, and Snug has no hints.
         the light theme. After Confirm the country is named and tinted.
         To compare every flag with a reference set, see the top of
         `scripts/check-bearings-flags.js`.
+- [ ] **Hightail**
+  - [ ] It opens on Endless. Space, Up, or W starts a run; holding jumps
+        higher than a tap; Down or S ducks, and drops faster in the air.
+        Holding Space down doesn't keep jumping.
+  - [ ] Click jumps. On a touch screen, a tap jumps and a swipe down ducks.
+  - [ ] Every 100 points there's a chime and the score lights up (not with
+        Reduce motion on). Score and best show five digits.
+  - [ ] After a crash, the card names what the bear hit. Space, Enter, or R
+        runs again, but not within a moment of the crash.
+  - [ ] P pauses; switching tabs or windows pauses too. Resume counts 3, 2,
+        1 before the bear moves.
+  - [ ] Resizing the window mid-run carries on without restarting. No page
+        scroll at 1366×768 or 1920×1080.
+  - [ ] Daily Run: the course is the same each try, and the home card says
+        "Best today" with the day's best. Endless gives a new course each run.
+  - [ ] Settings, Hightail: Practice runs show the hitboxes, can start
+        farther along, and save nothing; H shows or hides hitboxes any time.
+        High contrast gives a plain sky and ground with strong outlines.
+        Volume changes Hightail's sounds.
+  - [ ] Stats show best, runs, average, distance, the Daily Run best and
+        streak, the last 20 runs, and the coats (Honey at 1,000 points,
+        Polar at 2,500, Midnight at 5,000).
+  - [ ] Play long enough to see the four biomes (pine, snow, aurora,
+        autumn; one every 600 points) and night (from about 600 points).
 
 ## Edge cases
 

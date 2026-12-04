@@ -307,3 +307,56 @@ test("hightail: a run started farther along starts with room to react", () => {
     }
   }
 });
+
+// ---------------------------------------------------------------------------
+// Art: colors and data (no canvas needed)
+// ---------------------------------------------------------------------------
+
+const A = require("../games/hightail/hightail-art.js");
+
+test("obstacle ink keeps 3:1 contrast with every sky and ground color", () => {
+  const list = A.backgrounds();
+  assert.ok(list.length > 1000, "samples every biome, blend, and time of day");
+  let worst = null;
+  for (const bg of list) {
+    const c = Math.max(A.contrast(A.INK.fill, bg.color), A.contrast(A.INK.rim, bg.color));
+    if (!worst || c < worst.c) worst = { c, bg };
+  }
+  assert.ok(worst.c >= 3, "lowest " + worst.c.toFixed(2) + " on " + worst.bg.biome + " " + worst.bg.key + " at night " + worst.bg.night);
+  // The fill and rim contrast with each other, so the rim reads as an edge.
+  assert.ok(A.contrast(A.INK.fill, A.INK.rim) >= 3);
+});
+
+test("high-contrast mode keeps 3:1 for obstacles and the bear's outline", () => {
+  const K = A.CONTRAST;
+  for (const bg of [K.sky, K.ground]) {
+    assert.ok(Math.max(A.contrast(K.fill, bg), A.contrast(K.rim, bg)) >= 3, bg);
+  }
+  assert.ok(A.contrast(K.bearLine, K.sky) >= 3);
+  assert.ok(A.contrast(K.rim, K.ground) >= 3, "the ground line shows");
+});
+
+test("biomes loop in order and day turns to night and back", () => {
+  const seen = [];
+  for (let p = 0; p < A.BIOME_POINTS * A.BIOMES.length * 2; p += A.BIOME_POINTS) {
+    seen.push(A.biomeAt(p + 1).a);
+  }
+  assert.deepEqual(seen, [0, 1, 2, 3, 0, 1, 2, 3]);
+  const b = A.biomeAt(A.BIOME_POINTS - 1);
+  assert.ok(b.a === 0 && b.b === 1 && b.t > 0.9, "blends into the next biome");
+  let day = 0, night = 0;
+  for (let p = 0; p < A.DAY_POINTS; p += 5) {
+    const n = A.nightAt(p);
+    assert.ok(n >= 0 && n <= 1);
+    if (n === 0) day++;
+    if (n === 1) night++;
+  }
+  assert.ok(day > 0 && night > 0);
+  assert.equal(A.nightAt(0), A.nightAt(A.DAY_POINTS), "the cycle repeats");
+});
+
+test("every unlock has a coat, and hitbox colors differ", () => {
+  for (const u of C.UNLOCKS) assert.ok(A.COATS[u.id], u.id);
+  assert.notEqual(A.HITBOX.bear, A.HITBOX.thing);
+  assert.equal(A.MAX_PARTICLES, 48);
+});

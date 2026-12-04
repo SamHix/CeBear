@@ -37,6 +37,9 @@ test("the mode table is complete and consistent", () => {
       assert.equal(day.length, m.kinds.length, m.id + " mix matches kinds");
       assert.equal(day.reduce((a, b) => a + b, 0), C.ROUNDS, m.id + " has five rounds a day");
     }
+    // Every kind in a mode is worth the same, so a day's total is fair.
+    const maxes = new Set(m.kinds.map((kind) => M.scoreConfig(m, kind).max));
+    assert.equal(maxes.size, 1, m.id + " kinds share one maximum");
     for (const kind of m.kinds) {
       const sc = M.scoreConfig(m, kind);
       assert.ok(sc && sc.max > 0 && sc.k > 0 && sc.fullKm >= 0 && sc.hint >= 0 && sc.hint < sc.max, m.id + "/" + kind + " score");
@@ -148,6 +151,31 @@ test("Capital: full marks within 15 km, then the mode's falloff", () => {
   const off = M.scoreItem(world, it, B.destination(it.target.at, 15 + 300, 120), false, m.score);
   assert.equal(off.points, B.curveWith(300, 200, m.score.k));
   assert.equal(M.scoreItem(world, it, B.destination(it.target.at, 5, 0), true, m.score).points, 200 - m.score.hint);
+});
+
+test("Blind: countries and cities out of 300, each kind with its own falloff", () => {
+  const cfg = C.MODES.find((m) => m.id === "blind");
+  const blind = modes.byId.blind;
+  assert.equal(cfg.borders, false);
+  assert.deepEqual(Object.keys(blind.pool.byType).sort(), ["city", "country"]);
+  for (let day = 0; day < 6; day++) {
+    const kinds = blind.daily(day).map((id) => blind.get(id).kind);
+    const want = cfg.mix[day % cfg.mix.length];
+    assert.equal(kinds.filter((k) => k === "country").length, want[0], "day " + day);
+    assert.equal(kinds.filter((k) => k === "city").length, want[1], "day " + day);
+  }
+  const city = M.scoreConfig(cfg, "city");
+  const country = M.scoreConfig(cfg, "country");
+  assert.equal(city.k, 1000);
+  assert.equal(country.k, 1200);
+  assert.equal(M.strikeKm(cfg, "city"), 1500);
+  assert.equal(M.strikeKm(cfg, "country"), 2000);
+  const france = blind.get("france");
+  const inside = M.scoreItem(world, france, [2.35, 46.5], true, country);
+  assert.equal(inside.points, 300 - 60);
+  assert.equal(inside.max, 300);
+  const paris = blind.get("paris");
+  assert.equal(M.scoreItem(world, paris, B.destination(paris.target.at, 9.5, 10), false, city).points, 300);
 });
 
 test("different modes have different days", () => {

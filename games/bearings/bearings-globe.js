@@ -210,7 +210,7 @@
       highlight: [],
       labels: [], hidden: {},
       answer: null,
-      showLabels: true, showGrid: false
+      showLabels: true, showGrid: false, showBorders: true
     };
 
     var anims = {};
@@ -485,8 +485,10 @@
 
       // Coasts, then borders, which fade in as you zoom.
       strokeArcs(level, world.coastArcs, reach, colors.coast, 0.7, 1);
-      var borderAlpha = clamp((view.zoom - 1) / 2.2, 0.35, 1);
-      strokeArcs(level, world.borderArcs, reach, colors.border, view.zoom > 6 ? 1.2 : 0.9, borderAlpha);
+      if (state.showBorders) {
+        var borderAlpha = clamp((view.zoom - 1) / 2.2, 0.35, 1);
+        strokeArcs(level, world.borderArcs, reach, colors.border, view.zoom > 6 ? 1.2 : 0.9, borderAlpha);
+      }
 
       // A revealed country, tinted and outlined.
       if (state.highlight.length) {
@@ -1151,6 +1153,7 @@
       setOptions: function (o) {
         if ("labels" in o) state.showLabels = !!o.labels;
         if ("grid" in o) state.showGrid = !!o.grid;
+        if ("borders" in o) state.showBorders = !!o.borders;
         changed();
       },
       refreshColors: readColors,

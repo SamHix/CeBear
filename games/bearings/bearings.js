@@ -1180,7 +1180,10 @@
   function applyGlobeOptions() {
     if (!globe) return;
     var s = CB.settings.get();
-    globe.setOptions({ labels: screen === "run" && studying(), grid: !!s.globeGrid });
+    // Blind modes hide borders while a round is being played; they come
+    // back with the result.
+    var blind = screen === "run" && !!mode && mode.cfg.borders === false && phase() === "play";
+    globe.setOptions({ labels: screen === "run" && studying(), grid: !!s.globeGrid || (screen === "run" && !!mode && mode.cfg.grid === true), borders: !blind });
   }
 
   document.addEventListener("cb:settings", function () {

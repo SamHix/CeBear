@@ -108,3 +108,22 @@ Each stage of the work in `PLAN.md` ends with a self-audit. This file records wh
 - Leak check: 10 mode runs against 1,380 names, clean.
 - A keyboard Daily run in Capital: the result card, stats and summary are right, with no console errors.
 - axe in four themes, on the mode screen and on a Capital result: clean.
+
+## Stage A-c: Blind
+
+**Built:**
+
+- Blind (Expert) asks for countries and cities, three of one and two of the other each day, each round out of 300.
+- During the round the globe shows coastlines only. Borders come back with the result, so the reveal reads clearly.
+- A `byKind` entry can now hold its own `{ score, strikeKm }`, not only another mode's id. Blind uses this to give cities their own falloff (k 1,000, full marks within 10 km) while keeping one maximum.
+- The globe has a `borders` option. The page turns it off only in the play phase of a mode with `borders: false`.
+- The page also honors a mode-level `grid: true`, for Coordinates later.
+
+**Pass 1 found:** no defects. One test was added: every kind within a mode must share one maximum, so a day's total stays fair. Blind and Variety both pass it.
+
+**Checks run:**
+
+- `npm test`: 201 tests.
+- Browser: a Blind round showed no borders while playing, borders and the answer tag on the result, the total out of 1,500, and no console errors.
+- Leak check: 12 mode runs, clean.
+- Validator: the mode report lists Blind with 562 places.

@@ -90,10 +90,14 @@
      *     hint    points a hint costs (0 means no hint in this mode)
      *     reachKm small countries and islands: open sea this close to
      *             their land counts as inside
-     *   byKind            score overrides for one kind of place
+     *   byKind            per kind of place: another mode's id (score as
+     *                     that mode does) or { score, strikeKm }
      *   strikeKm          Unlimited Endless: a pin farther off is a strike
      *   notCapitals       true leaves out cities that the Capital mode asks
-     *   borders           false hides country borders (coastlines only)
+     *   borders           false hides country borders while a round is
+     *                     played (coastlines only); they return with the
+     *                     result
+     *   grid              true always shows the latitude and longitude grid
      *   needs             data files beyond borders.js and places.js
      */
     MODES: [
@@ -132,6 +136,14 @@
         // Each kind scores as in its own mode.
         score: null, byKind: { country: "country", city: "city", landmark: "landmark" },
         strikeKm: 2000, borders: true, needs: []
+      },
+      {
+        id: "blind", name: "Blind", level: "Expert", icon: "blind", accent: "#F0A58A",
+        blurb: "Countries and cities with no borders, only coasts.",
+        kinds: ["country", "city"], mix: [[3, 2], [2, 3]],
+        score: { max: 300, k: 1200, fullKm: 0, hint: 60, reachKm: 100 },
+        byKind: { city: { score: { max: 300, k: 1000, fullKm: 10, hint: 60 }, strikeKm: 1500 } },
+        strikeKm: 2000, borders: false, needs: []
       }
     ]
   };

@@ -199,16 +199,25 @@
     return { id: pick.id, seen: nextSeen };
   }
 
-  // The scoring numbers for an item in a mode. Variety scores each kind as
-  // its own mode does.
+  /*
+   * The scoring numbers for an item in a mode. byKind can name another
+   * mode for a kind (Variety scores each kind as its own mode does) or give
+   * the numbers themselves: { score, strikeKm }.
+   */
+  function kindOverride(modeCfg, kind) {
+    var o = modeCfg.byKind && modeCfg.byKind[kind];
+    if (!o) return null;
+    return typeof o === "string" ? configFor(o) : o;
+  }
+
   function scoreConfig(modeCfg, kind) {
-    if (modeCfg.byKind && modeCfg.byKind[kind]) return configFor(modeCfg.byKind[kind]).score;
-    return modeCfg.score;
+    var o = kindOverride(modeCfg, kind);
+    return o && o.score ? o.score : modeCfg.score;
   }
 
   function strikeKm(modeCfg, kind) {
-    if (modeCfg.byKind && modeCfg.byKind[kind]) return configFor(modeCfg.byKind[kind]).strikeKm;
-    return modeCfg.strikeKm;
+    var o = kindOverride(modeCfg, kind);
+    return o && o.strikeKm ? o.strikeKm : modeCfg.strikeKm;
   }
 
   // Most points a round of this item can score.

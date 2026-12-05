@@ -1132,6 +1132,78 @@
     main.insertBefore(box, main.firstChild);
   }
 
+  // ==========================================================================
+  // Installed app: offline play and updates (the service worker is sw.js)
+  // ==========================================================================
+
+  // Service workers need a secure page: HTTPS, or this computer while
+  // developing. Opened from a folder (file://), the site runs without one.
+  function workerAllowed() {
+    var host = window.location.hostname;
+    return "serviceWorker" in navigator &&
+      (window.location.protocol === "https:" || host === "localhost" || host === "127.0.0.1" || host === "[::1]");
+  }
+
+  var updateApproved = false;
+  var updateBar = null;
+
+  // "Update available": a new version has downloaded and is waiting. It
+  // takes over only when the player taps Reload, so nothing changes in
+  // the middle of a game. "Not now" hides the bar until the next page.
+  function showUpdate(worker) {
+    if (updateBar) return;
+    var reload = el("button", { type: "button", className: "btn btn--accent btn--sm", text: "Reload" });
+    var later = el("button", { type: "button", className: "icon-btn", "aria-label": "Not now", title: "Not now", html: icon("close") });
+    updateBar = el("div", { className: "app-update", role: "status" }, [
+      el("p", { className: "app-update__text", text: "Update available." }),
+      reload,
+      later
+    ]);
+    reload.addEventListener("click", function () {
+      updateApproved = true;
+      reload.disabled = true;
+      worker.postMessage({ type: "SKIP_WAITING" });
+    });
+    later.addEventListener("click", function () {
+      updateBar.remove();
+    });
+    document.body.appendChild(updateBar);
+  }
+
+  function registerWorker() {
+    if (!workerAllowed()) return;
+    var sw = navigator.serviceWorker;
+    // The new version took over after the player tapped Reload: load the
+    // page again from it. (The first install also takes over, quietly.)
+    var reloading = false;
+    sw.addEventListener("controllerchange", function () {
+      if (!updateApproved || reloading) return;
+      reloading = true;
+      window.location.reload();
+    });
+    sw.register(BASE + "sw.js").then(function (reg) {
+      var watch = function (worker) {
+        if (!worker) return;
+        worker.addEventListener("statechange", function () {
+          if (worker.state === "installed" && sw.controller) showUpdate(worker);
+        });
+      };
+      if (reg.waiting && sw.controller) showUpdate(reg.waiting);
+      watch(reg.installing);
+      reg.addEventListener("updatefound", function () { watch(reg.installing); });
+      // An installed app can stay open for days: look for a new version
+      // when it comes back to the screen, at most every 30 minutes.
+      var lastCheck = Date.now();
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden || Date.now() - lastCheck < 30 * 60 * 1000) return;
+        lastCheck = Date.now();
+        reg.update().catch(function () {});
+      });
+    }).catch(function () {
+      // Offline play is a bonus: the site works the same without it.
+    });
+  }
+
   function initShell(options) {
     var opts = options || {};
     applySettings();
@@ -1143,6 +1215,7 @@
     buildFooter();
     storageNotice();
     injectIcons();
+    registerWorker();
   }
 
   // ==========================================================================

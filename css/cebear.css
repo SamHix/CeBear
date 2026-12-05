@@ -1474,3 +1474,35 @@ html {
     -webkit-touch-callout: default;
   }
 }
+
+/* ---------- Installed app: "Update available" ----------
+   At the top, over the header, where it covers no part of a game board or
+   keyboard. */
+
+.app-update {
+  position: fixed;
+  top: calc(10px + var(--safe-top));
+  left: 50%;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  max-width: calc(100vw - var(--sp-5) - var(--safe-left) - var(--safe-right));
+  padding: 8px 8px 8px 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-pill);
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-lg);
+  transform: translateX(-50%);
+}
+
+.app-update__text {
+  margin: 0;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.app-update .icon-btn {
+  width: 36px;
+  height: 36px;
+}

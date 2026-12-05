@@ -100,3 +100,17 @@ test("layout: safe-area insets and dynamic viewport height", () => {
   // Pinch zoom stays available.
   for (const f of ["index.html", "games/hunch/index.html"]) assert.doesNotMatch(read(f), /maximum-scale|user-scalable/);
 });
+
+test("service worker: precache list and version match the site's files", () => {
+  const sw = require("../scripts/build-sw.js");
+  const { sw: now, next, list, version } = sw.build();
+  assert.equal(now, next, "sw.js is up to date (run npm run sw)");
+  assert.match(version, /^[0-9a-f]{12}$/);
+  for (const must of ["index.html", "manifest.webmanifest", "css/cebear.css", "js/cebear.js", "assets/icons/icon-192.png", "games/hunch/index.html", "games/ballpark/questions.js", "data/dict-common.js"]) {
+    assert.ok(list.includes(must), "precached: " + must);
+  }
+  // Only skipWaiting when the page asks (the player tapped Reload).
+  const code = read("sw.js");
+  assert.equal((code.match(/skipWaiting\(\)/g) || []).length, 1);
+  assert.match(code, /data\.type === "SKIP_WAITING"\) self\.skipWaiting\(\)/);
+});

@@ -29,7 +29,8 @@
     "ballpark:check": "node scripts/ballpark-validate.js",
     "ballpark:days": "node scripts/ballpark-days.js",
     "pwa:head": "node scripts/pwa-head.js",
-    "icons": "node scripts/build-icons.js"
+    "icons": "node scripts/build-icons.js",
+    "sw": "node scripts/build-sw.js"
   },
   "devDependencies": {
     "d3-array": "3.2.4",

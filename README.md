@@ -1,6 +1,6 @@
 # cebear
 
-Twenty-one daily and unlimited word, fact, geography, and logic games. No accounts, no ads,
+Twenty-two daily and unlimited word, fact, geography, and logic games. No accounts, no ads,
 and no tracking. Progress, stats, and settings stay in the player's browser.
 
 The site is plain HTML, CSS, and JavaScript. There is no build step and no
@@ -55,8 +55,8 @@ The home page and sidebar list the games in four sections, set by `group` in
 | Hightail | Run as far as you can: jump the logs, duck the birds              | A Daily Run course made from the date, the same for everyone |
 
 Every game has a daily puzzle, which changes at midnight in the player's own
-time zone, and a practice mode with unlimited puzzles (Bearings calls it
-Unlimited). Hightail works the other way round: it opens on Endless, a new
+time zone, and a practice mode with unlimited puzzles (Bearings, Ballpark
+and Stature call it Unlimited, and each of their modes has its own Daily). Hightail works the other way round: it opens on Endless, a new
 course every run, and its Daily Run can be tried as often as you like, with
 the day's best kept. Daily puzzle No. 1 is
 on 2 December 2026, set as `launch` in `js/games.js`. When a game runs past
@@ -93,7 +93,8 @@ same generators, and a solver checks every one.
   tools (Give up is set apart and always asks first), a progress bar, help,
   stats, and focus mode (hides the sidebar).
 - Pause and resume for the timed games (Nibble, Feast, Ninefold, Twine,
-  Budge). Pausing hides the board and stops the clock.
+  Budge) and timed modes (Ballpark's Expert and Sprint, Stature's Against
+  the clock). Pausing hides the board and stops the clock.
 - Results show your streak and time, with a share button.
 - Settings, grouped: Appearance (dark, light, or follow the device;
   colorblind colors; reduce motion), Gameplay (sound, hard mode, hide

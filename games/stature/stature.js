@@ -479,6 +479,7 @@
   // The header's Daily / Unlimited switch: the same mode in the other
   // variant if there's something to show; otherwise the mode screen.
   function onVariant() {
+    leaveRound();
     saveNow();
     stopClock();
     confirming = false;
@@ -511,6 +512,7 @@
 
   function showModes(userAsked) {
     if (confirming) return;
+    leaveRound();
     saveNow();
     stopClock();
     screen = "modes";
@@ -795,6 +797,13 @@
     // back paused: the round stays covered until the player resumes.
     else if (run.pending.timer.left !== undefined) frame.setPaused(true);
     tickClock();
+  }
+
+  // Leaving a round for the mode screen or the other variant pauses its
+  // clock, as closing the tab does; the round comes back paused.
+  function leaveRound() {
+    var t = run && run.pending.timer;
+    if (timedMs() && t && playing() && !confirming && t.left === undefined) run.pending.timer = MC.timerPause(t, Date.now());
   }
 
   function stopClock() {

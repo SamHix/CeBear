@@ -194,6 +194,28 @@ const ls = (p) => p.evaluate(() => Object.fromEntries(Object.keys(localStorage).
     await ctx.close();
   });
 
+  await check('Timed: leaving the round for the mode screen pauses its clock', async () => {
+    const { ctx, p } = await newPage(br, { clock: true });
+    await open(p);
+    await p.click('[data-play="timed"]');
+    await p.waitForTimeout(300);
+    await p.clock.runFor(3000);
+    const before = await p.textContent('[data-timer]');
+    await p.click('[data-mode-chip]');
+    await p.waitForTimeout(200);
+    await p.clock.runFor(30000);
+    await p.click('[data-play="timed"]');
+    await p.waitForTimeout(300);
+    assert.ok(await p.isVisible('.pause-cover'), 'the round comes back paused');
+    await p.click('.pause-cover button');
+    await p.waitForTimeout(100);
+    const after = await p.textContent('[data-timer]');
+    console.log('    left at', before, 'back at', after);
+    assert.equal(after, before, 'no time lost while away');
+    assert.deepEqual(p.errs, []);
+    await ctx.close();
+  });
+
   await check('Unlimited: filter, endless strikes, history', async () => {
     const { ctx, p } = await newPage(br);
     await open(p);

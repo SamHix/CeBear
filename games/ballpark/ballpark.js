@@ -1270,7 +1270,7 @@
     body.appendChild(el("p", { text: "Pick a mode. Each question has a number for an answer: type your best estimate, like 1200, 1.5k, or 3 million." }));
     var list = el("ul", { className: "md-help-list" });
     [
-      "Up to 100 points a question. Twice too high is as wrong as half.",
+      "Up to 100 points a question. Guessing double is as far off as guessing half.",
       "Easy shows a range to aim inside. Expert and Sprint run on a clock.",
       "Themed packs keep to one subject."
     ].forEach(function (t) { list.appendChild(el("li", { text: t })); });

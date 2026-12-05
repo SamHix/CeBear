@@ -21,7 +21,10 @@
     "bearings:check": "node scripts/validate-bearings.js",
     "bearings:days": "node scripts/bearings-days.js",
     "bearings:labels": "node scripts/check-bearings-labels.js",
-    "hightail:bot": "node scripts/hightail-bot.js"
+    "hightail:bot": "node scripts/hightail-bot.js",
+    "stature:check": "node scripts/stature-validate.js",
+    "stature:histogram": "node scripts/stature-histogram.js",
+    "stature:days": "node scripts/stature-days.js"
   },
   "devDependencies": {
     "d3-array": "3.2.4",

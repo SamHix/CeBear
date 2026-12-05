@@ -424,3 +424,36 @@ The jump numbers in PLAN.md didn't agree with each other: 980 px/s with that gra
   - the heap sampler finds about 1 byte allocated a frame, all inside canvas path calls, none in the game's own objects;
   - particles are capped at 48.
 - Lazy-loading Bearings' geo.js (240 KB) was measured and not done. With the CPU slowed 4×, page load was 1.6 to 1.9 s with or without it, a spread wider than the difference. Loading it later would put an async step into mode building for no gain anyone would notice.
+
+---
+
+# Stature (replaces Sizewise) and Ballpark modes
+
+The plan is in `PLAN.md`. Each stage below ends with a self-audit; a stage is done only when a pass finds nothing new.
+
+## Stage S-a: Stature schema, shape builder and checks
+
+**Built:**
+
+- `games/stature/stature-draw.js` builds shapes from primitives drawn with y up: rect, circle, ellipse, poly, blob (a smooth curve through points), open and curve lines, ring, and raw paths. It turns them into SVG path strings in a box with y down, and checks a drawing fills its declared box within 3 percent, so its proportions are what it claims.
+- `stature-config.js` holds the scoring curve and its formula, the tiers, Daily weights, scale-control and camera numbers, Easy's frame, size bands, categories and the seven modes.
+- `stature-core.js` covers object checks, scoring, tiers, "how far off" text, metric and imperial sizes (nm to light-years, with fractions of an inch for tiny things), spoken sizes, and a seeded starting guess.
+- `stature-modes.js` holds mode pools and Easy's frame limits, which come from the drawing's shape and never from its size.
+- `stature-shapes.js` starts with the person, 1.7 m in meters.
+- `stature-objects.js` defines the format. Its objects come in stage S-d.
+- Scripts: `scripts/stature-validate.js` (`npm run stature:check`) and `scripts/stature-histogram.js` (`npm run stature:histogram`).
+- `tests/stature-draw.test.js`: 6 tests.
+
+**Self-audit:**
+
+1. `parsePath` had two branches for a path whose last point repeats its first, and the second could never run. I folded them into one and added a test that the repeated point is dropped.
+2. A guess exactly 2× off read "100% too big", because the ratio went through log10 and came back as 1.9999999. The ratio is now worked out directly, which gives "2 times too big".
+3. Spoken sizes said "1 kilometers". Singular unit names are now used for a value of 1.
+4. A 1e300 ratio printed hundreds of digits. Past a quadrillion it's now written as a power of ten (10³⁰).
+5. Easy's guess range was one fixed size range. A long object could then outgrow the fixed frame sideways while still inside that range. The range is now a frame in meters (`EASY_BOX`), with each object's limit worked out from its drawing's proportions. That limit doesn't depend on the true size, so it gives nothing away.
+6. Re-checked by hand:
+   - Bézier control points for rounded corners and ellipses.
+   - Catmull-Rom tangents (1/6).
+   - Subpath reversal, which takes the segments in reverse order with swapped control points.
+   - The y flip.
+   The tests cover winding, holes, the box check, raw paths and the duplicate-shape guard.

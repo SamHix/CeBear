@@ -697,3 +697,127 @@ The full suite passes (266 tests).
 9. **Leftover lines** in the validator and the page code were removed.
 
 **Noted for stage H:** Stature's timed modes have the same "leaving the question" gap as item 6.
+
+## Stage H: integration and final audits
+
+**Integration:**
+
+- **Sidebar and home:** Ballpark and Stature sit under Intuition. A Ballpark Daily in any mode drives the home tile:
+  - "New today", then "In progress, 40%" with Continue, then "Medium 440/500" with See result;
+  - it counts toward the week tracker once per day, whichever mode was played.
+- **Routing:** the old Sizewise address still forwards to Stature. Ballpark keeps its address.
+- **Help:** Ballpark's help is 71 words and Stature's is 77, both under the 85-word limit. Ballpark's scoring line, "Twice too high is as wrong as half", was unclear. It now reads "Guessing double is as far off as guessing half."
+- **Share text:** it names the mode and the Daily number, or Unlimited and the run length. It shows one emoji per question, then the score and the link. Questions a Sprint didn't reach show as ⬜.
+- **Credits:** Ballpark's questions have their own panel (stage B-g).
+- **README:**
+  - It said "Twenty-one" games; there are 22.
+  - It said only Bearings calls practice "Unlimited"; Ballpark and Stature do too.
+  - The pause feature now lists the timed modes.
+- **TESTING.md:** the opening now lists the Stature and Ballpark validators and the Stature browser check.
+- **Stature:** leaving an Against the clock round for the mode screen, or switching between Daily and Unlimited, kept its clock running. It now pauses, as Ballpark's timed modes do, and the round comes back paused with the time it had. `npm run stature:play` has a new check for this: left at 12 s, away for 30 s, back at 12 s.
+
+### Audit 1: correctness
+
+**Found and fixed:** the Stature clock above. A line-by-line read of the Ballpark controller found nothing new. It covered:
+
+- phases, saving and restoring;
+- both clocks, pause and hidden tabs;
+- Endless strikes and Sprint's time running out;
+- Daily records for the right day;
+- stats, share text and the mode cards.
+
+**Checks run:**
+
+- `npm test`: 271 pass.
+- Validators: `validate:twine`, `validate:budge`, `validate:slipkey`, `validate:scurry`, `validate:snug`, `bearings:check`, `stature:check` and `ballpark:check` all pass.
+- `stature:days` and `ballpark:days` over a year: no repeats within any mode's gap.
+- The accent check passes.
+- Browser checks: Ballpark's 9 and Stature's 9 all pass.
+- Every CSS class Ballpark's code sets has a style. The one exception, `md-stats`, is a plain container that needs none.
+
+### Audit 2: UX and accessibility
+
+**Found and fixed:** the help line above. Nothing else.
+
+**Checks run:**
+
+- axe, WCAG 2.1 AA, in dark, light and both colorblind themes, each with help, stats and settings open. All clean on:
+  - home, About, Credits, 404, Ballpark, Stature, and the old Sizewise address;
+  - Ballpark mid-question in Easy, with the hint and a typed number;
+  - Ballpark on a Sprint result.
+- Every page and game at 1366×768 and 1920×1080 (52 page loads): no console errors or warnings, and no game page scrolls.
+- Ballpark at 1280×800, iPad, iPhone, 320×568 and landscape phone, on the mode screen, a question, a result and the summary: no page scroll.
+- Screenshots read by eye at 1366×768 and 1920×1080.
+- Keyboard only: Tab to a mode, Enter, then type and Enter, Enter for each of five questions. Focus moves to the answer box, then Next, then back to the box. No answer is skipped or doubled.
+- Reduce motion: nothing animates when a result appears.
+
+### Audit 3: performance and robustness
+
+**Found and fixed:** nothing new.
+
+**Checks run:**
+
+- **Damaged storage, every page:**
+  - every saved key for every game, plus every Ballpark and Stature mode key, was set to broken JSON, a number, null or an array;
+  - no errors anywhere.
+- **Ballpark saves with the wrong contents**, in six cases:
+  - a Sprint run with one question and a text day;
+  - an Unlimited run with more questions than answers;
+  - a Daily run with a repeated question;
+  - a 200-character typed answer and a clock ending in the year 10^292;
+  - stats with negative counts;
+  - old saves with junk ids.
+
+  Each one falls back to a fresh run or the mode screen. No errors, and no "NaN", "undefined" or "Infinity" on screen or in stats.
+- **Storage blocked entirely:** a whole Medium Daily plays to the summary, saving nothing.
+- **A Daily crossing midnight:**
+  - started at 23:58:30, it stays on its run;
+  - finished after midnight, it is recorded for its own day in both the overall and Medium records;
+  - "Play today's questions" then opens the new day.
+- **Speed, with the CPU slowed 4×:**
+  - 0.7 to 0.8 s from load to the mode screen;
+  - opening Easy, hint included, takes under 0.4 s;
+  - Ballpark's files total about 180 KB, of which the questions are 79 KB.
+
+---
+
+# Final report: Stature and Ballpark modes
+
+**Part A, Stature (replaces Sizewise):**
+
+- 301 objects, each with its own silhouette.
+- Seven modes, each with a Daily and Unlimited: Easy, Medium, Hard, Expert, Giants, Tiny things, and Against the clock.
+- Sizewise players keep their record and streak. The old address forwards to Stature.
+
+**Part B, Ballpark modes:**
+
+- 356 questions, each tagged with one of seven categories and a difficulty.
+- Twelve modes, each with a Daily and Unlimited, and its own record:
+  - Easy, with a range hint;
+  - Medium, the classic game, where old saves land;
+  - Hard;
+  - Expert, 20 seconds a question;
+  - Sprint, 10 questions on one 3-minute clock;
+  - seven themed packs.
+- Old saves move once, and the old keys are kept as they were.
+
+**Tests:** 271 unit tests, a validator and a days script for each game, and browser checks (`npm run stature:play`). The Ballpark browser checks were run from a scratch script; their results are in stages B-g and H above.
+
+**For you to review:** NEEDS_REVIEW.md lists figures that vary by source, wording to check, and what was left out on purpose, for both games.
+
+**Chromebook checklist** (Chrome, console open with Ctrl+Shift+J; it should stay empty):
+
+At 1366×768, then at 1920×1080:
+
+- [ ] Ballpark's mode screen shows all twelve modes with no page scrollbar.
+- [ ] A Medium Daily plays to the summary. The home tile shows the score.
+- [ ] Easy: a range shows above the box, and your number moves along it as you type.
+- [ ] Expert: let the clock run out once with a number typed and once with the box empty. The first counts; the second scores 0.
+- [ ] Sprint: the clock stops while an answer shows. When it runs out, the rest score 0 and the share text shows ⬜ for them.
+- [ ] Pause covers the question in Expert and Sprint. Switching tabs pauses too.
+- [ ] Refresh mid-question: the typed number and the question are still there.
+- [ ] Unlimited: choose Endless and get three Way off answers; the run ends and appears in stats.
+- [ ] Stats: "All modes" and each mode's own view.
+- [ ] Stature: play an Against the clock round, open Modes and come back. The round is paused with the same time left.
+- [ ] Stature's mode screen and a round both fit with no page scrollbar.
+- [ ] No page on the site shows a console error.

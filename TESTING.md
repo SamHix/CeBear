@@ -1,8 +1,10 @@
 # Testing checklist
 
-Run `npm test` first, then the level validators (`npm run validate:budge`,
-`validate:slipkey`, `validate:scurry`, `validate:twine`, and
-`validate:snug`); each should end with a line saying everything checks out.
+Run `npm test` first, then the validators (`npm run validate:budge`,
+`validate:slipkey`, `validate:scurry`, `validate:twine`, `validate:snug`,
+`bearings:check`, `stature:check`, and `ballpark:check`); each should end
+with a line saying everything checks out. `npm run stature:play` plays
+Stature in a browser; start `python3 -m http.server 8123` first.
 Then go through this list by hand on a Chromebook at
 its normal size (1366x768) and, if you can, on a 1920x1080 screen and a
 phone. Open Chrome's console (Ctrl+Shift+J) and keep it open: it should stay

@@ -44,7 +44,7 @@ var LIMITS = {
   plants: [1e-4, 130],
   food: [1e-3, 2],
   home: [1e-3, 15],
-  tools: [5e-3, 10],
+  tools: [5e-4, 10],
   sport: [0.01, 200],
   vehicles: [0.3, 500],
   buildings: [1, 3000],

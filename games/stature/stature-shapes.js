@@ -1029,7 +1029,7 @@
   })();
 
   // A tall rocket standing on its pad.
-  def("saturn", 10.1, 110.6, [
+  def("saturn-v", 10.1, 110.6, [
     fill(
       rect(0.0, 0, 10.1, 42, 0.3), poly(0, 42, 10.1, 42, 10.1, 43.5, 0, 43.5),
       rect(0, 43.5, 10.1, 24.9, 0.2), poly(0, 68.4, 10.1, 68.4, 8.2, 73.5, 1.9, 73.5),
@@ -1353,6 +1353,263 @@
     fill(rect(25.5, 0, 3, 16.6, 0.5), circle(27, 18.4, 1.6), path("M0 13.6 L24 11.5 L30 11.5 L54 13.6 L54 16 L30 14.8 L24 14.8 L0 16 Z")),
     dline(0.12, open(4, 13.4, 4, 15.6), open(9, 13, 9, 15.2), open(14, 12.6, 14, 14.9), open(40, 12.6, 40, 14.9), open(45, 13, 45, 15.2), open(50, 13.4, 50, 15.6))
   ]);
+
+  // ==========================================================================
+  // Space. Kilometers. Round bodies are drawn face on.
+  // ==========================================================================
+
+  // A planet or moon: a disc with markings by kind.
+  function world(id, d, kind) {
+    var r = d / 2, c = r, k = d / 100;
+    var parts = [fill(circle(c, c, r))];
+    if (kind === "bands") {
+      parts.push(detail(path("M" + (c - 48 * k) + " " + (c + 14 * k) + " C" + (c - 20 * k) + " " + (c + 18 * k) + " " + (c + 20 * k) + " " + (c + 10 * k) + " " + (c + 48 * k) + " " + (c + 14 * k) + " L" + (c + 49 * k) + " " + (c + 8 * k) + " C" + (c + 20 * k) + " " + (c + 4 * k) + " " + (c - 20 * k) + " " + (c + 12 * k) + " " + (c - 49 * k) + " " + (c + 8 * k) + " Z"),
+        rect(c - 46 * k, c - 18 * k, 92 * k, 5 * k, 2 * k), rect(c - 40 * k, c + 30 * k, 80 * k, 4 * k, 2 * k), rect(c - 36 * k, c - 34 * k, 72 * k, 4 * k, 2 * k), ellipse(c + 18 * k, c - 8 * k, 9 * k, 5 * k)));
+    } else if (kind === "craters") {
+      parts.push(detail(circle(c - 20 * k, c + 18 * k, 9 * k), circle(c + 16 * k, c + 24 * k, 6 * k), circle(c + 22 * k, c - 14 * k, 11 * k), circle(c - 14 * k, c - 24 * k, 5 * k), circle(c - 32 * k, c - 4 * k, 4 * k), circle(c + 2 * k, c + 2 * k, 4 * k)));
+    } else if (kind === "earth") {
+      parts.push(detail(blob(c - 30 * k, c + 30 * k, c - 10 * k, c + 38 * k, c - 4 * k, c + 20 * k, c - 18 * k, c + 4 * k, c - 12 * k, c - 18 * k, c - 24 * k, c - 30 * k, c - 34 * k, c - 8 * k),
+        blob(c + 10 * k, c + 34 * k, c + 34 * k, c + 30 * k, c + 40 * k, c + 12 * k, c + 26 * k, c - 2 * k, c + 18 * k, c - 26 * k, c + 6 * k, c - 10 * k, c + 12 * k, c + 14 * k),
+        ellipse(c, c + 46 * k, 18 * k, 3.5 * k)));
+    } else if (kind === "mars") {
+      parts.push(detail(ellipse(c, c + 45 * k, 14 * k, 4 * k), blob(c - 30 * k, c + 4 * k, c - 4 * k, c + 10 * k, c + 26 * k, c - 2 * k, c + 4 * k, c - 10 * k, c - 24 * k, c - 6 * k), circle(c + 22 * k, c + 20 * k, 4 * k)));
+    } else if (kind === "ice") {
+      parts.push(dline(1.2 * k, curve(c - 40 * k, c + 20 * k, c - 10 * k, c + 6 * k, c + 30 * k, c + 28 * k), curve(c - 36 * k, c - 18 * k, c, c - 4 * k, c + 40 * k, c - 16 * k), curve(c - 20 * k, c + 40 * k, c - 4 * k, c + 2 * k, c - 12 * k, c - 40 * k), curve(c + 10 * k, c + 44 * k, c + 18 * k, c, c + 8 * k, c - 44 * k)));
+    } else if (kind === "spots") {
+      parts.push(detail(circle(c - 24 * k, c + 10 * k, 5 * k), circle(c + 14 * k, c + 28 * k, 4 * k), circle(c + 26 * k, c - 10 * k, 6 * k), circle(c - 8 * k, c - 26 * k, 4 * k), circle(c + 2 * k, c + 4 * k, 3 * k)));
+    } else if (kind === "haze") {
+      parts.push(detail(ring(c, c, r * 0.97, r * 0.97, r * 0.04)), dline(1 * k, curve(c - 44 * k, c + 12 * k, c, c + 16 * k, c + 44 * k, c + 12 * k)));
+    } else if (kind === "sun") {
+      parts.push(detail(circle(c - 18 * k, c + 12 * k, 4 * k), circle(c - 12 * k, c + 9 * k, 2.5 * k), circle(c + 20 * k, c - 18 * k, 3 * k)));
+    } else if (kind === "hole") {
+      parts = [fill(ring(c, c, r, r, r * 0.16)), detail(ring(c, c, r * 0.9, r * 0.9, r * 0.05))];
+    } else if (kind === "pulsar") {
+      parts.push(line(3 * k, open(c - 38 * k, c + 38 * k, c - 50 * k + 1.5 * k, c + 50 * k - 1.5 * k), open(c + 38 * k, c - 38 * k, c + 50 * k - 1.5 * k, c - 50 * k + 1.5 * k)));
+    }
+    def(id, d, d, parts);
+  }
+  world("sun", 1392700, "sun");
+  world("star-sirius", 2383000, "sun");
+  world("star-proxima", 214000, "spots");
+  world("jupiter", 139820, "bands");
+  world("uranus", 50724, "haze");
+  world("neptune", 49244, "haze");
+  world("earth", 12742, "earth");
+  world("venus", 12104, "haze");
+  world("mars", 6779, "mars");
+  world("mercury", 4879, "craters");
+  world("moon", 3474.8, "craters");
+  world("ganymede", 5268, "craters");
+  world("titan", 5149, "haze");
+  world("europa", 3121.6, "ice");
+  world("io", 3643, "spots");
+  world("pluto", 2377, "spots");
+  world("ceres", 939.4, "craters");
+  world("neutron-star", 20, "pulsar");
+  world("black-hole", 24500000, "hole");
+
+  // Saturn with its rings, tilted a little; the rings set the width.
+  def("saturn-planet", 273550, 116464, [
+    fill(circle(136775, 58232, 58232)),
+    fill(path("M0 58232 C0 40232 60000 32232 136775 32232 C213550 32232 273550 40232 273550 58232 C273550 76232 213550 86232 136775 86232 C60000 86232 0 76232 0 58232 Z M30000 58232 C30000 68232 75000 74232 136775 74232 C198550 74232 243550 68232 243550 58232 C243550 48232 198550 42232 136775 42232 C75000 42232 30000 48232 30000 58232 Z")),
+    detail(rect(84000, 78232, 105550, 5000, 2000), rect(90000, 96232, 93550, 4000, 2000))
+  ]);
+
+  // A spiral galaxy face on: a bright middle and two arms, scaled to fill
+  // its box.
+  (function () {
+    var raw = [];
+    for (var a = 0; a < 2; a++) {
+      var pts = [];
+      for (var t = 0; t <= 1.0001; t += 0.05) {
+        var ang = a * Math.PI + t * Math.PI * 2.4, rr = 8 + t * 40;
+        pts.push([rr * Math.cos(ang), rr * Math.sin(ang)]);
+      }
+      raw.push(pts);
+    }
+    var all = raw[0].concat(raw[1]);
+    // Turn it a quarter so its widest way runs across.
+    if (Math.max.apply(null, all.map(function (p) { return Math.abs(p[1]); })) > Math.max.apply(null, all.map(function (p) { return Math.abs(p[0]); }))) {
+      raw.forEach(function (pts) { pts.forEach(function (p) { var x = p[0]; p[0] = p[1]; p[1] = -x; }); });
+    }
+    var mx = Math.max.apply(null, all.map(function (p) { return Math.abs(p[0]); }));
+    var my = Math.max.apply(null, all.map(function (p) { return Math.abs(p[1]); }));
+    var W = 7, f = (50 - W / 2) / mx, H = 2 * (my * f + W / 2);
+    var arms = raw.map(function (pts) {
+      var flat = [];
+      pts.forEach(function (p) { flat.push(50 + p[0] * f, H / 2 + p[1] * f); });
+      return curve.apply(null, flat);
+    });
+    def("galaxy", 100, H, [fill(ellipse(50, H / 2, 12, 12)), line.apply(null, [W].concat(arms)), detail(circle(50, H / 2, 4))]);
+  })();
+
+  // The observable universe: a sphere of countless galaxies, drawn as a
+  // dotted disc.
+  (function () {
+    var dots = [];
+    for (var i = 0; i < 48; i++) {
+      var ang = i * 137.5, rr = 45 * Math.sqrt((i + 0.5) / 48);
+      var q = onCircle(50, 50, rr, ang);
+      dots.push(circle(q[0], q[1], 1.1 + (i % 3) * 0.4));
+    }
+    def("universe", 100, 100, [fill(circle(50, 50, 50)), detail.apply(null, dots)]);
+  })();
+
+  // A planet's path round the Sun: a thin ring with the Sun in the middle.
+  def("orbit", 100, 100, [line(0.8, curve.apply(null, (function () { var p = []; for (var a = 0; a <= 360; a += 10) { var q = onCircle(50, 50, 49.6, a); p.push(q[0], q[1]); } return p; })())), fill(circle(50, 50, 1.6), circle(99.6 - 0.4, 50, 1.2))]);
+
+  // A huge shield volcano: very wide and gently sloped.
+  def("shield-volcano", 600, 22, [fill(path("M0 0 C90 2 200 12 255 19 L270 22 L330 22 L345 19 C400 12 510 2 600 0 Z")), detail(rect(272, 20.5, 56, 1.2, 0.5))]);
+
+  // Small lumpy bodies: asteroids and comets, longest way across.
+  def("bennu", 490, 480, [fill(poly(245, 480, 330, 455, 405, 400, 470, 320, 490, 245, 465, 150, 400, 75, 320, 20, 245, 0, 160, 18, 80, 70, 25, 150, 0, 245, 22, 330, 80, 405, 160, 455)), detail(circle(170, 300, 22), circle(330, 160, 30), circle(300, 340, 14), circle(120, 160, 12))]);
+  def("eros", 34.4, 11.2, [fill(blob(0, 6, 3, 10, 10, 11.2, 16, 9, 22, 10.8, 30, 10.4, 34.4, 6.6, 33, 2, 26, 0.6, 18, 2.2, 10, 0.2, 3, 1.6)), detail(circle(17, 6, 1.6), circle(27, 5, 0.9))]);
+  def("comet", 4.1, 3.3, [fill(blob(0, 1.2, 0.3, 2.3, 1.1, 2.6, 1.6, 2.2, 2.0, 2.8, 2.9, 3.3, 3.8, 3.0, 4.1, 2.0, 3.6, 1.1, 2.6, 0.9, 1.9, 0.4, 0.9, 0.0)), detail(circle(0.9, 1.5, 0.15), circle(3.1, 2.4, 0.18))]);
+
+  // A long canyon from above: a jagged dark trench.
+  def("rift", 4000, 600, [fill(path("M0 330 L300 380 L600 300 L900 420 L1300 360 L1700 470 L2100 400 L2500 520 L2900 430 L3300 560 L3700 470 L4000 600 L4000 420 L3700 300 L3300 360 L2900 250 L2500 300 L2100 180 L1700 260 L1300 150 L900 220 L600 80 L300 160 L0 0 Z"))]);
+
+  // A round crater: a rim and a central peak, seen from above.
+  def("crater", 85, 85, [fill(ring(42.5, 42.5, 42.5, 42.5, 9)), detail(ring(42.5, 42.5, 33.5, 33.5, 3)), fill(circle(42.5, 42.5, 7), circle(42.5, 42.5, 28)), detail(circle(42.5, 42.5, 26)), fill(blob(36, 40, 40, 48, 46, 46, 49, 40, 44, 36))]);
+
+  // ==========================================================================
+  // Geography, meters, seen from the side (mountains, falls) or from above
+  // (reefs, lakes, islands). Mountains are drawn from sea level.
+  // ==========================================================================
+
+  // A mountain from a list of [x, y] points along its skyline, each from 0
+  // to 1 across and up; the ends sit on the ground.
+  function mountain(id, w, h, sky, snow) {
+    var pts = [0, 0];
+    sky.forEach(function (p) { pts.push(p[0] * w, p[1] * h); });
+    pts.push(w, 0);
+    var parts = [fill(poly.apply(null, pts))];
+    if (snow) {
+      var cap = [];
+      sky.forEach(function (p) { if (p[1] >= snow) cap.push(p[0] * w, p[1] * h); });
+      if (cap.length >= 6) {
+        var lo = snow * h - 0.06 * h;
+        parts.push(detail(poly.apply(null, cap.concat([cap[cap.length - 2] - 0.02 * w, lo, (cap[0] + cap[cap.length - 2]) / 2, lo + 0.03 * h, cap[0] + 0.02 * w, lo]))));
+      }
+    }
+    def(id, w, h, parts);
+  }
+  mountain("everest", 26000, 8848.86, [[0.1, 0.25], [0.22, 0.42], [0.3, 0.55], [0.38, 0.66], [0.45, 0.82], [0.5, 0.9], [0.56, 1], [0.62, 0.9], [0.66, 0.93], [0.74, 0.76], [0.82, 0.6], [0.9, 0.36]], 0.82);
+  mountain("k2", 22000, 8611, [[0.15, 0.2], [0.3, 0.45], [0.42, 0.72], [0.5, 1], [0.58, 0.74], [0.66, 0.62], [0.78, 0.4], [0.9, 0.16]], 0.72);
+  mountain("kilimanjaro", 20000, 5895, [[0.12, 0.2], [0.25, 0.45], [0.36, 0.8], [0.42, 0.97], [0.5, 1], [0.6, 0.98], [0.66, 0.8], [0.72, 0.7], [0.78, 0.72], [0.88, 0.35]], 0.94);
+  mountain("fuji", 13000, 3776, [[0.15, 0.12], [0.28, 0.33], [0.38, 0.6], [0.44, 0.85], [0.47, 0.98], [0.5, 1], [0.53, 0.98], [0.56, 0.85], [0.62, 0.6], [0.72, 0.33], [0.85, 0.12]], 0.75);
+  mountain("denali", 20000, 6190, [[0.1, 0.18], [0.24, 0.4], [0.32, 0.62], [0.4, 0.84], [0.47, 0.95], [0.53, 1], [0.6, 0.94], [0.68, 0.78], [0.76, 0.5], [0.86, 0.3]], 0.78);
+  mountain("aconcagua", 21000, 6961, [[0.12, 0.22], [0.24, 0.5], [0.34, 0.7], [0.44, 0.88], [0.52, 1], [0.58, 0.97], [0.66, 0.8], [0.76, 0.52], [0.88, 0.24]], 0.82);
+  mountain("matterhorn", 12000, 4478, [[0.12, 0.3], [0.26, 0.52], [0.36, 0.62], [0.44, 0.8], [0.48, 0.97], [0.5, 1], [0.54, 0.97], [0.58, 0.88], [0.64, 0.72], [0.72, 0.62], [0.84, 0.42]], 0.86);
+  mountain("mont-blanc", 16000, 4806, [[0.12, 0.3], [0.24, 0.52], [0.34, 0.7], [0.42, 0.86], [0.5, 1], [0.6, 0.94], [0.7, 0.8], [0.8, 0.58], [0.9, 0.36]], 0.75);
+  mountain("ben-nevis", 4800, 1345, [[0.12, 0.3], [0.26, 0.6], [0.38, 0.85], [0.48, 0.98], [0.56, 1], [0.66, 0.92], [0.78, 0.66], [0.9, 0.34]], 0.9);
+  mountain("table-mountain", 3600, 1085, [[0.08, 0.3], [0.16, 0.6], [0.22, 0.97], [0.26, 1], [0.74, 1], [0.78, 0.96], [0.84, 0.6], [0.92, 0.3]], 0);
+  mountain("mauna-kea", 36000, 10210, [[0.08, 0.2], [0.2, 0.5], [0.32, 0.8], [0.42, 0.97], [0.5, 1], [0.58, 0.97], [0.68, 0.8], [0.8, 0.5], [0.92, 0.2]], 0);
+
+  // Mauna Kea: mark the sea surface to show how much is under water.
+  (function () {
+    var sh = lib.get("mauna-kea");
+    sh.parts.push(dline(60, open(0, 10210 - 4207, 36000, 10210 - 4207)));
+  })();
+
+  // Uluru: a long, rounded rock on a flat plain.
+  def("uluru", 3600, 860, [
+    fill(path("M0 0 C60 300 200 700 700 800 C1400 860 2400 860 3000 790 C3400 720 3550 400 3600 0 Z")),
+    dline(25, curve(900, 120, 950, 450, 1000, 780), curve(1700, 100, 1720, 500, 1760, 840), curve(2500, 120, 2480, 480, 2520, 820))
+  ]);
+
+  // A sheer granite cliff, the valley floor at its foot.
+  def("cliff", 1200, 914, [
+    fill(path("M0 0 L1200 0 L1200 914 L520 914 C470 900 420 860 400 780 C380 600 330 420 300 300 C260 150 120 40 0 20 Z")),
+    dline(8, curve(470, 880, 440, 600, 380, 300), curve(620, 900, 600, 500, 560, 200))
+  ]);
+
+  // A tall, thin waterfall pouring off a flat-topped cliff.
+  def("tall-falls", 1000, 979, [
+    fill(path("M0 0 L1000 0 L1000 979 L470 979 L470 960 C450 700 430 400 400 200 L360 0 Z")),
+    detail(path("M470 979 L520 979 L520 960 C500 700 480 420 460 230 L420 0 L370 0 L410 200 C440 400 460 700 470 960 Z"))
+  ]);
+
+  // A wide waterfall: a long curtain of water over a lip of rock.
+  (function () {
+    var streaks = [];
+    for (var x = 40; x < 1690; x += 55) streaks.push(open(x, 104, x + 6, 14));
+    def("wide-falls", 1708, 130, [fill(rect(0, 0, 1708, 108), path("M0 108 L1708 108 L1708 130 L0 130 Z")), dline.apply(null, [6].concat(streaks))]);
+  })();
+
+  // A long reef from above: a chain of patches along a coast.
+  (function () {
+    var patches = [];
+    for (var i = 0; i < 26; i++) {
+      var x = 50000 + i * 85000, y = 90000 + 60000 * Math.sin(i * 0.5) + (i % 3) * 25000;
+      patches.push(ellipse(x, y, 42000, 18000 + (i % 4) * 5000));
+    }
+    def("reef", 2300000, 218500, [fill.apply(null, patches.concat([rect(0, 0, 2300000, 12000)]))]);
+  })();
+
+  // A winding canyon from above.
+  def("canyon", 446000, 94000, [line(14000, curve(7000, 47000, 60000, 87000, 110000, 37000, 170000, 77000, 230000, 17000, 290000, 57000, 350000, 7000, 400000, 67000, 439000, 47000))]);
+
+  // A long crescent lake from above.
+  def("long-lake", 636000, 210000, [fill(path("M0 0 C80000 20000 200000 50000 330000 120000 C430000 175000 540000 200000 636000 210000 C600000 180000 470000 150000 360000 90000 C230000 20000 110000 -5000 0 0 Z"))]);
+
+  // A long thin island from above, tapering at the south end.
+  def("island", 21600, 3480, [fill(path("M0 680 C1500 80 3000 -220 6000 180 C10000 680 15000 1580 19000 2580 C20500 2980 21600 3480 21600 3480 C20000 3380 17000 3280 14000 2980 C9000 2480 4000 1980 1500 1580 C600 1380 0 1080 0 680 Z")), detail(rect(9200, 1230, 2400, 700, 200))]);
+
+  // ==========================================================================
+  // Plants. Meters unless noted.
+  // ==========================================================================
+
+  // A very tall conifer: a straight trunk under a narrow crown.
+  function conifer(id, w, h, trunkW, crownFrom) {
+    var c = w / 2;
+    def(id, w, h, [
+      fill(rect(c - trunkW / 2, 0, trunkW, h * 0.5),
+        blob(c, h, c + w * 0.18, h * 0.9, c + w * 0.32, h * 0.74, c + w * 0.44, h * 0.58, c + w * 0.5, h * crownFrom + h * 0.04, c + w * 0.2, h * crownFrom, c - w * 0.2, h * crownFrom, c - w * 0.5, h * crownFrom + h * 0.06, c - w * 0.42, h * 0.6, c - w * 0.3, h * 0.76, c - w * 0.16, h * 0.91)),
+      dline(w * 0.02, open(c, h * crownFrom + h * 0.02, c, h * 0.9))
+    ]);
+  }
+  conifer("redwood", 18, 116.07, 4.8, 0.45);
+  conifer("sequoia", 30, 83.8, 9.5, 0.35);
+
+  // A sunflower: a tall stalk, two leaves, and a big head.
+  def("sunflower", 1.0, 9.17, [
+    fill(rect(0.46, 0, 0.08, 8.6, 0.03),
+      blob(0.5, 5.4, 0.8, 5.7, 1.0, 5.6, 0.8, 5.35), blob(0.5, 3.6, 0.2, 3.9, 0.0, 3.8, 0.2, 3.55),
+      ellipse(0.5, 8.75, 0.42, 0.42)),
+    detail(circle(0.5, 8.75, 0.22))
+  ]);
+
+  // A giant flower seen from above: five thick lobes round a deep cup.
+  (function () {
+    var R = 0.29, r = 0.21;
+    var cx = R * Math.cos(18 * Math.PI / 180) + r, cy = R * Math.sin(54 * Math.PI / 180) + r;
+    var lobes = [];
+    for (var i = 0; i < 5; i++) { var q = onCircle(cx, cy, R, 90 + i * 72); lobes.push(circle(q[0], q[1], r)); }
+    var dots = [];
+    for (var j = 0; j < 5; j++) { var a = onCircle(cx, cy, 0.3, 90 + j * 72); dots.push(circle(a[0], a[1], 0.025), circle(a[0] + 0.06, a[1] - 0.04, 0.018)); }
+    def("rafflesia", 2 * cx, cy + R + r, [fill.apply(null, lobes.concat([circle(cx, cy, 0.2)])), detail.apply(null, [ring(cx, cy, 0.15, 0.15, 0.04)].concat(dots))]);
+  })();
+
+  // Tiny seeds, millimeters.
+  def("poppy-seed", 1.0, 0.75, [fill(blob(0, 0.36, 0.12, 0.66, 0.45, 0.75, 0.82, 0.68, 1.0, 0.4, 0.86, 0.1, 0.52, 0.0, 0.18, 0.06)), detail(ellipse(0.32, 0.4, 0.08, 0.05), ellipse(0.62, 0.48, 0.08, 0.05), ellipse(0.55, 0.22, 0.07, 0.05))]);
+  def("sesame", 3.5, 2.0, [fill(blob(0, 1.0, 0.5, 1.8, 1.7, 2.0, 3.0, 1.6, 3.5, 1.0, 3.0, 0.4, 1.7, 0.0, 0.5, 0.2)), dline(0.08, curve(0.4, 1.0, 1.7, 1.15, 3.1, 1.0))]);
+  def("acorn", 17, 25, [
+    fill(path("M2 13 C2 5 5 0 8.5 0 C12 0 15 5 15 13 Z"), path("M0 13 L17 13 C17 18 14 20 8.5 20 C3 20 0 18 0 13 Z"), rect(7.8, 19.5, 1.4, 5.5, 0.6)),
+    detail(rect(1.2, 15, 14.6, 0.8), rect(1.6, 17.2, 13.8, 0.8), ellipse(5.5, 6, 1.2, 3))
+  ]);
+
+  // ==========================================================================
+  // Very small made things, millimeters.
+  // ==========================================================================
+
+  def("microsd", 11, 15, [fill(path("M0 0 L11 0 L11 15 L1.6 15 L1.6 9.5 L0 8.3 Z")), detail(rect(2.4, 11.8, 1.1, 2.4, 0.3), rect(4.0, 11.8, 1.1, 2.4, 0.3), rect(5.6, 11.8, 1.1, 2.4, 0.3), rect(7.2, 11.8, 1.1, 2.4, 0.3), rect(8.8, 11.8, 1.1, 2.4, 0.3))]);
+  def("sim", 12.3, 8.8, [fill(path("M0 0 L12.3 0 L12.3 7.1 L10.6 8.8 L0 8.8 Z")), detail(rect(2.2, 1.6, 7.6, 5.6, 0.8)), dline(0.15, open(6, 1.6, 6, 7.2), open(2.2, 4.4, 9.8, 4.4))]);
+  def("coin-cell", 20, 20, [fill(circle(10, 10, 10)), detail(ring(10, 10, 8.6, 8.6, 0.4)), dline(0.9, open(7, 10, 13, 10), open(10, 7, 10, 13))]);
+  def("tiny-fish", 7.9, 1.0, [fill(blob(0, 0.5, 0.6, 1.0, 1.2, 0.7, 3, 0.95, 6.2, 0.85, 7.9, 0.55, 6.2, 0.15, 3, 0.05, 1.2, 0.3, 0.6, 0.0)), detail(circle(7.05, 0.6, 0.16)), dline(0.08, curve(1.3, 0.52, 4, 0.58, 6.6, 0.52))]);
+  def("lens", 14, 3.6, [fill(path("M0 0 C1.2 2.4 4 3.6 7 3.6 C10 3.6 12.8 2.4 14 0 L13.2 0 C12 1.9 9.6 2.9 7 2.9 C4.4 2.9 2 1.9 0.8 0 Z"))]);
+  def("usb-c", 8.25, 2.4, [fill(rect(0, 0, 8.25, 2.4, 1.2)), detail(rect(1.4, 0.85, 5.45, 0.7, 0.3))]);
+  def("audio-plug", 3.5, 16, [fill(path("M0 0 L3.5 0 L3.5 12.8 C3.5 14.2 2.8 15.2 2.2 15.6 C1.95 15.85 1.75 16 1.75 16 C1.75 16 1.55 15.85 1.3 15.6 C0.7 15.2 0 14.2 0 12.8 Z")), detail(rect(0, 6.4, 3.5, 0.5), rect(0, 9.8, 3.5, 0.5), rect(0, 12.2, 3.5, 0.4))]);
 
   return lib;
 });

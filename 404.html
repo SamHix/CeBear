@@ -2,10 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- app:start -->
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="cebear">
+  <meta name="theme-color" content="#14102A" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F3F1FB" media="(prefers-color-scheme: light)">
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+  <!-- app:end -->
   <title>Page not found | cebear</title>
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#14102A">
   <!--
     This page is self-contained on purpose. Hosts show it for any missing
     address, possibly deep inside folders that don't exist, so relative
@@ -19,6 +28,7 @@
     body {
       display: grid;
       min-height: 100vh;
+      min-height: 100dvh;
       place-items: center;
       padding: 24px;
       background: radial-gradient(60vmax 60vmax at 15% 10%, rgba(255, 92, 138, 0.2), transparent 70%),
@@ -73,10 +83,17 @@
   <script>
     // On GitHub Pages project sites the site lives at /<repo>/, not at /.
     (function () {
+      // This page is always dark, whatever the device's setting.
+      var metas = document.querySelectorAll('meta[name="theme-color"]');
+      for (var m = 0; m < metas.length; m++) metas[m].setAttribute("content", "#14102A");
       var link = document.getElementById("home-link");
       var parts = window.location.pathname.split("/").filter(Boolean);
       if (/\.github\.io$/.test(window.location.hostname) && parts.length) {
-        link.href = "/" + parts[0] + "/";
+        var base = "/" + parts[0] + "/";
+        link.href = base;
+        // The app links in the head start at "/" too.
+        var tags = document.querySelectorAll('link[rel="manifest"], link[rel="apple-touch-icon"]');
+        for (var i = 0; i < tags.length; i++) tags[i].href = base + tags[i].getAttribute("href").replace(/^\//, "");
       }
     })();
   </script>

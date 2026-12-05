@@ -151,9 +151,16 @@
     return !!(systemReduce && systemReduce.matches);
   }
 
+  // The title bar color for each theme (the same as js/theme-boot.js).
+  var BAR_COLORS = { dark: "#14102A", light: "#F3F1FB" };
+
   function applySettings() {
     var s = readSettings();
-    rootEl.setAttribute("data-theme", resolvedTheme());
+    var theme = resolvedTheme();
+    rootEl.setAttribute("data-theme", theme);
+    Array.prototype.forEach.call(document.querySelectorAll('meta[name="theme-color"]'), function (m) {
+      m.setAttribute("content", BAR_COLORS[theme] || BAR_COLORS.dark);
+    });
     rootEl.setAttribute("data-colorblind", s.colorblind ? "on" : "off");
     rootEl.setAttribute("data-motion", reducedMotion() ? "reduce" : "full");
     rootEl.setAttribute("data-hide-timer", s.hideTimer ? "on" : "off");

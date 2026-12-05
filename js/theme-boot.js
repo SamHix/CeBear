@@ -20,6 +20,12 @@
   var theme = s.theme === "light" || s.theme === "system" ? s.theme : "dark";
   if (theme === "system") theme = media("(prefers-color-scheme: light)") ? "light" : "dark";
   root.setAttribute("data-theme", theme);
+  // The browser and installed-app title bar follow the theme in use, not
+  // just the device's light or dark setting (the site defaults to dark).
+  // js/cebear.js keeps these in step when the theme changes.
+  var bar = theme === "light" ? "#F3F1FB" : "#14102A";
+  var metas = document.querySelectorAll('meta[name="theme-color"]');
+  for (var i = 0; i < metas.length; i++) metas[i].setAttribute("content", bar);
   root.setAttribute("data-colorblind", s.colorblind === true ? "on" : "off");
   root.setAttribute("data-focus", read("focus") === true ? "on" : "off");
   root.setAttribute("data-hide-timer", s.hideTimer === true ? "on" : "off");

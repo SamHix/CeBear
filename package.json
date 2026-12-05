@@ -27,7 +27,8 @@
     "stature:days": "node scripts/stature-days.js",
     "stature:play": "node scripts/check-stature.js",
     "ballpark:check": "node scripts/ballpark-validate.js",
-    "ballpark:days": "node scripts/ballpark-days.js"
+    "ballpark:days": "node scripts/ballpark-days.js",
+    "pwa:head": "node scripts/pwa-head.js"
   },
   "devDependencies": {
     "d3-array": "3.2.4",

@@ -1044,6 +1044,31 @@
     });
     body.appendChild(nameWrap);
 
+    // App: Install (Chrome and Chromebook), or how to add it on iPhone and
+    // iPad. Hidden when there's nothing to offer, or inside the app.
+    var appTitle = el("h3", { className: "settings__group", text: "App" });
+    var installBtn = el("button", { type: "button", className: "btn btn--accent btn--sm", text: "Install app" });
+    installBtn.addEventListener("click", promptInstall);
+    var installRow = settingRow("Install " + REG.site.name, "It opens in its own window, works offline, and sits with your other apps.", installBtn);
+    var iosRow = el("div", { className: "setting" }, [
+      el("div", { className: "setting__text" }, [
+        el("div", { className: "setting__label", text: "Add to Home Screen" }),
+        el("div", { className: "setting__hint", text: "In Safari, tap Share, then Add to Home Screen, then Add. It opens full screen and works offline." })
+      ])
+    ]);
+    body.appendChild(appTitle);
+    body.appendChild(installRow);
+    body.appendChild(iosRow);
+    function syncInstall() {
+      var inApp = isStandalone();
+      installRow.hidden = inApp || !installPrompt;
+      iosRow.hidden = inApp || !isIosSafari();
+      appTitle.hidden = installRow.hidden && iosRow.hidden;
+    }
+    installWatchers.push(syncInstall);
+    syncers.push(syncInstall);
+    syncInstall();
+
     group("Data");
     var reset = el("button", { type: "button", className: "btn btn--danger btn--sm", text: "Reset all data" });
     reset.addEventListener("click", function () {
@@ -1133,6 +1158,87 @@
   }
 
   // ==========================================================================
+  // Installed app: how the site is running, and offers to install it
+  // ==========================================================================
+
+  var standaloneQuery = window.matchMedia ? window.matchMedia("(display-mode: standalone)") : null;
+
+  // True inside the installed app: Chrome and others report the display
+  // mode; iPhone and iPad Safari set navigator.standalone.
+  function isStandalone() {
+    return !!(standaloneQuery && standaloneQuery.matches) || window.navigator.standalone === true;
+  }
+
+  // Safari on an iPhone or iPad, where the only way to install is Share >
+  // Add to Home Screen. iPads asking for desktop sites say "Macintosh" but
+  // have a touch screen. Other iOS browsers name themselves in the agent.
+  function isIosSafari() {
+    var ua = navigator.userAgent || "";
+    var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    return ios && /Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|DuckDuckGo|YaBrowser|FBAN|FBAV|Instagram/.test(ua);
+  }
+
+  // Chrome (Chromebook, Android, desktop) offers to install through this
+  // event. It's kept for the Install app button in Settings.
+  var installPrompt = null;
+  var installWatchers = [];
+
+  function installChanged() {
+    rootEl.setAttribute("data-display", isStandalone() ? "standalone" : "browser");
+    installWatchers.forEach(function (fn) { fn(); });
+  }
+
+  window.addEventListener("beforeinstallprompt", function (event) {
+    event.preventDefault();
+    installPrompt = event;
+    installChanged();
+  });
+
+  window.addEventListener("appinstalled", function () {
+    installPrompt = null;
+    installChanged();
+  });
+
+  if (standaloneQuery) {
+    if (standaloneQuery.addEventListener) standaloneQuery.addEventListener("change", installChanged);
+    else if (standaloneQuery.addListener) standaloneQuery.addListener(installChanged);
+  }
+
+  function promptInstall() {
+    var event = installPrompt;
+    if (!event) return;
+    installPrompt = null;
+    event.prompt();
+    Promise.resolve(event.userChoice).then(function (choice) {
+      if (choice && choice.outcome === "accepted") toast("Installing " + REG.site.name);
+      installChanged();
+    }).catch(function () { installChanged(); });
+  }
+
+  // iPhone and iPad Safari, not yet installed: a one-time note on the home
+  // page on how to add the site to the Home Screen. Closing it hides it
+  // for good on this device.
+  var HINT_KEY = "install-hint";
+
+  function installHint() {
+    var main = document.querySelector(".main");
+    if (!main || isStandalone() || !isIosSafari() || store.get(HINT_KEY, null) === "dismissed") return;
+    var close = el("button", { type: "button", className: "icon-btn", "aria-label": "Dismiss", title: "Dismiss", html: icon("close") });
+    var text = el("p", {}, [
+      el("strong", { text: "Play " + REG.site.name + " like an app. " }),
+      document.createTextNode("Tap Share "),
+      el("span", { className: "install-hint__icon", "aria-hidden": "true", html: icon("share") }),
+      document.createTextNode(", then Add to Home Screen, then Add.")
+    ]);
+    var box = el("div", { className: "notice install-hint", role: "note" }, [text, close]);
+    close.addEventListener("click", function () {
+      store.set(HINT_KEY, "dismissed");
+      box.remove();
+    });
+    main.insertBefore(box, main.firstChild);
+  }
+
+  // ==========================================================================
   // Installed app: offline play and updates (the service worker is sw.js)
   // ==========================================================================
 
@@ -1214,6 +1320,8 @@
     syncNavMode();
     buildFooter();
     storageNotice();
+    if (opts.page === "home") installHint();
+    installChanged();
     injectIcons();
     registerWorker();
   }
@@ -1731,6 +1839,7 @@
     gameGroups: gameGroups,
     gameUrl: gameUrl,
     shell: { init: initShell, welcome: maybeWelcome },
+    app: { standalone: isStandalone, iosSafari: isIosSafari, canInstall: function () { return !!installPrompt; }, install: promptInstall },
     game: { setup: setupGame }
   };
 })();

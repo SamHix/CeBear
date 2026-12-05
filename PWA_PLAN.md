@@ -57,7 +57,7 @@ There is no safe-area padding at the top, left or right yet. The status bar and 
 - Every page except `404.html` already has `viewport-fit=cover`. All have one `theme-color` of `#14102A`.
 - Dark theme: background `#120E26`, and `#14102A` behind the logo. Light theme ("Daybreak"): background `#F3F1FB`.
 - The site defaults to dark even on a light-mode device, so a theme-color picked by media query alone would be wrong for most players. `js/theme-boot.js`, which already sets the theme before the page draws, will also point `theme-color` at the theme in use. `js/cebear.js` will keep it updated when the theme changes.
-- External links: none. Every `href` is relative, and Share copies to the clipboard. Every page except `404.html` and the Sizewise redirect has the sidebar or bottom bar with Home.
+- External links: none. Every `href` is relative, and Share copies to the clipboard. Every page except `404.html` and the Sizewise redirect has the sidebar or bottom bar with Home. If a link to another site is ever added, give it `target="_blank" rel="noopener"` and a visible "(opens another site)" so it doesn't take over the installed app; `tests/pwa.test.js` fails on any off-site link until that's handled on purpose.
 - Focus mode hides the sidebar on wide screens. Its button stays in the game header, so the way home is one tap away.
 
 ## Plan, step by step (one commit each)

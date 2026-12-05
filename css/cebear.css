@@ -1506,3 +1506,11 @@ html {
   width: 36px;
   height: 36px;
 }
+
+/* ---------- Installed app: the iPhone and iPad install note ---------- */
+
+.install-hint__icon .icon {
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
+}

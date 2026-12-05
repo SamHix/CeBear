@@ -114,3 +114,15 @@ test("service worker: precache list and version match the site's files", () => {
   assert.equal((code.match(/skipWaiting\(\)/g) || []).length, 1);
   assert.match(code, /data\.type === "SKIP_WAITING"\) self\.skipWaiting\(\)/);
 });
+
+test("links stay inside the app: no page or script links off-site", () => {
+  // The installed app has no address bar, so a link to another site would
+  // strand the player; any added later must be marked (see PWA_PLAN.md).
+  for (const file of pages()) {
+    const html = read(file).replace(/<!--[\s\S]*?-->/g, "");
+    assert.doesNotMatch(html, /\s(?:href|src|action)="(?:https?:)?\/\//i, file + ": no off-site link");
+  }
+  for (const f of ["js/cebear.js", "js/home.js", "js/page.js", "js/games.js"]) {
+    assert.doesNotMatch(read(f), /href[^\n]*["'](?:https?:)?\/\//i, f + ": no off-site link");
+  }
+});

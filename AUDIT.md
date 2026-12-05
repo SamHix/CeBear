@@ -632,3 +632,68 @@ With reduce motion on, the reveal lands in under 100 ms. Expert's blind guess, t
 2. **Each round opened with a slight zoom.** A round was framed before the prompt and Confirm panel were measured, then eased to the right framing over about half a second. In Easy that looked like the person changing size. During play the camera now goes straight to the new framing; the eased move is kept for the reveal.
 
 The full suite passes (266 tests).
+
+## Stage B-g: Ballpark modes, questions, migration, validator and tests
+
+**What changed:**
+
+- **Questions.** The bank grows from 130 to 356. Every question now has a category and a difficulty (`b(id, question, answer, unit, explain, notes, { cat, diff })`). The 130 old ids are kept, word for word, with tags added. Money questions use only fixed facts (coin specifications, dates, counts), never prices. Figures that differ by source are listed under "Ballpark" in NEEDS_REVIEW.md.
+- **Twelve modes** (`ballpark-config.js`): Easy, Medium, Hard, Expert, Sprint and seven themed packs. Each has a Daily (5 questions, 10 for Sprint) and Unlimited (5, 10 or Endless, with 3 strikes), and its own record.
+  - Easy shows a range hint. The answer sits at a seeded spot that is never near the middle or the ends, and your typed number shows on the bar.
+  - Expert gives 20 seconds a question. When time runs out, a valid typed number is locked in; otherwise the answer is blank and scores 0.
+  - Sprint has one 3-minute clock for 10 questions, and it runs only while a question is open. Questions it doesn't reach score 0.
+- **Rules split** into `ballpark-core.js` (parsing, scoring, tiers, hint), `ballpark-modes.js` (pools, Daily pick, saved runs, migration) and the shared `js/modes-core.js`. The page is `ballpark.js`, built like Stature's.
+- **Migration** runs once (`ballpark:v`). The old keys are left as they were, and a copy of the old record is kept in `ballpark:stats-before-modes`.
+  - The old Daily record becomes Medium's record.
+  - The overall record is converted to percent: the best and total out of 500 are divided by 5. The old chart bands are the same as the new ones.
+  - Recorded days move from `<day>:main` to `<day>:medium`, so today's finished run can't count twice.
+  - Today's run carries on as Medium's Daily.
+  - An unfinished practice round carries on as Medium's Unlimited run. The questions already practised are not dealt again soon.
+- **Scripts:**
+  - `npm run ballpark:check` validates every question, checks that every answer typed back scores full marks in every mode, and checks hints over 40 seeds. It fails under 300 questions.
+  - `npm run ballpark:days` prints any mode's Dailies and checks for repeats.
+
+**What was checked:**
+
+- `npm test` (271 tests).
+- `ballpark:check` reports the shortest gap before a Daily repeats a question:
+
+  | Modes | Days |
+  |---|---|
+  | Medium and Expert | 30 |
+  | Hard | 18 |
+  | Sprint | 17 |
+  | Easy | 11 |
+  | Themed packs | 6 to 9 |
+
+- `ballpark:days` over 120 days.
+- The Easy hint checked over 534,000 question and seed pairs: the answer is always inside the range and never within 8% of the middle.
+- A browser run of 9 checks:
+  1. a Medium Daily played to the end;
+  2. a refresh keeps the typed text;
+  3. Expert running out of time, a blank answer, and pause;
+  4. Sprint's clock and time running out;
+  5. Easy's hint;
+  6. Endless strikes;
+  7. an old save migrated end to end (best 76%, total 200, no double count, the practice round resumes);
+  8. the stats dialog;
+  9. leaving a question pauses its clock.
+- axe (WCAG 2.1 AA) in all four themes on the mode screen, a question, a result, the summary, help and stats.
+- No page scroll at 1366×768, 1920×1080, 1280×800, iPad, iPhone, 320×568 and landscape phone. On phones, the mode list and the review list scroll inside their cards, by design.
+- No console errors on any game page.
+
+**Problems found and fixed:**
+
+1. **Some Easy hints were centered.** For a small whole-number answer (5), the range was clamped to start at 1, which pulled the answer toward the middle. The top end is now set from the chosen spot instead.
+2. **The hint repeated its unit:** "between 1 wives and 200 wives". The unit now comes only after the top number.
+3. **The ruler's "You" label overlapped the "×10" label.** A tick label within 7% of "You" is now hidden.
+4. **The summary card stretched to full height.** It is now sized to its content and centered.
+5. **A gap beside the timer.** The timer's minimum width was too wide.
+6. **A clock kept running when you left the question.** Opening the mode screen or switching between Daily and Unlimited left Expert's or Sprint's clock running. Both now pause it.
+7. **Expert showed "20 s" on the result card.** The clock now shows only while a question is open (Sprint keeps its run clock on view).
+8. **Two of my own tests were wrong, not the code.**
+   - One expected points at 10^1.5 times off on Easy's curve, but that scores 0.
+   - One assumed 99 out of 500 falls in the lowest band, but it shows as 20%. The test now checks that the displayed percent sets the band.
+9. **Leftover lines** in the validator and the page code were removed.
+
+**Noted for stage H:** Stature's timed modes have the same "leaving the question" gap as item 6.

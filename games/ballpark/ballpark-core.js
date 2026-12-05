@@ -1,61 +1,23 @@
 /*
- * Ballpark rules, with no page code, so they can be tested in Node.
+ * Ballpark rules, with no page code, so they can be tested in Node:
+ * loading questions, reading typed numbers, scoring, grade tiers, Easy's
+ * range hint, and showing numbers.
  *
- * A round is five questions with a number for an answer. Each guess
- * scores 0 to 100 on a log scale: what matters is how many times too big
- * or too small it is, not the raw difference.
- *
- * Saved round: { ids: [5 question ids], guesses: [numbers] }
+ * Each answer scores 0 to 100 on a log scale: what matters is how many
+ * times too big or too small it is, not the raw difference. Each mode
+ * has its own curve (Z in ballpark-config.js).
  */
 (function (root, factory) {
-  var api = factory();
-  if (typeof module === "object" && module.exports) module.exports = api;
+  var isNode = typeof module === "object" && module.exports;
+  var C = isNode ? require("./ballpark-config.js") : root.BALLPARK_CONFIG;
+  var api = factory(C);
+  if (isNode) module.exports = api;
   else root.BallparkCore = api;
-})(this, function () {
+})(typeof self !== "undefined" ? self : this, function (C) {
   "use strict";
 
-  var ROUND = 5;
-  var MAX_ROUND = ROUND * 100;
-  // A guess this many times too big or small (in log10) scores 0. 1.3 is
-  // about 20 times off.
-  var ZERO_AT = 1.3;
-  // Within about 1 percent counts as spot on.
-  var EXACT = 0.004;
-  // Guesses must be under a sextillion, so they can always be written in
-  // words; the biggest answer is in the quintillions.
-  var LIMIT = 1e21;
-
-  // Same seeded helpers as js/core.js, kept here so this file stands alone.
-  function hash(str) {
-    var h = 2166136261;
-    for (var i = 0; i < str.length; i++) {
-      h ^= str.charCodeAt(i);
-      h = Math.imul(h, 16777619) >>> 0;
-    }
-    return h >>> 0;
-  }
-
-  function mulberry32(seed) {
-    var a = seed >>> 0;
-    return function () {
-      a = (a + 0x6D2B79F5) >>> 0;
-      var t = a;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-
-  function shuffle(list, rand) {
-    var a = list.slice();
-    for (var i = a.length - 1; i > 0; i--) {
-      var j = Math.floor(rand() * (i + 1));
-      var t = a[i];
-      a[i] = a[j];
-      a[j] = t;
-    }
-    return a;
-  }
+  var CATS = {};
+  C.CATEGORIES.forEach(function (c) { CATS[c.id] = c.name; });
 
   function text(v) {
     return typeof v === "string" && v.trim().length > 0;
@@ -66,7 +28,9 @@
   }
 
   function validQuestion(q) {
-    return !!q && typeof q === "object" && text(q.id) && text(q.question) && positive(q.answer) && typeof q.unit === "string" && text(q.explain) && text(q.notes);
+    return !!q && typeof q === "object" && text(q.id) && text(q.question) && positive(q.answer) && q.answer < C.LIMIT &&
+      typeof q.unit === "string" && text(q.explain) && text(q.notes) &&
+      CATS.hasOwnProperty(q.cat) && (q.diff === 1 || q.diff === 2 || q.diff === 3);
   }
 
   // { byId: { id: question }, all: [ids] }. Broken entries and repeated ids
@@ -80,22 +44,6 @@
       bank.all.push(q.id);
     });
     return bank;
-  }
-
-  function mod(n, m) {
-    return ((n % m) + m) % m;
-  }
-
-  // Daily rounds deal the whole bank in a shuffled order, five a day, so no
-  // question comes back until every one has been used. Then a new shuffle
-  // begins.
-  function dailyIds(bank, day) {
-    var perCycle = Math.floor(bank.all.length / ROUND);
-    if (perCycle < 1) return bank.all.slice(0, ROUND);
-    var cycle = Math.floor(day / perCycle);
-    var order = shuffle(bank.all, mulberry32(hash("ballpark:" + cycle)));
-    var start = mod(day, perCycle) * ROUND;
-    return order.slice(start, start + ROUND);
   }
 
   // ---------- Reading a typed number ----------
@@ -126,7 +74,7 @@
     }
     if (!isFinite(value)) return { error: "huge" };
     if (value <= 0) return { error: "zero" };
-    if (value >= LIMIT) return { error: "huge" };
+    if (value >= C.LIMIT) return { error: "huge" };
     return { value: value };
   }
 
@@ -136,17 +84,33 @@
     return Math.abs(Math.log(guess / answer) / Math.LN10);
   }
 
-  function points(guess, answer) {
+  // Points for one answer on a mode's curve (Z, default the original
+  // game's). A blank answer (null) scores 0.
+  function points(guess, answer, Z) {
     if (!positive(guess) || !positive(answer)) return 0;
+    var z = positive(Z) ? Z : C.SCORE_Z;
     var e = off(guess, answer);
-    if (e < EXACT) return 100;
-    var p = Math.round(100 * Math.pow(Math.max(0, 1 - e / ZERO_AT), 2));
-    return Math.min(99, p);
+    if (e < C.EXACT) return C.POINTS;
+    var p = Math.round(C.POINTS * Math.pow(Math.max(0, 1 - e / z), 2));
+    return Math.min(C.POINTS - 1, p);
+  }
+
+  // The grade tier: { index, name, emoji }. Blank answers are in the last
+  // tier, with their own emoji.
+  function tier(guess, answer) {
+    var last = C.TIERS.length - 1;
+    if (!positive(guess) || !positive(answer)) return { index: last, name: "No answer", emoji: C.BLANK_EMOJI, blank: true };
+    var ratio = Math.pow(10, off(guess, answer));
+    for (var i = 0; i < C.TIERS.length; i++) {
+      if (ratio <= C.TIERS[i].upTo) return { index: i, name: C.TIERS[i].name, emoji: C.TIERS[i].emoji };
+    }
+    return { index: last, name: C.TIERS[last].name, emoji: C.TIERS[last].emoji };
   }
 
   // "Spot on", "45% too high", "2.5 times too high", "12 times too low"
   function howFar(guess, answer) {
-    if (off(guess, answer) < EXACT) return "Spot on";
+    if (!positive(guess)) return "No answer";
+    if (off(guess, answer) < C.EXACT) return "Spot on";
     var high = guess > answer;
     var r = high ? guess / answer : answer / guess;
     if (r < 2) {
@@ -164,33 +128,78 @@
     return { at: Math.max(0, Math.min(1, f)), clipped: f < 0 || f > 1 };
   }
 
-  function total(round, bank) {
-    var sum = 0;
-    round.guesses.forEach(function (g, i) {
-      var q = bank.byId[round.ids[i]];
-      if (q) sum += points(g, q.answer);
-    });
-    return sum;
+  // ---------- Easy's range hint ----------
+
+  // Seeded randomness (the same as js/core.js).
+  function hash(str) {
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h >>> 0;
   }
 
-  // Stats chart bands for a round's total out of 500.
-  function bucket(sum) {
-    return Math.max(0, Math.min(4, Math.floor(sum / 100)));
+  function rng(seed) {
+    var a = hash(String(seed)) >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
   }
 
-  function emoji(p) {
-    return p >= 80 ? "🟩" : p >= 50 ? "🟨" : p >= 20 ? "🟧" : "🟥";
+  // The round number with one significant figure at or below n (down) or
+  // at or above it (up): 1,234 -> 1,000 or 2,000; 0.067 -> 0.06 or 0.07.
+  function roundOne(n, up) {
+    var p = Math.pow(10, Math.floor(Math.log(n) / Math.LN10));
+    var d = n / p;
+    // Guard against 2.9999999 from floating point.
+    var lead = up ? Math.ceil(d - 1e-9) : Math.floor(d + 1e-9);
+    return Number((Math.max(1, lead) * p).toPrecision(6));
   }
 
-  function shareRow(round, bank) {
-    return round.ids.map(function (id, i) {
-      var q = bank.byId[id];
-      return i < round.guesses.length && q ? emoji(points(round.guesses[i], q.answer)) : "⬜";
-    }).join("");
+  /*
+   * Easy's hint: { low, high, at }. The answer lies between two round
+   * numbers about HINT_SPAN powers of ten apart; at is where it sits
+   * (0 at low, 1 at high, on a log scale), seeded so a refresh shows the
+   * same range, and never near the middle or the ends: within
+   * [HINT_EDGE, HINT_MID] of either end. Rounding moves the spot, so a
+   * few draws are tried, keeping the one farthest from the middle.
+   * A whole-number answer of 4 or more never gets a range starting below
+   * 1, so counts don't start at "0.03"; its top end is set from the spot
+   * instead.
+   */
+  function hintRange(answer, seed) {
+    var rand = rng("ballpark-hint:" + seed);
+    var span = C.HINT_SPAN;
+    var whole = Math.floor(answer) === answer && answer >= 4;
+    var best = null;
+    for (var tries = 0; tries < 12; tries++) {
+      var f = C.HINT_EDGE + rand() * (C.HINT_MID - C.HINT_EDGE);
+      if (rand() < 0.5) f = 1 - f;
+      var low = roundOne(answer / Math.pow(10, span * f), false);
+      var high = roundOne(answer * Math.pow(10, span * (1 - f)), true);
+      // Counts start at 1: the top end moves instead, so the answer
+      // still sits at the chosen spot.
+      if (whole && low < 1) {
+        low = 1;
+        high = roundOne(Math.pow(answer, 1 / f), true);
+      }
+      var at = Math.log(answer / low) / Math.log(high / low);
+      var r = { low: low, high: high, at: at };
+      if (at >= C.HINT_EDGE - 0.02 && at <= 1 - C.HINT_EDGE + 0.02 && Math.abs(at - 0.5) >= 0.5 - C.HINT_MID - 0.02) return r;
+      if (!best || Math.abs(at - 0.5) > Math.abs(best.at - 0.5)) best = r;
+    }
+    return best;
   }
 
-  function verdictTitle(sum) {
-    return sum >= 450 ? "Uncanny!" : sum >= 350 ? "Sharp estimating" : sum >= 250 ? "In the ballpark" : sum >= 150 ? "Some close calls" : "Wild guesses";
+  // Where a typed value sits on the hint bar (0 to 1, on a log scale).
+  function hintSpot(value, hint) {
+    var f = Math.log(value / hint.low) / Math.log(hint.high / hint.low);
+    return { at: Math.max(0, Math.min(1, f)), clipped: f < 0 || f > 1 };
   }
 
   // ---------- Showing numbers ----------
@@ -216,8 +225,9 @@
     return plain(Number(n.toPrecision(3)), 6);
   }
 
-  // ---------- Saving ----------
+  // ---------- Saves from before modes ----------
 
+  // The ids of a list that exist in the bank, without repeats.
   function knownIds(list, bank) {
     if (!Array.isArray(list)) return [];
     var seen = {};
@@ -228,76 +238,38 @@
     });
   }
 
+  // A round of five as Ballpark saved it before modes:
+  // { ids: [5 ids], guesses: [numbers] }, cleaned, or null.
   function cleanRound(raw, bank) {
-    if (!raw || typeof raw !== "object" || !Array.isArray(raw.ids) || raw.ids.length !== ROUND) return null;
+    if (!raw || typeof raw !== "object" || !Array.isArray(raw.ids) || raw.ids.length !== C.ROUNDS) return null;
     var ids = knownIds(raw.ids, bank);
-    if (ids.length !== ROUND) return null;
+    if (ids.length !== C.ROUNDS) return null;
     var guesses = [];
     if (Array.isArray(raw.guesses)) {
-      for (var i = 0; i < raw.guesses.length && i < ROUND; i++) {
-        if (!positive(raw.guesses[i]) || raw.guesses[i] >= LIMIT) break;
+      for (var i = 0; i < raw.guesses.length && i < C.ROUNDS; i++) {
+        if (!positive(raw.guesses[i]) || raw.guesses[i] >= C.LIMIT) break;
         guesses.push(raw.guesses[i]);
       }
     }
     return { ids: ids, guesses: guesses };
   }
 
-  function sameIds(a, b) {
-    return a.length === b.length && a.every(function (id, i) { return id === b[i]; });
-  }
-
-  function done(round) {
-    return round.guesses.length >= round.ids.length;
-  }
-
-  // Practice deck, the same way Hearsay deals: every question once, then
-  // a new shuffle.
-  function cleanDeck(raw, bank, rand) {
-    if (raw && typeof raw === "object" && Array.isArray(raw.order) && typeof raw.pos === "number") {
-      var order = knownIds(raw.order, bank);
-      if (order.length === bank.all.length && raw.order.length === order.length && raw.pos >= 0 && raw.pos <= order.length && Math.floor(raw.pos) === raw.pos) {
-        return { order: order, pos: raw.pos };
-      }
-    }
-    return { order: shuffle(bank.all, rand), pos: 0 };
-  }
-
-  function dealPractice(deck, bank, rand) {
-    var ids = deck.order.slice(deck.pos, deck.pos + ROUND);
-    var pos = deck.pos + ids.length;
-    var order = deck.order;
-    if (ids.length < ROUND) {
-      var rest = shuffle(bank.all.filter(function (id) { return ids.indexOf(id) === -1; }), rand);
-      order = ids.concat(rest);
-      pos = ids.length;
-      var more = order.slice(pos, pos + ROUND - ids.length);
-      ids = ids.concat(more);
-      pos += more.length;
-    }
-    return { ids: ids, deck: { order: order, pos: pos } };
-  }
-
   return {
-    ROUND: ROUND,
-    MAX_ROUND: MAX_ROUND,
-    hash: hash,
-    mulberry32: mulberry32,
+    config: C,
+    categoryName: function (id) { return CATS[id] || ""; },
+    validQuestion: validQuestion,
     load: load,
-    dailyIds: dailyIds,
     parseGuess: parseGuess,
+    off: off,
     points: points,
+    tier: tier,
     howFar: howFar,
     rulerSpot: rulerSpot,
-    total: total,
-    bucket: bucket,
-    emoji: emoji,
-    shareRow: shareRow,
-    verdictTitle: verdictTitle,
+    roundOne: roundOne,
+    hintRange: hintRange,
+    hintSpot: hintSpot,
     formatNumber: formatNumber,
-    cleanRound: cleanRound,
-    sameIds: sameIds,
-    done: done,
-    cleanDeck: cleanDeck,
-    dealPractice: dealPractice
+    knownIds: knownIds,
+    cleanRound: cleanRound
   };
 });

@@ -131,7 +131,7 @@ games end with a score instead of a win or loss, and Snug has no hints.
 - [ ] **Yearmark:** type a year or drag the slider; the + and − buttons and
       arrow keys move one year. The exact year scores 100, and each answer
       shows both years on a timeline. The total is out of 500.
-- [ ] **Ballpark:** typed answers like 1.5k, 2 million, and 3 billion work.
+- [ ] **Ballpark:** typed answers like 1.5k, 2 million, and 3 billion work. The mode screen shows twelve modes without scrolling at 1366×768. Easy shows a range with your number on it; Expert's 20-second clock locks in what's typed (or scores 0 when blank); Sprint's three-minute clock waits while an answer shows and ends the run when it runs out. Pause covers the question. A refresh keeps the typed number. Someone who played before modes sees their record under Medium.
       Twice or half the answer scores about 60 either way. Letters or an
       empty box get a short message and don't count.
 - [ ] **Stature:** dragging the handle, or anywhere on the scene, sizes the

@@ -114,3 +114,37 @@ Every object has a source in `games/stature/stature-objects.js`. These are the o
   - Ingenuity's 72 flights.
   - The Willis Tower Ledge at 412 m.
 - **Left out on purpose, because the size is ambiguous** (which end? which version?): the Great Wall of China, the Panama Canal, yeast cells, a basketball hoop and rim, rugby posts, a golf hole, a roll of duct tape, and Sputnik (its 0.58 m sphere can't be drawn honestly with its 2.9 m antennas).
+
+## Ballpark
+
+Ballpark grew from 130 to 356 questions (bp-131 to bp-356 are new). Every answer has a source in its `notes`, and the game scores on a log scale, so being a few percent off doesn't change a score much. These are the figures where sources disagree, or where the number is an estimate rather than a measurement:
+
+- **Estimates that vary by source:**
+  - Water to produce 1 kg of beef, 15,400 L, and one cup of coffee, 140 L (Water Footprint Network averages; other studies differ a lot).
+  - Flowers visited for a pound of honey, 2 million (the National Honey Board's figure).
+  - Peanuts in a 12-ounce jar of peanut butter, 540 (the National Peanut Board's figure).
+  - Caffeine in 8 oz of brewed coffee, 95 mg (USDA; real cups range from about 80 to 100 or more).
+  - Folds before a US banknote tears, 4,000 (the Bureau of Engraving and Printing's figure).
+  - Life-size terracotta warriors, about 8,000 (an estimate; much of the site is unexcavated).
+  - Titanic deaths, 1,500 (counts run from about 1,490 to 1,517).
+- **Figures sources give slightly differently:**
+  - Lake Victoria, 68,800 km² (sources range from about 59,900 to 69,500).
+  - The Nile, 6,650 km (its length, and whether it beats the Amazon, is disputed).
+  - The Oregon Trail, 2,170 miles (the Park Service's figure for the historic trail; "about 2,000 miles" is also common).
+  - Shakespeare's plays, 38 (37 to 39, depending on shared and lost plays).
+  - The Gettysburg Address, about 270 words (the five copies run from 268 to 272).
+  - Surviving Gutenberg Bibles, 49 (some counts say 48).
+  - Mayflower passengers, 102.
+  - The Berlin Wall around West Berlin, 155 km.
+  - The Bering Strait, 82 km, and the Strait of Gibraltar, 13 km, at their narrowest (some give 85 km and 14 km).
+  - Water boiling on Everest's summit, about 70 °C (68 to 71 °C, with the weather).
+  - Popcorn popping at about 180 °C.
+  - A Parmigiano Reggiano wheel, about 40 kg.
+  - An ice hockey puck, about 165 g (the rules allow 156 to 170 g).
+  - Champagne at about 6 times normal air pressure (5 to 6 bar).
+- **Wording to check:**
+  - The Hundred Years' War "with long truces along the way".
+  - Ben Nevis's summit "in cloud on most days of the year".
+  - Hawaii's Big Island being "larger than all the others put together".
+  - Lake Titicaca as "the highest lake that large ships can sail on".
+- **Left out on purpose:** current prices, populations, record times, how many countries use the euro, and which US coins are still minted, because they change.

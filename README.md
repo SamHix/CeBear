@@ -39,7 +39,7 @@ The home page and sidebar list the games in four sections, set by `group` in
 
 | Game     | What you do                                                        | Daily content            |
 | -------- | ------------------------------------------------------------------ | ------------------------ |
-| Ballpark | Estimate five numbers nobody knows offhand; closer scores more     | 130 questions            |
+| Ballpark | Estimate numbers nobody knows offhand; closer scores more. Twelve modes: Easy to Expert, a three-minute Sprint, and seven themed packs | 356 questions, each with a category and difficulty |
 | Stature  | Drag an object bigger or smaller until it's the right size beside a 1.7 m person. Seven modes, from Easy to Against the clock | 301 objects, each with its own silhouette |
 | Fulcrum  | Find the point where each of five objects balances, then let go    | 75 objects               |
 
@@ -221,9 +221,39 @@ anything sources disagree on. The file header lists the exact rules.
 | Game     | File                          | Each entry                                                                 |
 | -------- | ----------------------------- | -------------------------------------------------------------------------- |
 | Hearsay  | `games/hearsay/claims.js`     | `c(id, answer, text, explain, notes)`, in a topic's `daily` or `practice` list |
-| Ballpark | `games/ballpark/questions.js` | `b(id, question, answer, unit, explain, notes)`                            |
+| Ballpark | `games/ballpark/questions.js` | `b(id, question, answer, unit, explain, notes, { cat, diff })`             |
 | Yearmark | `games/yearmark/events.js`    | `y(id, text, year, explain, notes)`, with one clear, agreed year           |
 | Fulcrum  | `games/fulcrum/objects.js`    | `o(id, name, parts)`, built from rectangles, tapers, circles, ellipses, and rings of the listed materials |
+
+### Ballpark
+
+Questions live in `games/ballpark/questions.js` as `b(id, question, answer,
+unit, explain, notes, { cat, diff })`; the file header explains each field.
+`cat` is one of science, history, geography, food, sport, space, or money
+and picks the themed pack; `diff` (1 to 3) picks the difficulty modes that
+can deal it. Ids are never reused, since saved runs use them. Only numbers
+that don't change belong here: no prices, populations, or records.
+
+```bash
+npm run ballpark:check
+```
+
+checks every question (fields, lengths, repeated ids and questions, that
+the answer as shown reads back as full marks in every mode, Easy's range
+hint) and prints counts by category, difficulty, and mode.
+
+```bash
+npm run ballpark:days
+```
+
+prints each mode's Daily questions for the next 30 days and fails if one
+comes back sooner than its mode allows. The modes, scoring curves, clocks,
+and tiers are in `games/ballpark/ballpark-config.js`;
+`games/ballpark/ballpark-modes.js` builds each mode's pool and Daily pick,
+cleans saved runs, and moves saves from before modes: the old Daily record
+becomes Medium's (and, in percent, the overall one, with a copy of the old
+record kept under `ballpark:stats-before-modes`), today's run carries on as
+Medium's, and an unfinished practice round becomes a Medium Unlimited run.
 
 ### Stature
 

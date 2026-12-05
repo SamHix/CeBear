@@ -1,90 +1,78 @@
 /* ==========================================================================
    Ballpark: a question card, one big number field, and a log ruler that
-   shows how far off the guess was. Each points tile fills up like a
-   gauge with its score.
+   shows how far off the guess was. The mode screen, pips, tally, result
+   tiers and summary come from css/modes.css.
    ========================================================================== */
 
-.bp-stage {
-  justify-content: center;
-  gap: clamp(12px, 2.4vh, 22px);
+/* ---------- The board: top bar, then the card ---------- */
+
+.bp-board {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(10px, 2vh, 18px);
+  padding: 12px clamp(12px, 3vw, 28px) clamp(12px, 2.4vh, 22px);
+  overflow-y: auto;
 }
 
-/* ---------- Points tiles and running total ---------- */
+.bp-board[hidden] {
+  display: none;
+}
 
 .bp-top {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 18px;
+  justify-content: space-between;
+  gap: 8px 12px;
+  width: min(100%, 760px);
 }
 
-.bp-pips {
+.bp-top__left {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
-.bp-pip {
-  --fill: 0%;
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  overflow: hidden;
-  border: 2px solid var(--line-strong);
-  border-radius: var(--r-sm);
-  color: var(--muted);
+.bp-tally {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bp-timer {
+  min-width: 2.4em;
+  margin: 0;
   font-family: var(--font-head);
-  font-size: 14px;
   font-weight: 800;
-}
-
-/* A small gauge under the number fills with the question's points. */
-.bp-pip::before {
-  position: absolute;
-  bottom: 5px;
-  left: 15%;
-  width: calc(var(--fill) * 0.7);
-  height: 4px;
-  border-radius: var(--r-pill);
-  background: var(--accent);
-  content: "";
-  transition: width var(--dur-slow) var(--ease);
-}
-
-.bp-pip__num {
-  position: relative;
-  margin-bottom: 4px;
-}
-
-.bp-pip--done {
-  border-color: var(--accent);
-  color: var(--text);
-}
-
-.bp-pip--current {
-  border-color: var(--text);
-  color: var(--text);
-}
-
-.bp-total {
-  margin: 0;
-  font-family: var(--font-head);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  text-align: right;
 }
 
-.bp-total strong {
-  font-size: var(--fs-lg);
-  font-weight: 800;
+.bp-timer[hidden] {
+  display: none;
 }
 
-.bp-total span {
-  color: var(--muted);
-  font-weight: 600;
+/* The last seconds: underlined too, so it doesn't rely on color. */
+.bp-timer.is-low {
+  color: var(--danger);
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
+}
+
+/* A Sprint question the clock never reached. */
+.md-pip.bp-pip--missed {
+  border-style: dashed;
+  opacity: 0.7;
+}
+
+/* The play area sits in the middle of the space that's left. */
+.bp-play {
+  margin-block: auto;
 }
 
 /* ---------- Question card ---------- */
@@ -247,11 +235,15 @@
   height: 84px;
   margin: 0;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--tier, var(--accent));
   color: var(--on-accent);
   font-family: var(--font-head);
   line-height: 1;
   text-align: center;
+}
+
+.bp-reveal__tier {
+  margin: 0 0 4px;
 }
 
 .bp-points strong {
@@ -337,6 +329,11 @@
   content: "";
 }
 
+/* The label hides (its tick stays) when "You" sits on top of it. */
+.bp-ruler__tick--under {
+  color: transparent;
+}
+
 .bp-ruler__mark {
   position: absolute;
   top: 0;
@@ -408,6 +405,111 @@
   margin-bottom: 0;
 }
 
+/* ---------- Easy's range hint ---------- */
+
+.bp-hint {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px 12px;
+  border-radius: var(--r);
+  background: var(--surface-2);
+}
+
+.bp-hint[hidden] {
+  display: none;
+}
+
+.bp-hint__text {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.bp-hint__bar {
+  position: relative;
+  height: 40px;
+  margin: 0 8px;
+}
+
+.bp-hint__track {
+  position: absolute;
+  top: 8px;
+  right: 0;
+  left: 0;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--accent) 45%, var(--surface-3));
+}
+
+.bp-hint__end {
+  position: absolute;
+  top: 22px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.bp-hint__end--low {
+  left: 0;
+}
+
+.bp-hint__end--high {
+  right: 0;
+}
+
+/* Where the typed number falls in the range. */
+.bp-hint__you {
+  position: absolute;
+  top: 0;
+  left: var(--at);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  translate: -50% 0;
+  transition: left var(--dur) var(--ease);
+}
+
+.bp-hint__you[hidden] {
+  display: none;
+}
+
+.bp-hint__you::before {
+  width: 16px;
+  height: 16px;
+  margin-top: 4px;
+  border: 3px solid var(--text);
+  border-radius: 50%;
+  background: var(--surface);
+  content: "";
+}
+
+.bp-hint__you span {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.bp-hint__you--low::before,
+.bp-hint__you--high::before {
+  border: 0;
+  border-radius: 0;
+  background: var(--text);
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+}
+
+.bp-hint__you--high::before {
+  clip-path: polygon(100% 50%, 0 0, 0 100%);
+}
+
+:root[data-motion="reduce"] .bp-hint__you {
+  transition: none;
+}
+
 /* ---------- Buttons ---------- */
 
 .bp-actions {
@@ -428,130 +530,60 @@
   font-size: var(--fs-md);
 }
 
-/* ---------- Summary ---------- */
+/* ---------- Summary: centered, not docked at the side ---------- */
 
 .bp-summary {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  width: min(100%, 680px);
-  min-height: 0;
+  top: 50%;
+  right: auto;
+  bottom: auto;
+  left: 50%;
+  width: min(640px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  translate: -50% -50%;
 }
 
-.bp-summary[hidden] {
-  display: none;
-}
-
-.bp-summary__head {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: center;
-  column-gap: 14px;
-}
-
-.bp-summary__score {
-  margin: 0;
-  font-family: var(--font-head);
-  font-weight: 800;
-  line-height: 1;
-}
-
-.bp-summary__score strong {
-  font-size: 56px;
-}
-
-.bp-summary__score span {
+.bp-review__missed .md-review__num {
+  background: var(--surface-3);
   color: var(--muted);
-  font-size: 24px;
 }
 
-.bp-summary__title {
-  margin: 0;
-  font-size: var(--fs-xl);
-}
-
-.bp-summary__title:focus {
-  outline: none;
-}
-
-/* position: relative keeps screen-reader text inside the list's scroll area. */
-.bp-review {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  overflow: auto;
-  list-style: none;
-}
-
-.bp-review__item {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  background: var(--surface);
-}
-
-.bp-review__points {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--r-sm);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-family: var(--font-head);
-  font-size: 17px;
-  font-weight: 800;
-}
-
-.bp-review__body {
-  min-width: 0;
-}
-
-.bp-review__q {
-  margin: 0 0 2px;
-  font-weight: 700;
+.md-review__name {
+  font-weight: 500;
   line-height: 1.35;
-}
-
-.bp-review__a {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--fs-sm);
-}
-
-.bp-review__a strong {
-  color: var(--text);
-}
-
-.bp-help-list {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding-left: 20px;
 }
 
 /* ---------- Small and short screens ---------- */
 
+@media (max-width: 900px) {
+  .bp-summary {
+    top: 50%;
+    bottom: auto;
+    left: 50%;
+    width: min(640px, calc(100% - 24px));
+    max-height: calc(100% - 24px);
+  }
+}
+
+@media (max-width: 640px) {
+  .bp-board {
+    padding: 8px;
+  }
+
+  .md-mode-chip span {
+    display: none;
+  }
+
+  .bp-summary {
+    top: 50%;
+    right: auto;
+    bottom: auto;
+    left: 50%;
+    width: calc(100% - 16px);
+    max-height: calc(100% - 16px);
+  }
+}
+
 @media (max-width: 560px) {
-  .bp-top {
-    gap: 10px;
-  }
-
-  .bp-pip {
-    width: 34px;
-    height: 34px;
-  }
-
   .bp-form {
     flex-direction: column;
   }
@@ -570,36 +602,18 @@
     height: 64px;
   }
 
-  .bp-yours {
-    font-size: var(--fs-sm);
-  }
-
   .bp-points strong {
     font-size: 24px;
+  }
+
+  .bp-yours {
+    font-size: var(--fs-sm);
   }
 
   .bp-answer {
     font-size: var(--fs-md);
   }
 
-  .bp-summary__score strong {
-    font-size: 44px;
-  }
-}
-
-@media (max-height: 600px) {
-  .bp-input {
-    height: 48px;
-  }
-
-  .bp-go {
-    min-height: 52px;
-  }
-}
-
-/* Phones held upright: the numbered tiles already show which one this
-   is, so the count line goes, and the card tightens up. */
-@media (max-width: 560px) {
   .bp-card__count {
     display: none;
   }
@@ -611,6 +625,16 @@
 
   .bp-card__question {
     font-size: 19px;
+  }
+}
+
+@media (max-height: 600px) {
+  .bp-input {
+    height: 48px;
+  }
+
+  .bp-go {
+    min-height: 52px;
   }
 }
 
@@ -662,10 +686,6 @@
 
   .bp-card__question {
     font-size: 18px;
-  }
-
-  .bp-pip {
-    height: 32px;
   }
 
   .bp-input {

@@ -92,6 +92,7 @@
   // How many powers of ten apart two sizes are (0 when equal). Anything
   // that isn't a positive finite size is as far off as can be.
   function errorOf(guess, truth) {
+    if (typeof guess !== "number" || typeof truth !== "number") return Infinity;
     if (!(guess > 0) || !(truth > 0) || !isFinite(guess) || !isFinite(truth)) return Infinity;
     return Math.abs(log10(guess / truth));
   }

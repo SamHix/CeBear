@@ -496,3 +496,27 @@ The plan is in `PLAN.md`. Each stage below ends with a self-audit; a stage is do
    - a frame takes 16.7 ms (median and 95th percentile) during a scripted drag;
    - no `<text>` is visible during play;
    - no console errors or warnings.
+
+## Stage S-c: scoring and tests
+
+**Built:** `tests/stature.test.js` (12 tests). The formula and all its numbers are documented at the top of `stature-config.js`.
+
+The tests cover:
+
+- **Boundaries** for Medium: exact 1000, 10% 991, 15% at least 980, 2× 824, 3× 667, 10× 196, 20× 30, and 30× and 100× both 0, either way.
+- **Symmetry** (2× too big scores the same as 2× too small) across sizes from 10⁻⁷ m to 10²¹ m.
+- **Monotonicity** in steps of 0.005 decade.
+- **Bad input**: 0, −0, negatives, NaN, ±Infinity, null, undefined, strings, objects, 1e−300, 1e300, 5e−324 and 1.7e308.
+- **Curves per mode**, from Easy (0 at 60×) to Expert (0 at 10×).
+- **Daily weights** (×1 to ×2, 7,500 in all) and Expert's 40/60 blend.
+- **Tier edges**: 1.15, 1.16, 1.5, 3, 3.01, 10, 10.01.
+- **"How far off" wording**.
+- **Units**: nm to light-years, fractions of an inch, no NaN anywhere from 10⁻¹⁰ to 10²⁷ m.
+- **Starting guesses**: always 4× to 250× off, both directions about equally, repeatable, and inside Easy's range.
+- **Object checks and bands**.
+
+**Self-audit:**
+
+1. **A string guess scored points.** `"5" > 0` is true in JavaScript, so `points("5", 1)` gave 455. `errorOf` now accepts only numbers.
+2. Re-derived the documented example values from the formula by hand (2×: x = 0.301/1.477 = 0.2038, x^1.5 = 0.092, (0.908)² = 0.824) and they match the tests.
+3. The full suite passes (258 tests).

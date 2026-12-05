@@ -64,7 +64,7 @@
     // ---------- The scale control ----------
     // The guess is kept as log10(meters). The same limits apply to every
     // object, so hitting one never points at an answer.
-    LOG_MIN: -10,               // 0.1 nanometers
+    LOG_MIN: -11,               // 0.01 nanometers
     LOG_MAX: 27,                // 10^27 m, past the edge of the observable universe
     PX_PER_DECADE: 200,         // dragging 200 px makes it 10 times bigger
     FINE_DRAG: 0.2,             // Shift while dragging

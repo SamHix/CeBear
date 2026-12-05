@@ -70,3 +70,47 @@ Hightail has no facts in it, but some design choices deserve a look:
 - **Distance in stats** counts one point as one metre (40 px). That's a game unit, not a claim about how fast bears run.
 - **The Daily Run counts as "done" for the home page after one run,** with the day's best shown on the card. Later tries still improve the best. The site's streak and week tracker count the day from the first finished run.
 - **Practice runs can start up to 2,000 points in.** By about 1,000 points every obstacle type is in play and the bear is at top speed, so later starts would only change the scenery.
+
+## Stature
+
+Every object has a source in `games/stature/stature-objects.js`. These are the ones where sources disagree, the value is a typical figure rather than a fixed one, or a claim deserves a second look. Each has a reason, and none is a guess.
+
+- **The name "Stature".** I can't search trademarks from here; worth checking before the site is promoted.
+- **Typical sizes, not fixed ones.** These vary between individuals, brands or sources, so the game uses a representative value and says so in its note:
+  - *Body and cells:* white blood cell 12 µm (sources give 10–15), hair 75 µm (50–100), heart 12 cm, femur 48 cm, brain 167 mm long, foot 26.3 cm.
+  - *Animals:* cat flea 2.5 mm (females; males are smaller), blue whale 25 m, Great Dane 0.8 m (the standards set a minimum, not a size), Chihuahua 0.2 m (its standard sets weight, not height), newborn giraffe 1.8 m, newborn elephant 1 m, newborn blue whale 7 m.
+  - *Food and home:* hen's egg 57 mm, spaghetti 25 cm, baguette 65 cm, claw hammer 33 cm, wine bottle, violin, dining table, marble, oil drum, skateboard, flying disc, tortilla, contact lens 14 mm.
+  - *Vehicles:* road bike 1.72 m, family car 4.3 m (class average), school bus 12.2 m, double-decker bus 4.4 m, monster truck tire.
+  - *Other:* phone box, ostrich eye.
+- **Figures that differ between sources or have changed:**
+  - Giraffatitan 13.27 m (the 2007 Berlin remount).
+  - Taj Mahal 73 m (sources give 73–75, depending on the finial).
+  - Mont Blanc 4,806 m (it is re-measured every two years and moves).
+  - Mauna Kea 10,210 m from base to peak.
+  - El Capitan 914 m (the Park Service says "about 3,000 ft").
+  - Olympus Mons 600 km wide (some give 624 km).
+  - Hyperion 116.07 m (the 2019 measurement; it is still growing).
+  - Milky Way 100,000 light-years (NASA's figure; newer studies suggest it is larger).
+  - Sirius A at 1.711 times the Sun's radius.
+  - A typical neutron star 20 km across.
+  - Sagittarius A*'s event horizon of 24.5 million km, worked out from its mass.
+  - 16-car N700 Shinkansen 404.7 m.
+  - The Shard 309.6 m to its tip (the CTBUH lists 306 m as its architectural height).
+  - Cologne Cathedral's west front drawn 61.5 m wide.
+  - Tower Bridge's 244 m length, used only for the drawing.
+  - Angkor Wat's central tower about 65 m.
+  - Lincoln statue 5.8 m (the Park Service's 19 ft for the seated figure).
+- **Claims to check:**
+  - Rafflesia about 1 m across.
+  - A poppy head with over 1,000 seeds.
+  - Sesame seed 3.5 mm.
+  - An acorn measured with its cap, and oaks fruiting at about 40 years.
+  - A CD's 74 minutes chosen for Beethoven's Ninth (worded "often said").
+  - The wind turbine's "one turn powers a UK home for two days" (worded as the maker's claim).
+  - The Great Barrier Reef as the largest structure built by living things.
+  - Valles Marineris spanning about as far as the US coast to coast.
+  - Spruce Goose's single 1947 flight "about a mile".
+  - Seawise Giant's five names.
+  - Ingenuity's 72 flights.
+  - The Willis Tower Ledge at 412 m.
+- **Left out on purpose, because the size is ambiguous** (which end? which version?): the Great Wall of China, the Panama Canal, yeast cells, a basketball hoop and rim, rugby posts, a golf hole, a roll of duct tape, and Sputnik (its 0.58 m sphere can't be drawn honestly with its 2.9 m antennas).

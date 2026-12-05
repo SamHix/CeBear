@@ -520,3 +520,51 @@ The tests cover:
 1. **A string guess scored points.** `"5" > 0` is true in JavaScript, so `points("5", 1)` gave 455. `errorOf` now accepts only numbers.
 2. Re-derived the documented example values from the formula by hand (2×: x = 0.301/1.477 = 0.2038, x^1.5 = 0.092, (0.908)² = 0.824) and they match the tests.
 3. The full suite passes (258 tests).
+
+## Stage S-d: the object pool
+
+**Built:**
+
+- **301 objects** in 15 categories in `games/stature/stature-objects.js`, every one with a source.
+- **292 shapes** in `games/stature/stature-shapes.js`, each drawn to its real proportions.
+- Added in batches of 20 to 45, and each batch was checked three ways:
+  - `node scripts/stature-validate.js` for fields, ranges and the bounding box of every shape;
+  - a contact sheet of the new shapes, read by eye;
+  - a re-read of each fact against its source.
+
+The validator reports no errors and no warnings:
+
+```
+shapes:  292 (292 used)
+objects: 301 (301 usable)
+modes:   easy 53, medium 223, hard 226, expert 301, giants 113, tiny 41, timed 223
+```
+
+**Spread** (`node scripts/stature-histogram.js`):
+
+- **Sizes** run from a buckyball (about 1 nm) to the observable universe, with most objects between 1 cm and 1 km.
+- **Bands:** tiny 33, small 86, human-size 48, large 99, huge 35, so every Daily can draw one object from each band.
+- **The gap:** 10¹³ to 10¹⁹ m (between the Solar System and a galaxy) is nearly empty. Few everyday-famous things live there, and nebula sizes are too uncertain to use.
+
+**Self-audit, problems found and fixed:**
+
+1. **Shapes drawn off their box** (sperm, ladybird, cat, sauropod, Komodo dragon, sperm whale, Pisa, moai, canyon, island, sunflower, rafflesia, the two statues). Each was redrawn or given its real box. The check is what keeps every object's measured edge true.
+2. **Curves that bulged past their points** (the hammer head and others). These are rebuilt from straight runs, since smoothing through points can overshoot.
+3. **Two shapes shared one id** ("saturn" for the rocket and the planet; "venus" for the planet and the statue). The library now throws on a repeat.
+4. **The wind turbine** was measured across its rotor, but the drawing was narrower. Its swept circle is now drawn.
+5. **Detail drawn on detail.** The clock's hands were invisible, because details render above ink. The face is now ink, with pale hands.
+6. **The Statue of Unity** included a plinth inside its 182 m, which is the statue alone. The plinth is removed.
+7. **Facts corrected:**
+   - Jupiter was "wider than all the other planets put together", which is false. It now says it could hold about 1,300 Earths.
+   - The elephant trunk's "muscles" are now "muscle bundles".
+   - The sunfish is "among the heaviest" bony fish.
+   - A doubtful krill biomass claim was replaced.
+   - A placeholder fact was replaced.
+8. **Dropped as ambiguous:** the Great Wall, the Panama Canal, yeast, a basketball hoop and rim, rugby posts, a golf hole, duct tape, and Sputnik. See NEEDS_REVIEW.md.
+9. **Category ranges:**
+   - Small spacecraft (3 to 7 m) moved from Space to Vehicles, where the validator's range fits them.
+   - Buildings and landmarks now starts at 0.5 m, so famous artworks (the Mona Lisa) belong there.
+   - The smallest object (a buckyball) needed the play range to reach 0.01 nm.
+10. **Uncertain values** are listed in NEEDS_REVIEW.md, under Stature.
+
+The full suite passes (258 tests).

@@ -1768,5 +1768,233 @@
     def("big-tire", 1.68, 1.68, [fill(ring(0.84, 0.84, 0.84, 0.84, 0.44)), fill(circle(0.84, 0.84, 0.34)), detail(circle(0.84, 0.84, 0.28), circle(0.84, 0.84, 0.06)), dline.apply(null, [0.025].concat(lugs))]);
   })();
 
+  // ==========================================================================
+  // More vehicles and spacecraft, meters.
+  // ==========================================================================
+
+  // A racing car from the front: wide wheels, wings, a halo.
+  def("f1", 2.0, 0.95, [
+    fill(rect(0, 0, 0.38, 0.72, 0.06), rect(1.62, 0, 0.38, 0.72, 0.06), rect(0.05, 0.05, 1.9, 0.08, 0.02),
+      poly(0.7, 0.2, 1.3, 0.2, 1.18, 0.62, 0.82, 0.62), rect(0.38, 0.3, 1.24, 0.06), path("M0.8 0.62 C0.8 0.8 0.9 0.86 1.0 0.86 C1.1 0.86 1.2 0.8 1.2 0.62 Z"), rect(0.98, 0.86, 0.04, 0.09)),
+    detail(rect(0.08, 0.1, 0.22, 0.5, 0.04), rect(1.7, 0.1, 0.22, 0.5, 0.04), circle(1.0, 0.7, 0.07))
+  ]);
+
+  // A small classic city car, side view.
+  def("mini-car", 3.054, 1.346, [
+    fill(path("M0.05 0.2 L0.05 0.62 C0.05 0.72 0.12 0.78 0.22 0.8 L0.7 0.84 L0.82 1.3 C0.84 1.34 0.88 1.346 0.95 1.346 L2.25 1.346 C2.32 1.346 2.36 1.33 2.38 1.28 L2.6 0.84 L2.9 0.8 C2.98 0.78 3.054 0.72 3.054 0.62 L3.054 0.2 Z"),
+      circle(0.6, 0.26, 0.26), circle(2.45, 0.26, 0.26)),
+    detail(path("M0.9 0.86 L1.0 1.24 L1.55 1.24 L1.55 0.86 Z"), path("M1.65 0.86 L1.65 1.24 L2.22 1.24 L2.45 0.86 Z"))
+  ]);
+
+  // A long high-speed train: a pointed nose at each end.
+  (function () {
+    var windows = [];
+    for (var x = 20; x < 385; x += 25) windows.push(rect(x, 2.35, 18, 0.75, 0.3));
+    def("bullet-train", 404.7, 3.6, [
+      fill(path("M0 0.6 C4 3.4 10 3.6 16 3.6 L388.7 3.6 C394.7 3.6 400.7 3.4 404.7 0.6 L404.7 0.4 L0 0.4 Z"), rect(10, 0, 384.7, 0.45)),
+      detail.apply(null, windows.concat([rect(0, 1.2, 404.7, 0.25)]))
+    ]);
+  })();
+
+  // A six-wheeled Mars rover, side view.
+  def("rover", 3.0, 2.2, [
+    fill(rect(0.6, 0.75, 1.8, 0.55, 0.05), rect(2.0, 1.3, 0.12, 0.7), rect(1.85, 1.95, 0.42, 0.2, 0.04), circle(0.35, 0.26, 0.26), circle(1.4, 0.26, 0.26), circle(2.65, 0.26, 0.26)),
+    line(0.05, open(0.35, 0.26, 0.8, 0.75, 1.4, 0.26), open(1.0, 0.6, 1.6, 0.75, 2.65, 0.26), open(0.6, 1.0, 0.0 + 0.1, 1.3, 0.1, 1.55)),
+    detail(circle(2.06, 2.05, 0.06), circle(2.18, 2.05, 0.06))
+  ]);
+
+  // A lunar landing craft on its four legs, side view.
+  def("lunar-module", 9.4, 7.04, [
+    fill(poly(2.9, 1.6, 6.5, 1.6, 6.9, 2.4, 6.5, 3.4, 2.9, 3.4, 2.5, 2.4), path("M3.2 3.4 L6.2 3.4 L6.6 4.4 L6.0 6.2 L3.4 6.2 L2.8 4.4 Z"), rect(4.4, 6.2, 0.6, 0.84, 0.1)),
+    line(0.14, open(2.6, 2.4, 0.4, 0.5), open(6.8, 2.4, 9.0, 0.5), open(3.2, 1.6, 4.7, 0.6)),
+    fill(rect(0, 0, 0.8, 0.12, 0.05), rect(8.6, 0, 0.8, 0.12, 0.05), rect(4.3, 0, 0.8, 0.12, 0.05)),
+    line(0.12, open(0.4, 0.5, 0.4, 0.12), open(9.0, 0.5, 9.0, 0.12)),
+    detail(poly(3.5, 4.6, 4.3, 4.6, 4.3, 5.4, 3.7, 5.4))
+  ]);
+
+  // A supersonic airliner, side view: a needle nose and a delta wing.
+  def("concorde", 61.66, 12.2, [
+    fill(path("M0 4.3 C3 4.5 8 4.9 14 5.0 L56 5.0 C58.5 5.0 60.5 4.6 61.66 3.9 C60.5 3.5 58.5 3.3 56 3.3 L14 3.0 C8 3.0 3 3.4 0 4.3 Z"),
+      poly(2, 5.0, 8.5, 5.0, 4.8, 12.2, 2.4, 12.2), poly(10, 3.0, 40, 3.2, 26, 2.2), rect(16, 1.0, 14, 1.4, 0.4),
+      rect(30, 0, 0.5, 3.0, 0.2), circle(30.25, 0.45, 0.45), rect(54, 0, 0.4, 3.3, 0.2), circle(54.2, 0.45, 0.45)),
+    detail(rect(18, 4.1, 34, 0.3, 0.1))
+  ]);
+
+  // Planforms for two giant aircraft, from above.
+  planform("flying-boat", 97.54, 66.65, 0, 9, [-0.72, -0.54, -0.36, -0.18, 0.18, 0.36, 0.54, 0.72]);
+
+  // A giant cargo plane, side view: a long body, a high wing, twin fins.
+  def("cargo-plane", 84, 18.1, [
+    fill(path("M0.5 6.8 C0.5 5.4 2 4.6 6 4.4 L74 4.2 C79 4.4 82.5 5.4 84 7.4 C83 9.4 80 10.4 76 10.6 L8 10.6 C4 10.6 1.5 9.6 0.5 8.2 Z"),
+      poly(0, 9.6, 6.5, 9.6, 4.4, 18.1, 1.2, 18.1), poly(1, 15.0, 9, 15.0, 9, 15.6, 1, 15.6),
+      rect(34, 10.4, 20, 1.2, 0.5), rect(36, 8.6, 6, 1.8, 0.8), rect(46, 8.6, 6, 1.8, 0.8),
+      rect(40, 0, 0.6, 4.4, 0.2), circle(40.3, 0.6, 0.6), rect(48, 0, 0.6, 4.4, 0.2), circle(48.3, 0.6, 0.6), rect(76, 0, 0.5, 4.4, 0.2), circle(76.25, 0.6, 0.6)),
+    detail(path("M80.6 8.6 L82.8 7.8 L82.6 8.4 Z"))
+  ]);
+
+  // A supertanker: a long flat hull, the bridge at the stern.
+  def("tanker", 458.45, 50, [
+    fill(path("M0 24 L6 4 L24 0 L444 0 C452 2 456 10 458.45 24 L458.45 25 L0 25 Z"), rect(6, 25, 40, 18, 2), rect(10, 43, 24, 5, 1), rect(28, 48, 3, 2)),
+    detail(rect(0, 21, 458.45, 1.2), rect(10, 36, 32, 2), rect(60, 25, 380, 0.8))
+  ]);
+
+  // A space telescope from the side: the tube, an open door, solar wings.
+  def("hubble", 13.2, 4.2, [
+    fill(rect(0, 0.8, 11.8, 2.6, 0.2), poly(11.8, 0.9, 13.2, 0.4, 13.2, 0.55, 11.8, 1.1), rect(3.4, 3.4, 2.4, 0.8, 0.1), rect(3.4, 0, 2.4, 0.8, 0.1)),
+    detail(rect(0.6, 0.9, 0.12, 2.4), rect(4.4, 0.9, 0.12, 2.4), rect(8.2, 0.9, 0.12, 2.4)),
+    dline(0.06, open(3.6, 3.8, 5.6, 3.8), open(3.6, 0.4, 5.6, 0.4))
+  ]);
+
+  // A reusable rocket standing on its pad.
+  def("falcon", 3.7, 70, [
+    fill(rect(0, 0, 3.7, 55, 0.1), rect(0, 55, 3.7, 0.6), path("M0 55.6 L3.7 55.6 L3.7 62 C3.7 66 3.1 68.6 1.85 70 C0.6 68.6 0 66 0 62 Z")),
+    detail(rect(0, 42, 3.7, 1.2), rect(0.3, 5, 0.5, 30, 0.2))
+  ]);
+
+  // A small Mars helicopter: two rotors stacked on a mast, four legs.
+  def("mars-helicopter", 1.21, 0.49, [
+    fill(rect(0.535, 0.16, 0.14, 0.12, 0.02), rect(0.595, 0.28, 0.02, 0.2), rect(0.005, 0.37, 1.2, 0.02, 0.01), rect(0.005, 0.44, 1.2, 0.02, 0.01), rect(0.5, 0.478, 0.21, 0.012)),
+    line(0.012, open(0.55, 0.17, 0.35, 0.006), open(0.66, 0.17, 0.86, 0.006))
+  ]);
+
+  // A lunar buggy, side view.
+  def("moon-buggy", 3.1, 1.14, [
+    fill(rect(0.4, 0.42, 2.3, 0.1, 0.03), circle(0.45, 0.41, 0.41), circle(2.65, 0.41, 0.41), rect(1.1, 0.52, 0.7, 0.32, 0.04), rect(1.0, 0.52, 0.08, 0.52), rect(1.85, 0.52, 0.06, 0.3)),
+    line(0.03, open(2.5, 0.52, 2.5, 1.1)), fill(circle(2.5, 1.0, 0.13)),
+    line(0.03, open(0.0 + 0.04, 0.7, 0.84, 0.7), open(2.26, 0.7, 3.06, 0.7))
+  ]);
+
+  // A crew capsule: a blunt cone, heat shield down.
+  def("capsule", 3.9, 3.2, [fill(path("M0 0.35 C0.1 0.1 0.6 0 1.95 0 C3.3 0 3.8 0.1 3.9 0.35 L2.6 3.0 L1.3 3.0 Z"), rect(1.4, 3.0, 1.1, 0.2, 0.05)), detail(rect(1.75, 1.6, 0.4, 0.4, 0.06), rect(0, 0.3, 3.9, 0.1))]);
+
+  // A five-layer sunshield seen from above, kite-shaped.
+  def("sunshield", 21.197, 14.162, [fill(poly(0, 7.081, 4.5, 14.162, 16.7, 14.162, 21.197, 7.081, 16.7, 0, 4.5, 0)), detail(poly(1.5, 7.081, 5.3, 12.8, 15.9, 12.8, 19.7, 7.081, 15.9, 1.36, 5.3, 1.36)), fill(poly(8.6, 5.6, 12.6, 5.6, 13.4, 7.081, 12.6, 8.56, 8.6, 8.56, 7.8, 7.081))]);
+
+  // ==========================================================================
+  // More buildings and landmarks, meters.
+  // ==========================================================================
+
+  // One World Trade Center: a square base, chamfered sides, a spire.
+  def("one-wtc", 61, 541.3, [fill(rect(0, 0, 61, 56), poly(0, 56, 61, 56, 46, 417, 15, 417), rect(20, 417, 21, 8), rect(29.3, 425, 2.4, 116.3)), dline(0.9, open(30.5, 60, 30.5, 412), open(8, 60, 23, 412), open(53, 60, 38, 412))]);
+
+  // A glass shard: a tall, broken-pointed pyramid.
+  def("shard", 66, 309.6, [fill(poly(0, 0, 66, 0, 38, 300, 36, 309.6, 33, 290, 30, 304, 26, 280)), dline(0.8, open(20, 10, 30, 290), open(46, 10, 36, 295))]);
+
+  // An Art Deco skyscraper with a stepped crown of arches and a spire.
+  def("chrysler", 60, 318.9, [
+    fill(rect(0, 0, 60, 65), rect(5, 65, 50, 140), rect(9, 205, 42, 30), path("M12 235 L48 235 C48 250 42 262 30 272 C18 262 12 250 12 235 Z"), poly(27, 268, 33, 268, 30, 318.9)),
+    detail(path("M17 238 C17 248 22 256 30 263 C38 256 43 248 43 238 L39 238 C39 246 35 252 30 257 C25 252 21 246 21 238 Z"), rect(5, 200, 50, 2))
+  ]);
+
+  // A tower of bundled tubes that stop at different heights; two masts.
+  def("willis", 70, 527.3, [fill(rect(0, 0, 70, 205), rect(0, 205, 46, 65), rect(24, 205, 46, 105), rect(24, 310, 46, 80), rect(24, 390, 23, 52.1), rect(28, 442.1, 3, 85.2), rect(40, 442.1, 2.5, 76)), dline(0.8, open(23.3, 5, 23.3, 200), open(46.7, 5, 46.7, 200))]);
+
+  // Tower Bridge: two Gothic towers, the high walkways, the roadway.
+  def("tower-bridge", 240, 65, [
+    fill(rect(62, 0, 22, 52), rect(156, 0, 22, 52), poly(62, 52, 84, 52, 79, 61, 73, 65, 67, 61), poly(156, 52, 178, 52, 173, 61, 167, 65, 161, 61), rect(84, 42, 72, 5), rect(0, 9, 240, 2.5),
+      rect(58, 52, 4, 9, 1), rect(84, 52, 4, 9, 1), rect(152, 52, 4, 9, 1), rect(178, 52, 4, 9, 1)),
+    line(1.2, curve(0, 12, 30, 22, 62, 40), curve(178, 40, 210, 22, 240, 12)),
+    detail(rect(68, 14, 10, 18, 4), rect(162, 14, 10, 18, 4))
+  ]);
+
+  // A steel arch bridge: the arch, the deck hung beneath, granite pylons.
+  def("arch-bridge", 503, 134, [
+    fill(path("M0 0 C60 100 160 134 251.5 134 C343 134 443 100 503 0 L488 0 C430 88 340 120 251.5 120 C163 120 73 88 15 0 Z"), rect(0, 49, 503, 4), rect(-0.0 + 0, 0, 16, 89), rect(487, 0, 16, 89)),
+    dline(1, open(60, 53, 60, 85), open(110, 53, 110, 107), open(160, 53, 160, 120), open(210, 53, 210, 127), open(260, 53, 260, 128), open(310, 53, 310, 126), open(360, 53, 360, 119), open(410, 53, 410, 104), open(450, 53, 450, 84))
+  ]);
+
+  // A triumphal arch.
+  def("triumph-arch", 45, 50, [fill(path("M0 0 L14.6 0 L14.6 20 C14.6 26 18 29.4 22.5 29.4 C27 29.4 30.4 26 30.4 20 L30.4 0 L45 0 L45 50 L0 50 Z")), detail(rect(0, 41, 45, 1.6), rect(0, 45, 45, 0.8), rect(3, 30, 8, 9), rect(34, 30, 8, 9))]);
+
+  // A Gothic cathedral front with twin spires.
+  def("cathedral", 61.5, 157, [
+    fill(rect(0, 0, 61.5, 60), rect(1, 60, 19, 40), rect(41.5, 60, 19, 40), poly(1, 100, 20, 100, 10.5, 157), poly(41.5, 100, 60.5, 100, 51, 157), poly(20, 60, 41.5, 60, 30.75, 74)),
+    detail(path("M25.75 0 L35.75 0 L35.75 20 C35.75 26 33.5 30 30.75 32 C28 30 25.75 26 25.75 20 Z"), circle(30.75, 45, 6), rect(5.5, 64, 10, 26, 5), rect(46, 64, 10, 26, 5))
+  ]);
+
+  // An atom made of nine giant spheres joined by tubes.
+  (function () {
+    var cx = 51, pts = [[cx, 93], [cx, 51.5], [cx, 10], [10, 51.5], [92, 51.5], [21, 22], [81, 22], [21, 81], [81, 81]];
+    var spheres = pts.map(function (p) { return circle(p[0], p[1], 9); });
+    def("atomium", 102, 102, [fill.apply(null, spheres.concat([rect(cx - 2, 0, 4, 10)])), line(3, open(cx, 93, cx, 10), open(10, 51.5, 92, 51.5), open(21, 22, 81, 81), open(81, 22, 21, 81), open(21, 22, 81, 22), open(21, 81, 81, 81), open(21, 22, 21, 81), open(81, 22, 81, 81))]);
+  })();
+
+  // A classical gate: six columns under a deep beam and a statue.
+  (function () {
+    var cols = [];
+    for (var i = 0; i < 6; i++) cols.push(rect(2 + i * 12.06, 2, 2.2, 13));
+    def("gate", 65.5, 26, [fill.apply(null, [rect(0, 0, 65.5, 2), rect(0, 15, 65.5, 5), rect(23.5, 20, 18.5, 2.5), rect(27.5, 22.5, 10.5, 3.5, 1)].concat(cols))]);
+  })();
+
+  // A temple tower shaped like a lotus bud, on stepped terraces.
+  def("temple", 187, 65, [fill(rect(0, 0, 187, 10), rect(14, 10, 159, 12), rect(30, 22, 127, 10), path("M78 32 L109 32 C109 45 102 58 93.5 65 C85 58 78 45 78 32 Z"), path("M38 32 L56 32 C56 40 52 47 47 51 C42 47 38 40 38 32 Z"), path("M131 32 L149 32 C149 40 145 47 140 51 C135 47 131 40 131 32 Z")), dline(0.8, open(86, 36, 86, 54), open(93.5, 36, 93.5, 60), open(101, 36, 101, 54))]);
+
+  // A hotel shaped like a billowing sail.
+  def("sail-hotel", 100, 321, [fill(path("M0 0 L18 0 L18 280 C40 240 72 160 90 0 L100 0 C84 170 50 270 10 321 L0 321 Z"), rect(14, 220, 34, 6, 2)), dline(0.9, curve(20, 60, 48, 52, 78, 40), curve(20, 120, 44, 115, 68, 100), curve(20, 180, 38, 178, 54, 165))]);
+
+  // A ring of standing stones seen from the side.
+  def("stone-circle", 33, 7.3, [fill(rect(0, 0, 2.1, 4.1, 0.2), rect(4, 0, 2.1, 4.1, 0.2), rect(0, 4.1, 6.1, 0.8, 0.2), rect(9, 0, 2.2, 6.5, 0.2), rect(13, 0, 2.2, 6.5, 0.2), rect(8.6, 6.5, 7, 0.8, 0.2), rect(19, 0, 2.1, 4.1, 0.2), rect(23, 0, 2.1, 4.1, 0.2), rect(19, 4.1, 6.1, 0.8, 0.2), rect(27.5, 0, 2.1, 3.2, 0.2), rect(30.9, 0, 2.1, 4.1, 0.2))]);
+
+  // One giant letter of a hillside sign.
+  def("sign-letter", 9.5, 13.7, [fill(rect(0, 0, 2.8, 13.7), rect(6.7, 0, 2.8, 13.7), rect(2.8, 5.6, 3.9, 2.6)), line(0.15, open(1.4, 0, 3.5, -0.0 + 0.075), open(8.1, 0, 6.0, 0.075))]);
+
+  // A great clock face.
+  (function () {
+    var marks = [];
+    for (var i = 0; i < 12; i++) { var a = onCircle(3.5, 3.5, 2.95, i * 30), b = onCircle(3.5, 3.5, 3.25, i * 30); marks.push(open(a[0], a[1], b[0], b[1])); }
+    def("clock-face", 7, 7, [fill(circle(3.5, 3.5, 3.5)), detail(ring(3.5, 3.5, 3.3, 3.3, 0.1)), dline.apply(null, [0.12].concat(marks, [open(3.5, 3.5, 3.5, 5.9), open(3.5, 3.5, 5.0, 2.8)]))]);
+  })();
+
+  // A small portrait painting, unframed.
+  def("portrait", 0.53, 0.77, [fill(rect(0, 0, 0.53, 0.77)), detail(path("M0.265 0.68 C0.33 0.68 0.36 0.6 0.355 0.52 C0.35 0.44 0.31 0.42 0.265 0.42 C0.22 0.42 0.18 0.44 0.175 0.52 C0.17 0.6 0.2 0.68 0.265 0.68 Z"), path("M0.06 0 C0.08 0.18 0.14 0.34 0.265 0.36 C0.39 0.34 0.45 0.18 0.47 0 Z"))]);
+
+  // A standing marble figure on its base.
+  function figure(id, h, opts) {
+    var u = h / 10, w = (opts.arms ? 2.6 : 2.4) * u, c = w / 2;
+    var prims = [
+      ellipse(c + w * 0.02, h - u * 0.55, u * 0.42, u * 0.55),
+      rect(c - u * 0.18, h - u * 1.4, u * 0.36, u * 0.4),
+      blob(c - u * 1.05, h - u * 1.6, c, h - u * 1.4, c + u * 1.05, h - u * 1.6, c + u * 0.8, h - u * 4.4, c + u * 0.75, h - u * 5.6, c - u * 0.75, h - u * 5.6, c - u * 0.8, h - u * 4.4),
+      rect(c - u * 0.72, opts.base, u * 0.6, h - u * 5.4 - opts.base, u * 0.25),
+      rect(c + u * 0.12, opts.base, u * 0.6, h - u * 5.4 - opts.base, u * 0.25),
+      rect(c - u * 1.2, 0, u * 2.4, opts.base, u * 0.05)
+    ];
+    if (opts.arms) prims.push(rect(c - u * 1.3, h - u * 5.0, u * 0.32, u * 3.3, u * 0.16), rect(c + u * 0.98, h - u * 5.0, u * 0.32, u * 3.3, u * 0.16));
+    def(id, w, h, [fill.apply(null, prims)]);
+  }
+  figure("david", 5.17, { arms: true, base: 0.25 });
+  figure("armless-statue", 2.04, { arms: false, base: 0.12 });
+
+  // A colossal standing statue in a long coat, without its base.
+  def("colossus", 34, 182, [fill(ellipse(17, 176, 4.5, 6), rect(14, 166, 6, 5),
+    blob(4, 164, 17, 166, 30, 164, 28, 120, 29, 60, 5, 60, 6, 120), rect(7, 0, 8, 64, 2), rect(19, 0, 8, 64, 2), rect(0, 112, 4.5, 50, 2), rect(29.5, 112, 4.5, 50, 2))]);
+
+  // A seated marble figure in a great chair.
+  def("seated", 5.8, 5.8, [fill(rect(0, 0, 5.8, 0.4), rect(0.3, 0.4, 5.2, 2.6, 0.1), rect(0.3, 3.0, 1.0, 1.9, 0.1), rect(4.5, 3.0, 1.0, 1.9, 0.1), blob(1.7, 3.0, 4.1, 3.0, 4.3, 4.6, 2.9, 5.05, 1.5, 4.6), ellipse(2.9, 5.4, 0.32, 0.4)), detail(rect(1.8, 0.4, 0.8, 1.6, 0.1), rect(3.2, 0.4, 0.8, 1.6, 0.1))]);
+
+  // ==========================================================================
+  // More giant structures, meters.
+  // ==========================================================================
+
+  // A cable-stayed viaduct: a long deck, piers and fans of cables.
+  def("viaduct", 2460, 343, [
+    fill(rect(0, 270, 2460, 6), rect(200, 0, 14, 270), rect(542, 0, 16, 270), rect(884, 0, 18, 270), rect(1226, 0, 18, 270), rect(1568, 0, 16, 270), rect(1910, 0, 14, 270), rect(2252, 0, 12, 270),
+      rect(205, 276, 4, 67), rect(548, 276, 4, 67), rect(891, 276, 4, 67), rect(1233, 276, 4, 67), rect(1574, 276, 4, 67), rect(1915, 276, 4, 67), rect(2256, 276, 4, 67)),
+    dline(1.5, open(207, 340, 120, 276), open(207, 340, 290, 276), open(550, 340, 460, 276), open(550, 340, 640, 276), open(893, 340, 800, 276), open(893, 340, 980, 276), open(1235, 340, 1150, 276), open(1235, 340, 1320, 276), open(1576, 340, 1490, 276), open(1576, 340, 1660, 276), open(1917, 340, 1830, 276), open(1917, 340, 2000, 276), open(2258, 340, 2170, 276), open(2258, 340, 2340, 276))
+  ]);
+
+  // A rail tunnel through mountains, seen from the side.
+  def("mountain-tunnel", 57100, 3000, [fill(path("M0 600 L6000 1400 L12000 2200 L18000 1900 L24000 3000 L30000 2600 L36000 2900 L42000 2200 L48000 1800 L54000 1200 L57100 700 L57100 0 L0 0 Z")), detail(rect(0, 420, 57100, 70), rect(0, 560, 57100, 70))]);
+
+  // A roller coaster's top-hat tower.
+  def("coaster", 120, 139, [line(5, open(2.5, 0, 2.5, 40, 50, 128, 60, 136.5, 70, 128, 117.5, 40, 117.5, 0)), line(3, open(50, 128, 50, 0), open(70, 128, 70, 0), open(50, 80, 70, 80), open(50, 40, 70, 40))]);
+
+  // A very long railway viaduct on endless piers.
+  (function () {
+    var piers = [];
+    for (var x = 2000; x < 164000; x += 5400) piers.push(rect(x, 0, 700, 1600));
+    def("long-viaduct", 164800, 2000, [fill.apply(null, [rect(0, 1600, 164800, 400)].concat(piers))]);
+  })();
+
   return lib;
 });

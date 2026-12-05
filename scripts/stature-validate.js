@@ -47,7 +47,7 @@ var LIMITS = {
   tools: [5e-4, 10],
   sport: [0.01, 200],
   vehicles: [0.3, 500],
-  buildings: [1, 3000],
+  buildings: [0.5, 3000],
   body: [1e-5, 3],
   earth: [10, 1e7],
   space: [10, 1e27],

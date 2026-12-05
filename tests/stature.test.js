@@ -139,6 +139,8 @@ test("stature: sizes pick a sensible unit, in metric and imperial", () => {
   assert.equal(i(8849, 4), "5.499 mi");
   assert.equal(i(S.LY * 2, 3), "2 light-years");
   assert.equal(S.bothUnits(1.7, 3), "1.7 m (5.58 ft)");
+  assert.equal(S.bothUnits(4.3, 4), "4.3 m (14.1 ft)", "the conversion keeps three figures");
+  assert.equal(S.bothUnits(8849, 4), "8.849 km (5.5 mi)");
   assert.equal(S.bothUnits(S.LY * 3, 3), "3 light-years");
   assert.equal(S.spoken(1000, 3), "1 kilometer (3,281 feet)");
   [0, -1, NaN, Infinity].forEach((v) => {
@@ -204,4 +206,132 @@ test("stature: size bands and axes", () => {
   assert.equal(S.bandOf(1e7), "huge");
   assert.equal(S.axisOf("height"), "h");
   ["length", "width", "diameter"].forEach((m) => assert.equal(S.axisOf(m), "w"));
+});
+
+test("stature: names and measures can't hand over the answer", () => {
+  assert.equal(S.giveaway("diameter of a 14-inch pizza", 0.3556), "14-inch");
+  assert.equal(S.giveaway("the 105-by-68-meter pitch", 105), "105-by-68-meter");
+  assert.equal(S.giveaway("a 4-by-8-foot sheet", 2.438), "4-by-8-foot");
+  assert.equal(S.giveaway("a 3.5 mm plug", 0.0035), "3.5 mm");
+  assert.equal(S.giveaway("a 20-foot container", 6.058), "20-foot");
+  assert.equal(S.giveaway("the 2 miles of track", 3200), "2 miles");
+  // lengths far from the answer, and numbers that aren't lengths, are fine
+  assert.equal(S.giveaway("a hurdle in the men's 110-meter hurdles", 1.067), "");
+  assert.equal(S.giveaway("including its 8-meter pedestal", 38), "");
+  assert.equal(S.giveaway("a 55-inch TV's screen height", 0.6848), "", "a 2x difference is the puzzle");
+  assert.equal(S.giveaway("a standard 12-ounce can", 0.122), "");
+  assert.equal(S.giveaway("Paris 2024 medal", 0.085), "");
+  assert.equal(S.giveaway("a C60 molecule", 7.1e-10), "");
+  assert.equal(S.giveaway("", 1), "");
+  assert.equal(S.giveaway(undefined, 1), "");
+  // it can run twice in a row (the pattern keeps state between matches)
+  assert.equal(S.giveaway("a 14-inch pizza", 0.3556), "14-inch");
+});
+
+// ---------- Modes: the Daily pick, saves and the Sizewise carry-over ----------
+
+const M = require("../games/stature/stature-modes.js");
+const SHAPES = require("../games/stature/stature-shapes.js");
+const OBJECTS = require("../games/stature/stature-objects.js");
+const core = require("../js/core.js");
+const BANK = S.load(OBJECTS, SHAPES);
+const MODES = M.build(BANK, SHAPES);
+
+test("stature modes: each Daily is five different objects from the mode, the same every time", () => {
+  MODES.list.forEach((mode) => {
+    assert.ok(mode.pool.length >= 5, mode.id + " has too few objects");
+    const pool = new Set(mode.pool);
+    for (let day = 0; day < 120; day++) {
+      const ids = mode.daily(day);
+      assert.equal(ids.length, C.ROUNDS, mode.id + " day " + day);
+      assert.equal(new Set(ids).size, ids.length, mode.id + " day " + day + " repeats an object");
+      ids.forEach((id) => assert.ok(pool.has(id), mode.id + " deals " + id + " from outside its pool"));
+      assert.deepEqual(mode.daily(day), ids, "repeatable");
+      // familiar first: difficulty never falls along the run
+      for (let k = 1; k < ids.length; k++) assert.ok(BANK.byId[ids[k]].difficulty >= BANK.byId[ids[k - 1]].difficulty);
+    }
+    assert.notDeepEqual(mode.daily(0), mode.daily(1), mode.id + ": days differ");
+  });
+  assert.notDeepEqual(MODES.byId.medium.daily(7), MODES.byId.timed.daily(7), "modes with the same pool still differ");
+});
+
+test("stature modes: a Daily object doesn't come back within the mode's gap", () => {
+  MODES.list.forEach((mode) => {
+    const gap = M.dailyGap(mode);
+    assert.ok(gap >= 5, mode.id + ": a gap of " + gap + " days is too short");
+    const last = {};
+    for (let day = -10; day < 400; day++) {
+      mode.daily(day).forEach((id) => {
+        if (last[id] !== undefined) assert.ok(day - last[id] >= gap, mode.id + ": " + id + " after " + (day - last[id]) + " days, promised " + gap);
+        last[id] = day;
+      });
+    }
+  });
+});
+
+test("stature modes: the plan shares five slots among the size bands", () => {
+  MODES.list.forEach((mode) => {
+    const slots = mode.plan.reduce((n, b) => n + b.slots, 0);
+    assert.equal(slots, C.ROUNDS, mode.id);
+    mode.plan.forEach((b) => assert.ok(b.slots >= 1 && b.ids.length >= b.slots));
+  });
+  const fake = { byId: { a: { meters: 1 }, b: { meters: 1 } } };
+  assert.deepEqual(M.plan(fake, ["a", "b"]), [{ band: "all", ids: ["a", "b"], slots: C.ROUNDS }], "a thin pool shares one stream");
+  assert.deepEqual(M.plan(fake, []), []);
+});
+
+test("stature modes: Easy's guess range is its frame, other modes the full range", () => {
+  const easy = MODES.byId.easy, medium = MODES.byId.medium;
+  easy.pool.forEach((id) => {
+    const o = BANK.byId[id];
+    const r = M.guessRange(o, SHAPES.get(o.shape), easy.cfg);
+    assert.ok(r[0] < S.log10(o.meters) && S.log10(o.meters) < r[1], o.name + " fits its range");
+  });
+  const o = BANK.byId[medium.pool[0]];
+  assert.deepEqual(M.guessRange(o, SHAPES.get(o.shape), medium.cfg), [C.LOG_MIN, C.LOG_MAX]);
+});
+
+test("stature modes: saved runs are cleaned, and bad ones dropped", () => {
+  const has = (id) => !!BANK.byId[id];
+  const medium = MODES.byId.medium, expert = MODES.byId.expert, timed = MODES.byId.timed;
+  const ids = medium.daily(3);
+  const daily = { mode: "medium", day: 3, ids, guesses: [{ guess: 2, late: true, first: 4 }], acked: 1, pending: { l: 0.2 } };
+  assert.deepEqual(M.cleanRun(daily, medium, has, 0), { mode: "medium", ids, guesses: [{ guess: 2, late: true }], acked: 1, pending: { l: 0.2 }, day: 3 }, "first is Expert's only");
+  [null, 5, [], { ...daily, mode: "hard" }, { ...daily, ids: ids.slice(0, 4) }, { ...daily, ids: [ids[0], ids[0], ids[1], ids[2], ids[3]] },
+    { ...daily, ids: ["nope"].concat(ids.slice(1)) }, { ...daily, guesses: [{ guess: -1 }] }, { ...daily, guesses: [{ guess: "2" }] },
+    { ...daily, guesses: Array(6).fill({ guess: 1 }) }].forEach((bad, i) => assert.equal(M.cleanRun(bad, medium, has, 0), null, "bad run " + i));
+  assert.equal(M.cleanRun({ ...daily, acked: 9 }, medium, has, 0).acked, 1, "acked can't pass the guesses");
+  assert.equal(M.cleanRun({ ...daily, pending: { l: 99 } }, medium, has, 0).pending.l, C.LOG_MAX, "the guess is clamped");
+  assert.equal(M.cleanRun({ ...daily, pending: "x" }, medium, has, 0).pending.l, null);
+  // Expert keeps the blind guess; Timed caps a saved clock
+  const ex = M.cleanRun({ ...daily, mode: "expert", guesses: [{ guess: 2, first: 4 }], pending: { l: 0, first: 3 } }, expert, has, 0);
+  assert.equal(ex.guesses[0].first, 4);
+  assert.equal(ex.pending.first, 3);
+  const tm = M.cleanRun({ ...daily, mode: "timed", pending: { l: 0, timer: { endsAt: 1e15 } } }, timed, has, 1000);
+  assert.deepEqual(tm.pending.timer, { endsAt: 1000 + timed.cfg.timed * 1000 });
+  // Unlimited
+  const u = { mode: "medium", ids: ids.slice(0, 2), guesses: [{ guess: 1 }], acked: 1, pending: {}, length: 0, filter: "animals", seed: 7, recorded: true };
+  assert.deepEqual(M.cleanRun(u, medium, has, 0), { mode: "medium", ids: ids.slice(0, 2), guesses: [{ guess: 1 }], acked: 1, pending: { l: null }, length: 0, filter: "animals", seed: 7, recorded: true });
+  assert.equal(M.cleanRun({ ...u, filter: "moon" }, medium, has, 0).filter, "all");
+  assert.equal(M.cleanRun({ ...u, length: 7 }, medium, has, 0), null, "unknown length");
+  assert.equal(M.cleanRun({ ...u, length: 5, ids: ids.concat(ids.slice(0, 1)) }, medium, has, 0), null, "longer than its length");
+  assert.equal(M.cleanRun({ ...u, ids: ids.slice(0, 3) }, medium, has, 0), null, "dealt ahead of the guesses");
+});
+
+test("stature modes: Sizewise's record carries over in percent", () => {
+  assert.equal(M.migrateSizewise(null, core.cleanStats), null);
+  assert.equal(M.migrateSizewise({ played: 0 }, core.cleanStats), null, "never played");
+  const old = { played: 6, wins: 6, streak: 3, maxStreak: 4, lastWonDay: 120, dist: [1, 2, 0, 1, 2], recorded: ["119", "120"], best: 905, total: 3600 };
+  const out = M.migrateSizewise(old, core.cleanStats);
+  assert.equal(out.played, 6);
+  assert.equal(out.streak, 3);
+  assert.equal(out.maxStreak, 4);
+  assert.equal(out.lastWonDay, 120);
+  assert.deepEqual(out.recorded, ["119", "120"]);
+  assert.equal(out.best, 91, "905 of 1,000 is 91%");
+  assert.equal(out.total, 360, "the average stays 60%");
+  assert.deepEqual(out.dist, [3, 0, 1, 2, 0], "0-399 is under 40%, and 800-1,000 counts as 80-89%");
+  assert.equal(out.dist.length, C.PERCENT_LABELS.length);
+  assert.equal(M.migrateSizewise({ played: 2, dist: "x", best: "big" }, core.cleanStats).best, null, "damaged parts are cleaned");
+  assert.deepEqual(old.dist, [1, 2, 0, 1, 2], "the old record isn't changed");
 });

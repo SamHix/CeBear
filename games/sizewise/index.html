@@ -3,99 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
-  <title>Sizewise | cebear</title>
-  <meta name="description" content="How big is it really? Slide to size up five things a day, from viruses to planets, and score by how close you get. A daily game from cebear.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <!--
+    Sizewise was replaced by Stature. This page keeps old links and
+    bookmarks working: it sends visitors on to Stature, with a link in
+    case the browser doesn't follow the refresh. Sizewise's saved scores
+    stay in the browser; Stature carries its record over.
+  -->
+  <meta http-equiv="refresh" content="0; url=../stature/">
+  <title>Sizewise is now Stature | cebear</title>
+  <meta name="robots" content="noindex">
   <meta name="theme-color" content="#14102A">
+  <link rel="canonical" href="../stature/">
   <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../css/fonts.css">
   <link rel="stylesheet" href="../../css/tokens.css">
   <link rel="stylesheet" href="../../css/cebear.css">
   <link rel="stylesheet" href="../../css/game.css">
-  <link rel="stylesheet" href="sizewise.css">
   <script src="../../js/theme-boot.js"></script>
 </head>
-<body class="page-game">
-  <a class="skip-link" href="#stage">Skip to the game</a>
-  <div class="app">
-    <nav class="nav" data-nav aria-label="Main"></nav>
-    <div class="main">
-      <main class="game" id="main">
-        <header class="game-head" data-game-head></header>
-        <div class="stage sw-stage" id="stage" data-stage>
-          <div class="sw-top">
-            <ol class="sw-pips" data-pips aria-label="Points for each item"></ol>
-            <p class="sw-total" data-total></p>
-          </div>
-          <section class="sw-play" data-play aria-labelledby="sw-question">
-            <article class="sw-card">
-              <p class="sw-card__count" data-count></p>
-              <p class="sw-card__question" id="sw-question" data-question tabindex="-1"></p>
-              <form class="sw-form" data-form novalidate>
-                <div class="sw-readout" aria-hidden="true">
-                  <p class="sw-readout__value"><strong data-value></strong> <span data-value-us></span></p>
-                  <p class="sw-readout__like" data-like></p>
-                </div>
-                <div class="sw-slider">
-                  <label class="visually-hidden" for="sw-range">Your guess</label>
-                  <input class="sw-range" id="sw-range" type="range" min="0" max="1700" step="1" value="700" aria-describedby="sw-question" data-range>
-                  <div class="sw-ticks" data-ticks aria-hidden="true"></div>
-                </div>
-                <div class="sw-controls">
-                  <div class="sw-nudges" role="group" aria-label="Fine-tune">
-                    <button type="button" class="btn btn--ghost sw-nudge" data-nudge="-100" aria-label="÷10, ten times smaller">÷10</button>
-                    <button type="button" class="btn btn--ghost sw-nudge" data-nudge="-2" aria-label="A little smaller">−</button>
-                    <button type="button" class="btn btn--ghost sw-nudge" data-nudge="2" aria-label="A little bigger">+</button>
-                    <button type="button" class="btn btn--ghost sw-nudge" data-nudge="100" aria-label="×10, ten times bigger">×10</button>
-                  </div>
-                  <button type="submit" class="btn btn--accent sw-go" data-submit>Lock it in</button>
-                </div>
-              </form>
-              <div class="sw-reveal" data-reveal hidden>
-                <div class="sw-reveal__top">
-                  <p class="sw-points" data-points></p>
-                  <div class="sw-reveal__facts">
-                    <p class="sw-answer" data-answer></p>
-                    <p class="sw-yours" data-yours></p>
-                  </div>
-                </div>
-                <div class="sw-compare" data-compare aria-hidden="true">
-                  <div class="sw-bar sw-bar--you" data-bar-you>
-                    <div class="sw-bar__box"><span class="sw-bar__fill"></span></div>
-                    <p class="sw-bar__label"><strong>You</strong> <span data-bar-you-value></span></p>
-                  </div>
-                  <div class="sw-bar sw-bar--answer" data-bar-answer>
-                    <div class="sw-bar__box"><span class="sw-bar__fill"></span></div>
-                    <p class="sw-bar__label"><strong data-bar-answer-name></strong> <span data-bar-answer-value></span></p>
-                  </div>
-                </div>
-                <p class="sw-explain" data-explain></p>
-              </div>
-            </article>
-            <div class="sw-actions" data-next-row hidden>
-              <button type="button" class="btn btn--accent sw-next" data-next></button>
-            </div>
-          </section>
-          <section class="sw-summary" data-summary hidden aria-labelledby="sw-summary-title">
-            <div class="sw-summary__head">
-              <p class="sw-summary__score" data-score></p>
-              <h2 class="sw-summary__title" id="sw-summary-title" data-summary-title tabindex="-1"></h2>
-            </div>
-            <ol class="sw-review" data-review></ol>
-            <div class="sw-actions">
-              <button type="button" class="btn btn--accent" data-again></button>
-              <button type="button" class="btn btn--ghost" data-show-stats>See stats</button>
-            </div>
-          </section>
-        </div>
-      </main>
-    </div>
-  </div>
-  <script src="../../js/games.js"></script>
-  <script src="../../js/core.js"></script>
-  <script src="../../js/cebear.js"></script>
-  <script src="items.js"></script>
-  <script src="sizewise-core.js"></script>
-  <script src="sizewise.js"></script>
+<body class="page-moved">
+  <main class="stage-message">
+    <h1>Sizewise is now Stature</h1>
+    <p>The size game has a new look: drag an object bigger or smaller beside a person. Your Sizewise record and streak come with you.</p>
+    <a class="btn btn--accent" href="../stature/">Go to Stature</a>
+  </main>
 </body>
 </html>

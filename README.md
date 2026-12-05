@@ -40,7 +40,7 @@ The home page and sidebar list the games in four sections, set by `group` in
 | Game     | What you do                                                        | Daily content            |
 | -------- | ------------------------------------------------------------------ | ------------------------ |
 | Ballpark | Estimate five numbers nobody knows offhand; closer scores more     | 130 questions            |
-| Sizewise | Slide to guess how long, tall, or far five things are             | 160 items                |
+| Stature  | Drag an object bigger or smaller until it's the right size beside a 1.7 m person. Seven modes, from Easy to Against the clock | 301 objects, each with its own silhouette |
 | Fulcrum  | Find the point where each of five objects balances, then let go    | 75 objects               |
 
 **Classics**
@@ -222,9 +222,41 @@ anything sources disagree on. The file header lists the exact rules.
 | -------- | ----------------------------- | -------------------------------------------------------------------------- |
 | Hearsay  | `games/hearsay/claims.js`     | `c(id, answer, text, explain, notes)`, in a topic's `daily` or `practice` list |
 | Ballpark | `games/ballpark/questions.js` | `b(id, question, answer, unit, explain, notes)`                            |
-| Sizewise | `games/sizewise/items.js`     | `s(id, question, label, meters, explain, notes)`; references stay sorted by size |
 | Yearmark | `games/yearmark/events.js`    | `y(id, text, year, explain, notes)`, with one clear, agreed year           |
 | Fulcrum  | `games/fulcrum/objects.js`    | `o(id, name, parts)`, built from rectangles, tapers, circles, ellipses, and rings of the listed materials |
+
+### Stature
+
+Objects live in `games/stature/stature-objects.js` as `o(id, name, category,
+measure, meters, difficulty, shape, measureNote, fact, source)`; the file
+header explains each field. Every object names a silhouette in
+`games/stature/stature-shapes.js`, drawn with the primitives in
+`games/stature/stature-draw.js` inside a box of its real proportions. A name
+or measure note may not state a length close to the answer.
+
+```bash
+npm run stature:check
+```
+
+checks every object and shape: fields and ranges, repeated ids and names,
+realistic sizes for each category, drawings that fill their boxes, names
+and notes that would give the answer away, and enough objects for every
+mode. `npm run stature:histogram` shows the spread of sizes, and
+
+```bash
+npm run stature:days
+```
+
+prints each mode's Daily objects for the next 30 days and fails if one
+comes back sooner than its mode allows. `npm run stature:play` plays the
+game in a browser (Daily, Expert, the timer, Endless, the Sizewise
+carry-over) and checks that no size shows before Confirm; like
+`bearings:labels`, it needs the site served on port 8123. The modes, scoring curves, and
+Daily weights are in `games/stature/stature-config.js`;
+`games/stature/stature-modes.js` builds each mode's pool and Daily pick.
+Sizewise, the size game Stature replaced, is listed under `retired` in
+`js/games.js`; its old page sends players on, and its saved record carries
+over the first time Stature opens.
 
 ### Bearings
 

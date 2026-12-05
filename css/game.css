@@ -20,6 +20,16 @@
   display: none;
 }
 
+/* A page left where a game used to be (its game was replaced): just a
+   note and a link, centered. */
+.page-moved {
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  place-items: center;
+  padding: var(--sp-4);
+}
+
 .game {
   display: flex;
   flex: 1;

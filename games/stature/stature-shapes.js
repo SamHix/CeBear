@@ -1615,8 +1615,8 @@
   // More around the house, meters unless noted.
   // ==========================================================================
 
-  // A flat TV on its stand, face on: the screen's width is measured.
-  def("tv", 1.2176, 0.78, [fill(rect(0, 0.08, 1.2176, 0.7, 0.01), rect(0.5, 0, 0.2176, 0.03, 0.01), rect(0.58, 0.02, 0.06, 0.08)), detail(rect(0.012, 0.092, 1.1936, 0.676)), dline(0.008, open(0.1, 0.62, 0.35, 0.72))]);
+  // A flat TV screen, face on: its height is measured, not the corner-to-corner size.
+  def("tv", 1.2176, 0.6848, [fill(rect(0, 0, 1.2176, 0.6848, 0.008)), detail(rect(0.012, 0.012, 1.1936, 0.6608)), dline(0.008, open(0.1, 0.52, 0.35, 0.62))]);
 
   // A bed from the foot end: headboard, mattress, pillows.
   def("bed", 1.93, 1.2, [fill(rect(0, 0, 1.93, 0.62, 0.04), rect(0.05, 0.62, 1.83, 0.58, 0.04)), detail(rect(0, 0.46, 1.93, 0.04), rect(0.2, 0.66, 0.66, 0.2, 0.08), rect(1.07, 0.66, 0.66, 0.2, 0.08))]);

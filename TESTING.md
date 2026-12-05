@@ -134,9 +134,17 @@ games end with a score instead of a win or loss, and Snug has no hints.
 - [ ] **Ballpark:** typed answers like 1.5k, 2 million, and 3 billion work.
       Twice or half the answer scores about 60 either way. Letters or an
       empty box get a short message and don't count.
-- [ ] **Sizewise:** each mark on the slider is 1,000 times the one before.
-      Arrow keys and + and − fine-tune; Page Up, Page Down, ×10, and ÷10
-      jump. Each answer shows your guess next to the real size.
+- [ ] **Stature:** dragging the handle, or anywhere on the scene, sizes the
+      object beside the person; arrows nudge, Shift and arrows move further,
+      Page Up and Page Down by ten times, and Enter confirms. No size shows
+      anywhere until Confirm. Each answer shows the true size and the guess
+      in metric and imperial, with the guess left as a hatched outline. Easy
+      keeps the person still and shows a category hint; Expert asks for a
+      guess from the outline before showing the name; Against the clock
+      gives 15 seconds, pauses when the tab is hidden, and comes back paused
+      after a refresh. Unlimited runs 5, 10, or Endless (three Way off
+      rounds end it), with a category filter. Reloading mid-round keeps the
+      guess. The old Sizewise page sends you to Stature.
 - [ ] **Fulcrum:** the support moves by dragging, the arrow buttons, or the
       arrow keys (Shift moves faster). Within 2% it stays level for 200
       points; otherwise it tips and a faint copy shows the balance point.

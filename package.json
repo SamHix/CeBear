@@ -24,7 +24,8 @@
     "hightail:bot": "node scripts/hightail-bot.js",
     "stature:check": "node scripts/stature-validate.js",
     "stature:histogram": "node scripts/stature-histogram.js",
-    "stature:days": "node scripts/stature-days.js"
+    "stature:days": "node scripts/stature-days.js",
+    "stature:play": "node scripts/check-stature.js"
   },
   "devDependencies": {
     "d3-array": "3.2.4",

@@ -35,6 +35,7 @@
     HUMAN_HEIGHT: 1.7,          // meters: the reference person, the ruler
     MAX: 1000,                  // points per round, before weights
     ROUNDS: 5,                  // rounds in a Daily run
+    DAILY_GAP: 30,              // days before a mode's Daily repeats an object, where its pool allows
     DAILY_WEIGHTS: [1, 1.25, 1.5, 1.75, 2],
     RUN_LENGTHS: [5, 10, 0],    // Unlimited: 0 means Endless
     ENDLESS_STRIKES: 3,         // Endless ends after this many Way off rounds
@@ -87,6 +88,7 @@
       anchorX: 0.3,             // where the object's bottom-left corner sits, as a share of the width
       gap: 0.35,                // meters between the person and the object
       ease: 110,                // ms; the camera eases toward its target (reduce motion: instant)
+      maxLag: 0.5,              // ... but never trails a growing object by more than this (log10, about 3x)
       speckPx: 1.5,             // the person is drawn as a speck below this height
       insetPx: 28,              // objects smaller than this on screen get the magnified inset
       insetMax: 96,             // the inset's object size (px) for an object at insetPx ...

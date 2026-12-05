@@ -15,6 +15,9 @@
  *            text on it passes WCAG AA.
  *   group    One of the group ids below. Sets where the game is listed in
  *            the sidebar and on the home page.
+ *
+ * A game that's replaced moves to `retired` (see below) instead of being
+ * deleted, so its players' streaks keep counting.
  */
 (function (root) {
   "use strict";
@@ -48,7 +51,7 @@
     { id: "yearmark", name: "Yearmark", tagline: "Read the event, name the year.", accent: "#F46734", group: "facts" },
     { id: "bearings", name: "Bearings", tagline: "Spin the globe, drop a pin, see how far you drifted.", accent: "#F2C38B", group: "facts" },
     { id: "ballpark", name: "Ballpark", tagline: "Numbers nobody knows offhand. Get close.", accent: "#F4E434", group: "intuition" },
-    { id: "sizewise", name: "Sizewise", tagline: "How big is it really? Slide to find out.", accent: "#347DF4", group: "intuition" },
+    { id: "stature", name: "Stature", tagline: "Stretch it or shrink it until it stands true beside a person.", accent: "#FF9EC7", group: "intuition" },
     { id: "fulcrum", name: "Fulcrum", tagline: "Find where it balances, then let go.", accent: "#F43437", group: "intuition" },
     { id: "twine", name: "Twine", tagline: "Thread letters into words before time runs out.", accent: "#C1C5CD", group: "classics" },
     { id: "budge", name: "Budge", tagline: "Slide the cars aside and drive yours out.", accent: "#8BF9CB", group: "classics" },
@@ -58,7 +61,14 @@
     { id: "hightail", name: "Hightail", tagline: "Jump the logs, duck the birds, and see how far the bear gets.", accent: "#A5D6A7", group: "classics" }
   ];
 
-  var registry = { site: site, groups: groups, games: games };
+  // Games that have been replaced. They're not listed anywhere, but days
+  // played in them still count toward streaks and the week tracker, and
+  // their saved data is kept. Their pages send players to the new game.
+  var retired = [
+    { id: "sizewise", name: "Sizewise", replacedBy: "stature" }
+  ];
+
+  var registry = { site: site, groups: groups, games: games, retired: retired };
 
   if (typeof module === "object" && module.exports) module.exports = registry;
   else root.CB_REGISTRY = registry;

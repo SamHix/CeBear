@@ -102,6 +102,10 @@ OBJECTS.forEach(function (o, i) {
     if (o.measure === "length" && aspect < 1) warn(where, "length, but the shape is taller than wide");
     if (o.measure === "height" && aspect > 12) warn(where, "height, but the shape is very wide");
   }
+  if (typeof o.meters === "number") {
+    var leak = S.giveaway(o.name, o.meters) || S.giveaway(o.measureNote, o.meters);
+    if (leak) err(where, "the name or measure gives the answer away (\"" + leak + "\")");
+  }
   if (o.name && o.fact && o.fact.toLowerCase().indexOf(o.name.toLowerCase()) === 0 && o.fact.length < 40) warn(where, "fact is very short");
 });
 shapeIds.forEach(function (id) {

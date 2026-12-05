@@ -265,18 +265,58 @@
     return part.value + " " + name;
   }
 
-  // For screen readers: "5.05 centimeters (2 inches)".
+  // For screen readers: "5.05 centimeters (2 inches)". The imperial side
+  // has at most three significant figures, as in bothUnits.
   function spoken(m, digits) {
-    var a = metric(m, digits), b = imperial(m, digits);
+    var a = metric(m, digits), b = imperial(m, Math.min(digits || 3, 3));
     var s = say(a);
     if (b.text !== a.text) s += " (" + say(b) + ")";
     return s;
   }
 
-  // "8,849 m (29,000 ft)"; just one when both are light-years.
+  // "8,849 m (29,000 ft)"; just one when both are light-years. The
+  // imperial side is a conversion, so it never shows more than three
+  // significant figures ("4.3 m (14.1 ft)", not "14.11 ft").
   function bothUnits(m, digits) {
-    var a = metric(m, digits), b = imperial(m, digits);
+    var a = metric(m, digits), b = imperial(m, Math.min(digits || 3, 3));
     return b.text === a.text ? a.text : a.text + " (" + b.text + ")";
+  }
+
+  // ==========================================================================
+  // Giveaways
+  // ==========================================================================
+
+  // Lengths written in words, in meters per unit.
+  var UNIT_M = {
+    nm: 1e-9, nanometer: 1e-9, "µm": 1e-6, micrometer: 1e-6, micron: 1e-6, mm: 1e-3, millimeter: 1e-3,
+    cm: 0.01, centimeter: 0.01, m: 1, meter: 1, metre: 1, km: 1000, kilometer: 1000,
+    "in": INCH, inch: INCH, inches: INCH, ft: FOOT, foot: FOOT, feet: FOOT, yard: 0.9144, yd: 0.9144,
+    mi: MILE, mile: MILE
+  };
+  var LEAK_RE = /(\d+(?:[.,]\d+)?(?:\s*(?:-by-|by|x|×)\s*\d+(?:[.,]\d+)?)*)[\s-]*(nanometers?|nm|micrometers?|microns?|µm|millimeters?|mm|centimeters?|cm|kilometers?|km|meters?|metres?|m|inch(?:es)?|in|feet|foot|ft|yards?|yd|miles?|mi)\b/gi;
+
+  /*
+   * Text shown during a round (the name and the measure) mustn't hand over
+   * the answer: a length in it within 1.5 times of the true size counts as
+   * a giveaway ("a 14-inch pizza", "the 105-by-68-meter pitch"). Returns
+   * the giveaway text, or "" if there's none.
+   */
+  function giveaway(textIn, meters) {
+    var t = String(textIn || "");
+    var m;
+    LEAK_RE.lastIndex = 0;
+    while ((m = LEAK_RE.exec(t))) {
+      var unit = m[2].toLowerCase().replace(/s$/, "");
+      if (unit === "inche") unit = "inch";
+      var per = UNIT_M[unit] || UNIT_M[m[2].toLowerCase()];
+      if (!per) continue;
+      var nums = m[1].split(/\s*(?:-by-|by|x|×)\s*/i);
+      for (var i = 0; i < nums.length; i++) {
+        var v = parseFloat(nums[i].replace(",", "")) * per;
+        if (v > 0 && Math.abs(log10(v / meters)) <= log10(1.5)) return m[0];
+      }
+    }
+    return "";
   }
 
   // ==========================================================================
@@ -353,6 +393,7 @@
     hash: hash,
     mulberry32: mulberry32,
     startLog: startLog,
+    giveaway: giveaway,
     log10: log10
   };
 });

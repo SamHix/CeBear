@@ -227,14 +227,16 @@
       return s;
     },
 
-    sizewise: function () {
-      // A guess and the real size as bars on one scale, over the slider.
-      var s = '<rect x="18" y="98" width="204" height="3" rx="1.5" class="art-tick"/>';
-      s += '<rect x="64" y="56" width="40" height="40" rx="5" class="art-guess art-dashed"/>';
-      s += '<rect x="136" y="16" width="40" height="80" rx="5" class="art-accent"/>';
-      s += '<rect x="20" y="114" width="200" height="8" rx="4" class="art-soft"/>';
-      s += '<rect x="20" y="114" width="128" height="8" rx="4" class="art-accent-soft"/>';
-      s += '<circle cx="148" cy="118" r="10" class="art-guess"/>';
+    stature: function () {
+      // A small person beside a tall object, its dashed guess, and the
+      // corner handle that sizes it.
+      var s = '<rect x="18" y="122" width="204" height="3" rx="1.5" class="art-tick"/>';
+      s += '<circle cx="62" cy="83" r="6" class="art-soft"/>';
+      s += '<path d="M56 92 H68 L70 112 H64 L63 122 H61 L60 112 H54 Z" class="art-soft"/>';
+      s += '<rect x="92" y="62" width="44" height="60" rx="5" class="art-guess art-dashed"/>';
+      s += '<path d="M104 122 V44 Q104 26 122 22 L150 16 Q170 14 170 34 V122 Z" class="art-accent"/>';
+      s += '<circle cx="174" cy="18" r="11" class="art-guess"/>';
+      s += '<path d="M168 24 180 12 M174 12 H180 V18" fill="none" class="art-line"/>';
       return s;
     },
     bearings: function () {

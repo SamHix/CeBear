@@ -568,3 +568,46 @@ modes:   easy 53, medium 223, hard 226, expert 301, giants 113, tiny 41, timed 2
 10. **Uncertain values** are listed in NEEDS_REVIEW.md, under Stature.
 
 The full suite passes (258 tests).
+
+## Stage S-e: Daily and Unlimited
+
+**What was built:**
+
+- **`js/modes-core.js`:** a shared mode engine (tested in `tests/modes.test.js`), with:
+  - stats and prefs cleaning;
+  - Unlimited dealing that never repeats until the pool is used up;
+  - the seeded Daily stream with a guaranteed gap between repeats;
+  - timers that run on timestamps.
+- **`css/modes.css`:** the mode screen, top bar, result card, summary and history styles, shared with Ballpark's modes in stage B-g.
+- **The Stature page** (`games/stature/index.html` and `stature.js`), with:
+  - seven modes, Daily and Unlimited (5, 10 or Endless, with a category filter);
+  - per-mode stats and an overall record;
+  - share text, and saves for every phase of a round.
+- **Sizewise is retired.**
+  - It's listed under `retired` in `js/games.js`, so its streak days still count.
+  - Its page sends players on to Stature.
+  - Its record carries over once, in percent, and the old key is left untouched.
+- **`scripts/stature-days.js`** (`npm run stature:days`) prints each mode's Dailies and fails on an early repeat. The guaranteed gaps are: Easy 8 days, Medium 13, Hard 23, Expert 25, Giants 14, Tiny things 6, Against the clock 13.
+- **`scripts/check-stature.js`** (`npm run stature:play`) plays the game in a browser (8 checks).
+- **`tests/stature.test.js`** gained Daily-pick, gap, plan, guess-range, save-cleaning and migration tests.
+
+**How it was checked:**
+
+- `npm test`, the validator, `stature:days` over a year, and `check-accents`.
+- `stature:play` at 1366×768.
+- Screenshots read by eye at 1366×768 and 1920×1080: mode screen, play, result, summary, Expert, Easy, stats.
+- axe (WCAG 2.1 AA) in dark, light and both colorblind themes, on the mode screen, a round, a result, help and stats.
+- Every game page loaded for console errors and page scroll.
+
+**Self-audit, problems found and fixed:**
+
+1. **The page could hang or crash.** A fast drag (or Page Up held) grew the object faster than the camera followed. For a few frames, the browser was asked to draw a hatched, dash-edged shape 30 million px across. The camera now never trails a growing object by more than about three times (`CAMERA.maxLag`). A stress run with the same inputs now draws nothing wider than 9,000 px. Every object was also drawn at both ends of its range, in every mode, with no slow frames.
+2. **A Timed round froze after a refresh.** Leaving the page pauses the clock (so a round can't run out unseen), but the page came back unpaused with a paused clock, so the timer never moved. A clock saved paused now brings the round back behind the Paused cover, with exactly the time it had.
+3. **Scale-bar text stayed in the page during play.** After a reveal, the scale bar's text ("5 m (16.4 ft)") was hidden but still in the page in the next round. It's now cleared when hidden, so nothing with a size is in the page before Confirm.
+4. **Confetti for a zero score.** An Endless run that ended at 0 points celebrated. `frame.finish` now takes `celebrate: false`. Stature celebrates at 55% or more, or 8 or more objects in Endless.
+5. **Too many digits in imperial.** "4.3 m (14.11 ft)": the imperial side is a conversion, so it now shows at most three significant figures, in text and for screen readers.
+6. **Docs:** the README, TESTING checklist and credits no longer describe Sizewise. They describe Stature, its data format and its scripts.
+
+**Known and left as designed:** a Way off round (over 10 times off) can still score a few points in the gentler modes, because the score curve reaches 0 at each mode's own limit. The tiers and the curve are tested separately in stage S-c.
+
+The full suite passes (265 tests).

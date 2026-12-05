@@ -22,6 +22,7 @@
  *   scene.showResult(truthLog, guessLog)   the revealed state, no animation
  *   scene.clear()             back to just the person
  *   scene.resize()
+ *   scene.setInsets({ top, right, bottom })   px covered by the page's cards
  *   scene.handle              the focusable handle element
  *
  * Every coordinate is worked out in screen pixels here, in double
@@ -146,6 +147,7 @@
     // ---------- State ----------
     var W = 0, H = 0;           // scene size, px
     var groundY = 0, top = 0, usable = 0, anchorX = 0, rightEdge = 0;
+    var insets = { top: 0, right: 0, bottom: 0 }; // px the page's cards cover
     var round = null;           // { shape, axis, range, fixedCamera, along }
     var L = 0;                  // the guess, log10 m (the true value of the control)
     var shownL = 0;             // the guess as drawn (eases toward L)
@@ -164,12 +166,13 @@
       var r = root.getBoundingClientRect();
       W = Math.max(1, r.width);
       H = Math.max(1, r.height);
-      var groundH = clamp(H * 0.13, 34, 72);
+      var groundH = Math.max(clamp(H * 0.13, 34, 72), Math.min(insets.bottom, H * 0.6));
       groundY = H - groundH;
-      top = clamp(H * 0.08, 18, 56);
+      top = Math.max(clamp(H * 0.08, 18, 56), Math.min(insets.top, H * 0.5));
       usable = Math.max(20, groundY - top);
       anchorX = Math.round(W * CAM.anchorX);
-      rightEdge = W - clamp(W * 0.04, 14, 40);
+      rightEdge = W - Math.max(clamp(W * 0.04, 14, 40), Math.min(insets.right, W * 0.6));
+      if (rightEdge - anchorX < 60) anchorX = Math.max(8, Math.round(rightEdge - 60));
       el.setAttribute("width", W);
       el.setAttribute("height", H);
       el.setAttribute("viewBox", "0 0 " + W + " " + H);
@@ -382,6 +385,7 @@
     function drawScaleBar() {
       if (!revealed) {
         barG.style.display = "none";
+        barText.textContent = "";
         markerText.textContent = "";
         return;
       }
@@ -467,6 +471,11 @@
         camLog += (camTarget - camLog) * (1 - Math.exp(-dt / CAM.ease));
         busy = true;
       } else camLog = camTarget;
+      // The camera may trail a growing object, but never by more than
+      // CAM.maxLag: a fast drag would otherwise ask the browser to draw a
+      // shape millions of px across, which can hang or crash the page.
+      var cap = targetZoom(shownL, revealed ? revealed.guess : undefined) + CAM.maxLag;
+      if (camLog > cap) camLog = cap;
       draw();
       if (busy) kick();
       else lastT = 0;
@@ -656,6 +665,18 @@
         snap();
       },
       resize: resize,
+      // Space the page's cards cover, in px from each edge: the camera
+      // keeps the person and the object out from under them.
+      setInsets: function (ins) {
+        ins = ins || {};
+        var next = { top: Math.max(0, +ins.top || 0), right: Math.max(0, +ins.right || 0), bottom: Math.max(0, +ins.bottom || 0) };
+        if (next.top === insets.top && next.right === insets.right && next.bottom === insets.bottom) return;
+        insets = next;
+        measure();
+        easyCam = easyZoom();
+        if (reduce() || !round) snap();
+        else kick();
+      },
       // For tests: the numbers the camera works from.
       debug: function () {
         return { W: W, H: H, groundY: groundY, anchorX: anchorX, camLog: camLog, camTarget: camTarget, L: L, shownL: shownL };

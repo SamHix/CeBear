@@ -258,3 +258,169 @@
 :root[data-motion="reduce"] .st-handle.is-bump {
   animation: none;
 }
+
+/* ---------- The page: the scene fills the stage, cards float on it ---------- */
+
+.st-stage {
+  isolation: isolate;
+}
+
+.st-scene-host {
+  position: absolute;
+  inset: 0;
+}
+
+.md-stage--modes .st-scene-host {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* The prompt: what's asked, the object, and how it's measured. */
+.st-prompt {
+  max-width: min(560px, 100%);
+}
+
+.st-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  margin: 0 0 2px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+/* Easy's hint: the object's category */
+.st-hint {
+  padding: 1px 9px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  color: var(--text);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+
+.st-measure {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+}
+
+.st-measure:empty {
+  display: none;
+}
+
+/* Expert's blind guess: the question stands in for the name. */
+.st-prompt--blind .md-name {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.st-timer {
+  min-width: 3.2em;
+  margin: 0;
+  font-family: var(--font-head);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.st-timer[hidden] {
+  display: none;
+}
+
+/* The last seconds: bolder and underlined, so it doesn't rely on color. */
+.st-timer.is-low {
+  color: var(--danger);
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
+}
+
+/* ---------- The result card: at the right on wide screens ---------- */
+
+.st-result {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  width: min(340px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  grid-template-columns: 1fr;
+  translate: 0 -50%;
+}
+
+.st-result .md-next {
+  grid-column: 1;
+  grid-row: auto;
+  margin-top: 8px;
+  justify-self: stretch;
+}
+
+/* Laid out unseen, so the camera can make room before it shows. */
+.st-result.is-measuring {
+  visibility: hidden;
+}
+
+.st-sizes {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 2px;
+}
+
+.st-sizes__row {
+  display: grid;
+  grid-template-columns: 6.5em 1fr;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.st-sizes dt {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.st-sizes dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The category filter on the mode screen */
+.md-modes__filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.md-modes__filter-label {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.md-modes__select {
+  width: auto;
+  min-width: 170px;
+  min-height: 40px;
+}
+
+@media (max-width: 760px) {
+  .st-result {
+    top: auto;
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    width: auto;
+    max-height: 48%;
+    translate: none;
+  }
+}
+
+@media (max-height: 520px) {
+  .st-measure {
+    display: none;
+  }
+}

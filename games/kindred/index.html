@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <title>Kindred | cebear</title>
+  <meta name="description" content="Guess the secret word. Every guess shows how close it is in meaning. A daily word game from cebear.">
+  <meta name="theme-color" content="#14102A">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../css/fonts.css">
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/cebear.css">
+  <link rel="stylesheet" href="../../css/game.css">
+  <link rel="stylesheet" href="kindred.css">
+  <script src="../../js/theme-boot.js"></script>
+</head>
+<body class="page-game">
+  <a class="skip-link" href="#stage">Skip to the game</a>
+  <div class="app">
+    <nav class="nav" data-nav aria-label="Main"></nav>
+    <div class="main">
+      <main class="game" id="main">
+        <header class="game-head" data-game-head></header>
+        <div class="stage kn-stage" id="stage" data-stage>
+          <form class="kn-form" data-form autocomplete="off">
+            <label class="visually-hidden" for="kn-guess">Your guess</label>
+            <input class="kn-input" id="kn-guess" name="guess" type="text" maxlength="24" placeholder="Type a word" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" data-input>
+            <button type="submit" class="btn btn--accent kn-go" data-submit>Guess</button>
+          </form>
+          <div class="kn-meta">
+            <p class="kn-count" data-count></p>
+            <ul class="kn-legend" aria-label="Colors">
+              <li><span class="kn-swatch kn-swatch--close" aria-hidden="true"></span>Close, top 300</li>
+              <li><span class="kn-swatch kn-swatch--warm" aria-hidden="true"></span>Warm, top 1,000</li>
+              <li><span class="kn-swatch kn-swatch--far" aria-hidden="true"></span>Far</li>
+            </ul>
+          </div>
+          <div class="kn-latest" data-latest aria-live="polite"></div>
+          <section class="kn-list-wrap" aria-labelledby="kn-list-title">
+            <h2 class="visually-hidden" id="kn-list-title">Your guesses, closest first</h2>
+            <ol class="kn-list" data-list></ol>
+          </section>
+          <button type="button" class="kn-how" data-how></button>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="../../js/games.js"></script>
+  <script src="../../js/core.js"></script>
+  <script src="../../js/cebear.js"></script>
+  <script src="vectors.js"></script>
+  <script src="answers.js"></script>
+  <script src="kindred-core.js"></script>
+  <script src="kindred.js"></script>
+</body>
+</html>

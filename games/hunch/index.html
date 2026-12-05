@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <title>Hunch | cebear</title>
+  <meta name="description" content="Guess the five-letter word in six tries. A daily word puzzle from cebear.">
+  <meta name="theme-color" content="#14102A">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../css/fonts.css">
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/cebear.css">
+  <link rel="stylesheet" href="../../css/game.css">
+  <link rel="stylesheet" href="hunch.css">
+  <script src="../../js/theme-boot.js"></script>
+</head>
+<body class="page-game">
+  <a class="skip-link" href="#stage">Skip to the game</a>
+  <div class="app">
+    <nav class="nav" data-nav aria-label="Main"></nav>
+    <div class="main">
+      <main class="game" id="main">
+        <header class="game-head" data-game-head></header>
+        <div class="stage" id="stage">
+          <div class="hunch-play">
+            <div class="hunch-board-wrap">
+              <div class="hunch-board" data-board tabindex="-1" role="group" aria-label="Guesses"></div>
+            </div>
+            <p class="status-line" data-hint-line aria-live="polite"></p>
+          </div>
+          <div class="kbd" data-keyboard role="group" aria-label="On-screen keyboard"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="../../js/games.js"></script>
+  <script src="../../js/core.js"></script>
+  <script src="../../js/cebear.js"></script>
+  <script src="words.js"></script>
+  <script src="hunch-core.js"></script>
+  <script src="hunch.js"></script>
+</body>
+</html>

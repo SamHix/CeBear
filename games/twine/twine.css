@@ -1,0 +1,796 @@
+/* ==========================================================================
+   Twine: a 4 by 4 board of letter tiles with a thread drawn through the
+   word being built, a draining clock, and the words found so far. The
+   board takes whatever room is left, so it is as big as the screen allows.
+   ========================================================================== */
+
+.tw-stage {
+  justify-content: center;
+}
+
+/* ---------- Layout ---------- */
+
+.tw-layout {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-areas:
+    "status side"
+    "word side"
+    "board side"
+    "controls side";
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 12px 32px;
+  width: min(100%, 860px);
+  min-height: 0;
+  max-height: 640px;
+}
+
+.tw-layout[hidden] {
+  display: none;
+}
+
+.tw-status {
+  grid-area: status;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: min(100%, 460px);
+  justify-self: center;
+}
+
+.tw-word {
+  grid-area: word;
+}
+
+.tw-board-wrap {
+  grid-area: board;
+}
+
+.tw-controls {
+  grid-area: controls;
+}
+
+.tw-side {
+  grid-area: side;
+}
+
+/* ---------- Clock and score ---------- */
+
+.tw-timer {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tw-timer__bar {
+  position: relative;
+  flex: 1 1 auto;
+  height: 10px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--surface-3);
+}
+
+.tw-timer__fill {
+  --left: 100%;
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--left);
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.2s linear;
+}
+
+.tw-timer__text {
+  min-width: 3.2em;
+  font-family: var(--font-head);
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The last fifteen seconds: the bar turns to the warning color and the
+   time is underlined, so it reads without color too. */
+.tw-timer--low .tw-timer__fill {
+  background: var(--danger);
+}
+
+.tw-timer--low .tw-timer__text {
+  color: var(--danger);
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+
+.tw-score {
+  flex: none;
+  margin: 0;
+  font-family: var(--font-head);
+  white-space: nowrap;
+}
+
+.tw-score strong {
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.tw-score span {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* ---------- The word line ---------- */
+
+.tw-word {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  margin: 0;
+  font-family: var(--font-head);
+  text-align: center;
+}
+
+.tw-word__text {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+.tw-word--off .tw-word__text {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.tw-word__note {
+  display: none;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.tw-word--empty .tw-word__note {
+  display: block;
+}
+
+.tw-word__note--good {
+  color: var(--text);
+}
+
+.tw-word__note--good::before {
+  content: "✓ ";
+}
+
+/* ---------- The board ---------- */
+
+.tw-board-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+
+.tw-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  gap: clamp(6px, 2.4cqmin, 12px);
+  width: min(100cqw, 100cqh, 440px);
+  height: min(100cqw, 100cqh, 440px);
+  padding: clamp(6px, 2.4cqmin, 12px);
+  border-radius: var(--r-xl);
+  background: var(--surface-2);
+  touch-action: none;
+  user-select: none;
+}
+
+.tw-tile {
+  position: relative;
+  display: grid;
+  grid-row: var(--row);
+  grid-column: var(--col);
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--r);
+  background: var(--surface-solid);
+  box-shadow: 0 3px 0 var(--line-strong);
+  color: var(--text);
+  cursor: pointer;
+  font-family: var(--font-head);
+  font-size: clamp(22px, 9cqmin, 46px);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.tw-tile:focus {
+  outline: none;
+}
+
+.tw-tile:focus-visible {
+  box-shadow: 0 0 0 4px var(--focus);
+}
+
+.tw-tile:disabled {
+  cursor: default;
+}
+
+/* Tiles in the word: filled, raised less, and outlined in the text color,
+   so they stand out without relying on the fill alone. */
+.tw-tile--on {
+  border-color: var(--text);
+  background: var(--accent);
+  box-shadow: 0 1px 0 var(--text);
+  color: var(--on-accent);
+  transform: translateY(2px);
+}
+
+.tw-tile--last {
+  border-width: 3px;
+}
+
+.tw-tile--on:focus-visible {
+  box-shadow: 0 0 0 4px var(--focus);
+}
+
+.tw-board--hidden .tw-tile {
+  visibility: hidden;
+}
+
+/* The thread through the word, drawn over the tiles. */
+.tw-thread {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.tw-thread__line {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 9px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.35;
+}
+
+.tw-thread__twist {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 3px;
+  stroke-dasharray: 3 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.8;
+}
+
+.tw-thread__knot {
+  fill: var(--text);
+  opacity: 0.8;
+}
+
+/* Before the round: the board is covered until Start. */
+.tw-gate {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  text-align: center;
+}
+
+.tw-gate[hidden] {
+  display: none;
+}
+
+.tw-gate__title {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: var(--fs-xl);
+  font-weight: 800;
+}
+
+.tw-gate__text {
+  margin: 0;
+  color: var(--muted);
+}
+
+.tw-gate__go {
+  min-width: 180px;
+  min-height: 56px;
+  margin-top: 6px;
+  font-size: var(--fs-md);
+}
+
+/* ---------- Buttons ---------- */
+
+.tw-controls {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.tw-controls .btn {
+  min-height: 52px;
+}
+
+.tw-enter {
+  min-width: 140px;
+}
+
+.tw-shuffle {
+  gap: 8px;
+}
+
+.tw-shuffle__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: var(--surface-3);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+}
+
+/* ---------- Words found ---------- */
+
+.tw-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-top: 6px solid var(--accent);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.tw-found__title {
+  margin: 0;
+  font-size: var(--fs-md);
+}
+
+/* position: relative keeps screen-reader text inside the scroll area. */
+.tw-found__list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.tw-found__item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tw-found__word {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tw-found__empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.tw-found__points {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Results ---------- */
+
+.tw-results {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(100%, 820px);
+  min-height: 0;
+}
+
+.tw-results[hidden] {
+  display: none;
+}
+
+.tw-results__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+.tw-results__score {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 86px;
+  height: 86px;
+  margin: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-head);
+  line-height: 1;
+  text-align: center;
+}
+
+.tw-results__score strong {
+  align-self: end;
+  font-size: 30px;
+  font-weight: 800;
+}
+
+.tw-results__score span {
+  align-self: start;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tw-results__title {
+  margin: 0;
+  font-size: var(--fs-xl);
+}
+
+.tw-results__title:focus {
+  outline: none;
+}
+
+.tw-results__sub {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.tw-results__body {
+  display: flex;
+  gap: 24px;
+  min-height: 0;
+}
+
+.tw-mini {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4, 34px);
+  grid-auto-rows: 34px;
+  gap: 4px;
+  align-self: start;
+  padding: 6px;
+  border-radius: var(--r);
+  background: var(--surface-2);
+}
+
+.tw-mini__tile {
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--r-xs);
+  background: var(--surface-solid);
+  font-family: var(--font-head);
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.tw-all {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.tw-all__title {
+  margin: 0;
+  font-size: var(--fs-md);
+}
+
+.tw-all__key {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.tw-all__swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 4px;
+}
+
+.tw-all__swatch + * {
+  margin-right: 8px;
+}
+
+.tw-all__swatch--found {
+  border: 1.5px solid var(--text);
+  background: var(--accent);
+}
+
+/* position: relative keeps screen-reader text inside the scroll area. */
+.tw-all__groups {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding-right: 4px;
+  overflow: auto;
+}
+
+.tw-all__len {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+.tw-all__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Missed words have a dashed outline; found ones are filled and solid. */
+.tw-all__word {
+  padding: 3px 9px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--r-pill);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.tw-all__word--found {
+  border: 1.5px solid var(--text);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 800;
+}
+
+.tw-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+
+.tw-help-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]) .tw-tile {
+    transition: transform var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+  }
+}
+
+/* ---------- Narrow screens: one column ---------- */
+
+@media (max-width: 760px) {
+  .tw-layout {
+    grid-template-areas:
+      "status"
+      "word"
+      "board"
+      "controls"
+      "side";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    gap: 8px;
+    max-height: none;
+  }
+
+  /* The words found become one row that scrolls sideways. */
+  .tw-side {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    border-top-width: 1px;
+    border-left: 5px solid var(--accent);
+  }
+
+  .tw-found__title {
+    flex: none;
+    font-size: var(--fs-sm);
+  }
+
+  .tw-found__list {
+    flex-direction: row;
+    gap: 6px;
+    min-width: 0;
+    min-height: 30px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .tw-found__item {
+    flex: none;
+    padding: 2px 8px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+  }
+
+  .tw-found__points {
+    display: none;
+  }
+
+  .tw-word {
+    height: 36px;
+  }
+
+  .tw-word__text {
+    font-size: 26px;
+  }
+
+  .tw-word__note {
+    font-size: var(--fs-sm);
+  }
+
+  .tw-controls .btn {
+    min-height: 46px;
+  }
+
+  .tw-controls {
+    gap: 8px;
+  }
+
+  .tw-enter {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .tw-results__body {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .tw-mini {
+    display: none;
+  }
+
+  .tw-all__title {
+    display: none;
+  }
+
+  .tw-results__title {
+    font-size: var(--fs-lg);
+  }
+
+  .tw-results__sub {
+    font-size: var(--fs-sm);
+  }
+
+  .tw-results__score {
+    width: 70px;
+    height: 70px;
+  }
+
+  .tw-results__score strong {
+    font-size: 24px;
+  }
+
+  .tw-results__head {
+    gap: 14px;
+  }
+}
+
+/* ---------- Short, wide screens: the board on the left ---------- */
+
+@media (max-height: 520px) and (min-width: 560px) {
+  .tw-layout {
+    grid-template-areas:
+      "board status"
+      "board word"
+      "board side"
+      "board controls";
+    grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    gap: 6px 20px;
+    max-height: none;
+  }
+
+  .tw-side {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 6px 10px;
+  }
+
+  .tw-found__list {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .tw-word {
+    height: 32px;
+  }
+
+  .tw-word__text {
+    font-size: 24px;
+  }
+
+  .tw-controls .btn {
+    min-height: 42px;
+  }
+
+  .tw-gate__title {
+    font-size: var(--fs-lg);
+  }
+
+  .tw-gate__go {
+    min-height: 46px;
+  }
+
+  .tw-results {
+    gap: 8px;
+  }
+
+  .tw-results__score {
+    width: 54px;
+    height: 54px;
+  }
+
+  .tw-results__score strong {
+    font-size: 19px;
+  }
+
+  .tw-results__score span {
+    font-size: 10px;
+  }
+
+  .tw-actions .btn {
+    min-height: 42px;
+  }
+}

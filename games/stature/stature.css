@@ -1,0 +1,426 @@
+/* Stature: an object scaled beside a 1.7 m person, on a soft scene. */
+
+/* ---------- Scene colors ---------- */
+
+:root {
+  --st-sky-top: #1D1A3C;
+  --st-sky-bottom: #33264F;
+  --st-ground: #17132E;
+  --st-horizon: rgba(238, 234, 254, 0.32);
+  --st-grid: rgba(238, 234, 254, 0.075);
+  --st-grid-minor: rgba(238, 234, 254, 0.035);
+  --st-human: #A9B3C9;
+  --st-ink: #FFC4DD;
+  --st-detail: #6B3A5C;
+  --st-ghost-bg: rgba(255, 196, 221, 0.08);
+  --st-ghost-line: rgba(255, 196, 221, 0.55);
+  --st-ghost-edge: rgba(255, 196, 221, 0.9);
+  --st-label: #EEEAFE;
+  --st-panel: rgba(18, 14, 38, 0.86);
+  --st-panel-line: rgba(238, 234, 254, 0.3);
+}
+
+:root[data-theme="light"] {
+  --st-sky-top: #E4ECFA;
+  --st-sky-bottom: #FBEFF5;
+  --st-ground: #DCD5EA;
+  --st-horizon: rgba(35, 24, 90, 0.35);
+  --st-grid: rgba(35, 24, 90, 0.07);
+  --st-grid-minor: rgba(35, 24, 90, 0.035);
+  --st-human: #56607A;
+  --st-ink: #4A2346;
+  --st-detail: #F4D3E3;
+  --st-ghost-bg: rgba(74, 35, 70, 0.06);
+  --st-ghost-line: rgba(74, 35, 70, 0.5);
+  --st-ghost-edge: rgba(74, 35, 70, 0.85);
+  --st-label: #1B1538;
+  --st-panel: rgba(255, 255, 255, 0.9);
+  --st-panel-line: rgba(35, 24, 90, 0.28);
+}
+
+/* ---------- The scene ---------- */
+
+.st-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+
+.st-scene.is-dragging {
+  cursor: grabbing;
+}
+
+.st-scene__svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.st-sky-top { stop-color: var(--st-sky-top); }
+.st-sky-bottom { stop-color: var(--st-sky-bottom); }
+
+.st-ground { fill: var(--st-ground); }
+
+.st-horizon {
+  stroke: var(--st-horizon);
+  stroke-width: 1;
+}
+
+.st-grid__major {
+  fill: none;
+  stroke: var(--st-grid);
+  stroke-width: 1;
+}
+
+.st-grid__minor {
+  fill: none;
+  stroke: var(--st-grid-minor);
+  stroke-width: 1;
+}
+
+.st-human { fill: var(--st-human); }
+
+.st-marker path {
+  fill: none;
+  stroke: var(--st-human);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+
+.st-speck { fill: var(--st-human); }
+
+.st-speck__caret {
+  fill: none;
+  stroke: var(--st-human);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.st-ink { fill: var(--st-ink); }
+.st-detail { fill: var(--st-detail); }
+
+.st-ink-line,
+.st-detail-line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.st-ink-line { stroke: var(--st-ink); }
+.st-detail-line { stroke: var(--st-detail); }
+
+/* The guess, after Confirm: hatched, with a fine edge. */
+.st-ghost-bg { fill: var(--st-ghost-bg); }
+.st-ghost-line { fill: var(--st-ghost-line); }
+
+.st-ghost-edge {
+  fill: none;
+  stroke: var(--st-ghost-edge);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.st-ghost-speck {
+  fill: none;
+  stroke: var(--st-ghost-edge);
+  stroke-width: 1.5;
+}
+
+/* The magnified inset */
+.st-inset__panel {
+  fill: var(--st-panel);
+  stroke: var(--st-panel-line);
+  stroke-width: 1;
+}
+
+.st-inset__ground {
+  stroke: var(--st-horizon);
+  stroke-width: 1;
+}
+
+.st-inset__leader {
+  fill: none;
+  stroke: var(--st-panel-line);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+
+.st-inset__lens {
+  fill: none;
+  stroke: var(--st-label);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
+.st-inset__ghost { opacity: 0.9; }
+
+/* Labels only appear once the answer is shown. */
+.st-label {
+  fill: var(--st-label);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.st-scalebar path {
+  fill: none;
+  stroke: var(--st-label);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* ---------- The handle ---------- */
+
+.st-handle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border: 3px solid var(--surface-solid);
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  cursor: grab;
+  touch-action: none;
+  transition: box-shadow var(--dur) var(--ease), scale var(--dur) var(--ease);
+}
+
+/* A bigger invisible area to grab, for trackpads and fingers. */
+.st-handle::before {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+}
+
+.st-handle[hidden] {
+  display: none;
+}
+
+.st-handle:hover {
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 35%, transparent), 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.st-scene.is-dragging .st-handle {
+  scale: 1.12;
+  cursor: grabbing;
+  box-shadow: 0 0 0 9px color-mix(in srgb, var(--accent) 40%, transparent), 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+.st-handle:focus {
+  outline: none;
+}
+
+.st-handle:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.st-handle__icon {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.st-handle.is-bump {
+  animation: st-bump 260ms var(--ease);
+}
+
+@keyframes st-bump {
+  0%, 100% { translate: 0 0; }
+  30% { translate: 4px -4px; }
+  60% { translate: -3px 3px; }
+}
+
+:root[data-motion="reduce"] .st-handle {
+  transition: none;
+}
+
+:root[data-motion="reduce"] .st-handle.is-bump {
+  animation: none;
+}
+
+/* ---------- The page: the scene fills the stage, cards float on it ---------- */
+
+.st-stage {
+  isolation: isolate;
+}
+
+.st-scene-host {
+  position: absolute;
+  inset: 0;
+}
+
+.md-stage--modes .st-scene-host {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* The prompt: what's asked, the object, and how it's measured. */
+.st-prompt {
+  max-width: min(560px, 100%);
+}
+
+.st-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  margin: 0 0 2px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+/* Easy's hint: the object's category */
+.st-hint {
+  padding: 1px 9px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  color: var(--text);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+
+.st-measure {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+}
+
+.st-measure:empty {
+  display: none;
+}
+
+/* Expert's blind guess: the question stands in for the name. */
+.st-prompt--blind .md-name {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.st-timer {
+  min-width: 3.2em;
+  margin: 0;
+  font-family: var(--font-head);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.st-timer[hidden] {
+  display: none;
+}
+
+/* The last seconds: bolder and underlined, so it doesn't rely on color. */
+.st-timer.is-low {
+  color: var(--danger);
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
+}
+
+/* ---------- The result card: at the right on wide screens ---------- */
+
+.st-result {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  width: min(340px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  grid-template-columns: 1fr;
+  translate: 0 -50%;
+}
+
+.st-result .md-next {
+  grid-column: 1;
+  grid-row: auto;
+  margin-top: 8px;
+  justify-self: stretch;
+}
+
+/* Laid out unseen, so the camera can make room before it shows. */
+.st-result.is-measuring {
+  visibility: hidden;
+}
+
+.st-sizes {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 2px;
+}
+
+.st-sizes__row {
+  display: grid;
+  grid-template-columns: 6.5em 1fr;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.st-sizes dt {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.st-sizes dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The category filter on the mode screen */
+.md-modes__filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.md-modes__filter-label {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.md-modes__select {
+  width: auto;
+  min-width: 170px;
+  min-height: 40px;
+}
+
+@media (max-width: 760px) {
+  .st-result {
+    top: auto;
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    width: auto;
+    max-height: 48%;
+    translate: none;
+  }
+}
+
+@media (max-height: 520px) {
+  .st-measure {
+    display: none;
+  }
+}

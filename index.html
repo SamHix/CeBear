@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-root="">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <title>cebear | Daily word and logic puzzles</title>
+  <meta name="description" content="Original daily word, logic, trivia, and puzzle games, plus unlimited practice. No account needed.">
+  <meta name="theme-color" content="#14102A">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/cebear.css">
+  <link rel="stylesheet" href="css/home.css">
+  <script src="js/theme-boot.js"></script>
+</head>
+<body class="page-home">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="app">
+    <nav class="nav" data-nav aria-label="Main"></nav>
+    <div class="main">
+      <main class="home" id="main" tabindex="-1">
+        <section class="hero" aria-labelledby="greeting">
+          <div class="hero__copy">
+            <p class="hero__date" data-date></p>
+            <h1 class="hero__greeting" id="greeting" data-greeting></h1>
+            <p class="hero__lead" data-lead></p>
+          </div>
+          <div class="hero__art" data-hero-art aria-hidden="true"></div>
+        </section>
+
+        <div class="home__strip">
+          <section class="resume" data-resume aria-labelledby="resume-title"></section>
+          <section class="week" aria-labelledby="week-title">
+            <div class="week__head">
+              <h2 class="week__title" id="week-title">This week</h2>
+              <p class="week__streak" data-week-streak></p>
+            </div>
+            <ol class="week__days" data-week></ol>
+          </section>
+        </div>
+
+        <section class="today" aria-labelledby="today-title">
+          <div class="today__head">
+            <h2 class="today__title" id="today-title">Today's puzzles</h2>
+            <p class="today__summary" data-today-summary></p>
+          </div>
+          <div class="card-groups" data-card-groups></div>
+        </section>
+      </main>
+      <footer class="site-foot" data-foot></footer>
+    </div>
+  </div>
+  <script src="js/games.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/cebear.js"></script>
+  <script src="js/home.js"></script>
+</body>
+</html>

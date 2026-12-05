@@ -1,0 +1,475 @@
+/* ==========================================================================
+   Hearsay: a claim in a speech bubble, a rubber-stamp verdict, and two
+   big answer buttons. Right answers use --hit, wrong ones --far, always
+   with a check or cross so color is never the only signal.
+   ========================================================================== */
+
+/* Stamp ink: the answer colors, darkened in light mode so the text keeps
+   AA contrast on white. */
+.hs-stage {
+  --hs-yes: var(--hit);
+  --hs-no: var(--far);
+  justify-content: center;
+  gap: clamp(12px, 2.4vh, 22px);
+}
+
+:root[data-theme="light"] .hs-stage {
+  --hs-yes: #1B7D45;
+  --hs-no: #C42B48;
+}
+
+:root[data-theme="light"][data-colorblind="on"] .hs-stage {
+  --hs-yes: #1F63C7;
+  --hs-no: #7B3FD1;
+}
+
+/* ---------- Progress pips ---------- */
+
+.hs-pips {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hs-pip {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+  color: var(--muted);
+  font-family: var(--font-head);
+  font-size: 14px;
+  font-weight: 700;
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+
+.hs-pip .icon {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.6;
+}
+
+.hs-pip--current {
+  border-color: var(--accent);
+  color: var(--text);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.hs-pip--right {
+  border-color: var(--hit);
+  background: var(--hit);
+  color: var(--on-accent);
+}
+
+.hs-pip--wrong {
+  border-color: var(--far);
+  background: var(--far);
+  color: var(--on-accent);
+}
+
+/* ---------- Claim card ---------- */
+
+.hs-play {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: clamp(14px, 2.6vh, 24px);
+  width: min(100%, 640px);
+  min-height: 0;
+}
+
+.hs-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: clamp(22px, 4vh, 36px) clamp(22px, 4vw, 40px) clamp(22px, 3.6vh, 32px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl) var(--r-xl) var(--r-xl) var(--r-xs);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow: auto;
+}
+
+/* The big opening quote mark that makes it a bit of hearsay */
+.hs-card::before {
+  content: "\201C";
+  position: absolute;
+  top: -0.18em;
+  left: 14px;
+  color: var(--accent);
+  font-family: var(--font-head);
+  font-size: 108px;
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.hs-card__topic {
+  margin: 0;
+  padding-left: 46px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.hs-card__claim {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: clamp(22px, 3.4vh, 30px);
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.hs-card__claim:focus {
+  outline: none;
+}
+
+.hs-play--revealed .hs-card__claim {
+  font-size: clamp(19px, 2.8vh, 24px);
+  color: var(--muted);
+}
+
+/* ---------- Verdict ---------- */
+
+.hs-verdict {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    "stamp result"
+    "stamp explain";
+  align-items: center;
+  column-gap: 18px;
+  row-gap: 4px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line-strong);
+}
+
+.hs-verdict[hidden] {
+  display: none;
+}
+
+.hs-stamp {
+  display: inline-flex;
+  grid-area: stamp;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 14px;
+  border: 3px double currentColor;
+  border-radius: var(--r-sm);
+  font-family: var(--font-head);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  transform: rotate(-7deg);
+}
+
+.hs-stamp .icon {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.8;
+}
+
+.hs-stamp--true {
+  color: var(--hs-yes);
+}
+
+.hs-stamp--false {
+  color: var(--hs-no);
+}
+
+.hs-verdict__result {
+  grid-area: result;
+  margin: 0;
+  font-weight: 700;
+}
+
+.hs-verdict__result--right::before,
+.hs-verdict__result--wrong::before {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 50%;
+  content: "";
+  vertical-align: 1px;
+}
+
+.hs-verdict__result--right::before {
+  background: var(--hit);
+}
+
+.hs-verdict__result--wrong::before {
+  border-radius: 2px;
+  background: var(--far);
+  transform: rotate(45deg);
+}
+
+.hs-verdict__explain {
+  grid-area: explain;
+  margin: 0;
+  color: var(--text);
+  line-height: 1.5;
+}
+
+/* ---------- Buttons ---------- */
+
+.hs-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+
+.hs-actions[hidden] {
+  display: none;
+}
+
+.hs-choice {
+  position: relative;
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-width: 260px;
+  min-height: 64px;
+  padding: 0 20px;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-head);
+  font-size: 22px;
+  font-weight: 800;
+  transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), transform var(--dur-fast) var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hs-choice:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+
+.hs-choice:active {
+  transform: scale(0.97);
+}
+
+.hs-choice__icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.hs-choice__icon .icon {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.8;
+}
+
+.hs-key {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  padding: 0 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.hs-next {
+  min-width: 220px;
+  min-height: 52px;
+  font-size: var(--fs-md);
+}
+
+/* ---------- Summary ---------- */
+
+.hs-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(100%, 680px);
+  min-height: 0;
+}
+
+.hs-summary[hidden] {
+  display: none;
+}
+
+.hs-summary__head {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  justify-content: center;
+  gap: 14px;
+}
+
+.hs-summary__score {
+  margin: 0;
+  font-family: var(--font-head);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.hs-summary__score strong {
+  color: var(--accent);
+  font-size: 56px;
+}
+
+.hs-summary__score span {
+  color: var(--muted);
+  font-size: 26px;
+}
+
+.hs-summary__title {
+  margin: 0;
+  font-size: var(--fs-xl);
+}
+
+.hs-summary__title:focus {
+  outline: none;
+}
+
+/* position: relative keeps the screen-reader text inside the list's own
+   scroll area. */
+.hs-review {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.hs-review__item {
+  display: flex;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+}
+
+.hs-review__mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--on-accent);
+}
+
+.hs-review__mark .icon {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.8;
+}
+
+.hs-review__mark--right {
+  background: var(--hit);
+}
+
+.hs-review__mark--wrong {
+  background: var(--far);
+}
+
+.hs-review__body {
+  min-width: 0;
+}
+
+.hs-review__claim {
+  margin: 0 0 2px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.hs-review__explain {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+
+.hs-review__explain strong {
+  color: var(--text);
+}
+
+.hs-help-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+/* ---------- Small and short screens ---------- */
+
+@media (max-width: 560px) {
+  .hs-card::before {
+    font-size: 84px;
+  }
+
+  .hs-card__topic {
+    padding-left: 36px;
+  }
+
+  .hs-verdict {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "stamp"
+      "result"
+      "explain";
+    justify-items: start;
+  }
+
+  .hs-choice {
+    min-height: 58px;
+    font-size: 20px;
+  }
+
+  .hs-key {
+    display: none;
+  }
+
+  .hs-summary__score strong {
+    font-size: 44px;
+  }
+}
+
+@media (max-height: 600px) {
+  .hs-pip {
+    width: 28px;
+    height: 28px;
+  }
+
+  .hs-choice {
+    min-height: 52px;
+  }
+}
+
+@media (hover: none) {
+  .hs-key {
+    display: none;
+  }
+}

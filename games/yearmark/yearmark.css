@@ -1,0 +1,808 @@
+/* ==========================================================================
+   Yearmark: an event card, a year field with a slider from 1000 to 2030,
+   and a zoomed timeline strip after each guess. Each points tile fills up
+   like a gauge with its score.
+   ========================================================================== */
+
+.ym-stage {
+  justify-content: center;
+  gap: clamp(12px, 2.4vh, 22px);
+}
+
+/* ---------- Points tiles and running total ---------- */
+
+.ym-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 18px;
+}
+
+.ym-pips {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ym-pip {
+  --fill: 0%;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  color: var(--muted);
+  font-family: var(--font-head);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+/* A small gauge under the number fills with the event's points. */
+.ym-pip::before {
+  position: absolute;
+  bottom: 5px;
+  left: 15%;
+  width: calc(var(--fill) * 0.7);
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  content: "";
+  transition: width var(--dur-slow) var(--ease);
+}
+
+.ym-pip__num {
+  position: relative;
+  margin-bottom: 4px;
+}
+
+.ym-pip--done {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.ym-pip--current {
+  border-color: var(--text);
+  color: var(--text);
+}
+
+.ym-total {
+  margin: 0;
+  font-family: var(--font-head);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ym-total strong {
+  font-size: var(--fs-lg);
+  font-weight: 800;
+}
+
+.ym-total span {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* ---------- Question card ---------- */
+
+.ym-play {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: clamp(12px, 2.4vh, 20px);
+  width: min(100%, 660px);
+  min-height: 0;
+}
+
+.ym-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: clamp(20px, 3.6vh, 32px) clamp(20px, 3.6vw, 36px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-top: 6px solid var(--accent);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.ym-card__count {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.ym-card__event {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: clamp(21px, 3.2vh, 28px);
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.ym-card__event:focus {
+  outline: none;
+}
+
+/* ---------- Reveal ---------- */
+
+.ym-reveal {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ym-reveal[hidden] {
+  display: none;
+}
+
+.ym-reveal__top {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.ym-points {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  margin: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-head);
+  line-height: 1;
+  text-align: center;
+}
+
+.ym-points strong {
+  align-self: end;
+  font-size: 30px;
+  font-weight: 800;
+}
+
+.ym-points span {
+  align-self: start;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ym-reveal__facts {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ym-answer {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: var(--fs-lg);
+  line-height: 1.2;
+}
+
+.ym-answer__label {
+  color: var(--muted);
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.ym-answer strong {
+  font-weight: 800;
+}
+
+.ym-yours {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.ym-explain {
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* The timeline strip, zoomed to fit the guess and the answer. */
+.ym-strip {
+  position: relative;
+  height: 58px;
+  margin: 4px 22px 0;
+}
+
+.ym-strip__track {
+  position: absolute;
+  top: 26px;
+  right: 0;
+  left: 0;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--surface-3);
+}
+
+/* The stretch of years between the guess and the answer. */
+.ym-strip__gap {
+  position: absolute;
+  top: 26px;
+  left: var(--from);
+  width: var(--span);
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--accent) 60%, var(--surface-3));
+}
+
+.ym-strip__tick.ym-strip__tick--under {
+  color: transparent;
+}
+
+.ym-strip__tick {
+  font-variant-numeric: tabular-nums;
+  position: absolute;
+  top: 40px;
+  left: var(--at);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  transform: translateX(-50%);
+}
+
+.ym-strip__tick::before {
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  width: 2px;
+  height: 10px;
+  background: var(--line-strong);
+  content: "";
+}
+
+.ym-strip__mark {
+  position: absolute;
+  top: 0;
+  left: var(--at);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  transform: translateX(-50%);
+  transition: left var(--dur-slow) var(--ease);
+}
+
+.ym-strip__mark::after {
+  width: 16px;
+  height: 16px;
+  margin-top: 4px;
+  content: "";
+}
+
+.ym-strip__mark--answer {
+  z-index: 1;
+  color: var(--text);
+}
+
+.ym-strip__mark--answer::after {
+  border: 2px solid var(--text);
+  background: var(--accent);
+  transform: rotate(45deg) scale(0.9);
+}
+
+.ym-strip__mark--you {
+  top: 26px;
+  flex-direction: column-reverse;
+  color: var(--text);
+}
+
+.ym-strip__mark--you::after {
+  margin: -4px 0 2px;
+  border: 3px solid var(--text);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+/* Keep "You" clear of the tick labels under the track. */
+.ym-strip__mark--you span {
+  position: absolute;
+  top: 18px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+.ym-strip__mark--answer span {
+  margin-bottom: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Buttons ---------- */
+
+.ym-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+
+.ym-actions[hidden] {
+  display: none;
+}
+
+.ym-next {
+  min-width: 220px;
+  min-height: 52px;
+  font-size: var(--fs-md);
+}
+
+/* ---------- Summary ---------- */
+
+.ym-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(100%, 680px);
+  min-height: 0;
+}
+
+.ym-summary[hidden] {
+  display: none;
+}
+
+.ym-summary__head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: 14px;
+}
+
+.ym-summary__score {
+  margin: 0;
+  font-family: var(--font-head);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.ym-summary__score strong {
+  font-size: 56px;
+}
+
+.ym-summary__score span {
+  color: var(--muted);
+  font-size: 24px;
+}
+
+.ym-summary__title {
+  margin: 0;
+  font-size: var(--fs-xl);
+}
+
+.ym-summary__title:focus {
+  outline: none;
+}
+
+/* position: relative keeps screen-reader text inside the list's scroll area. */
+.ym-review {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.ym-review__item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+}
+
+.ym-review__points {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-sm);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-head);
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.ym-review__body {
+  min-width: 0;
+}
+
+.ym-review__q {
+  margin: 0 0 2px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.ym-review__a {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.ym-review__a strong {
+  color: var(--text);
+}
+
+.ym-help-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+/* ---------- Year field and slider ---------- */
+
+.ym-form {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.6vh, 12px);
+}
+
+.ym-form[hidden] {
+  display: none;
+}
+
+.ym-entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ym-year {
+  width: 4.6ch;
+  min-width: 0;
+  height: 60px;
+  padding: 0 10px;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--r);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-head);
+  font-size: 32px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  box-sizing: content-box;
+}
+
+.ym-year:focus {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus);
+}
+
+.ym-nudge {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 10px;
+  font-family: var(--font-head);
+  font-size: var(--fs-lg);
+  font-weight: 800;
+}
+
+.ym-go {
+  min-height: 56px;
+  margin-left: auto;
+  padding: 0 26px;
+  font-size: var(--fs-md);
+}
+
+.ym-slider {
+  position: relative;
+  padding-bottom: 22px;
+}
+
+/* The track fills with the accent up to the thumb. */
+.ym-range {
+  --pos: 50%;
+  display: block;
+  width: 100%;
+  height: 40px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+
+.ym-range:focus {
+  outline: none;
+}
+
+.ym-range::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(90deg, var(--accent) var(--pos), var(--surface-3) var(--pos));
+}
+
+.ym-range::-moz-range-track {
+  height: 10px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(90deg, var(--accent) var(--pos), var(--surface-3) var(--pos));
+}
+
+.ym-range::-webkit-slider-thumb {
+  width: 30px;
+  height: 30px;
+  margin-top: -10px;
+  border: 3px solid var(--text);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  appearance: none;
+}
+
+.ym-range::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border: 3px solid var(--text);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.ym-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px var(--focus);
+}
+
+.ym-range:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 4px var(--focus);
+}
+
+/* Century marks line up with the track, which is inset by half a thumb. */
+.ym-ticks {
+  position: absolute;
+  right: 15px;
+  bottom: 0;
+  left: 15px;
+  height: 22px;
+}
+
+.ym-tick {
+  position: absolute;
+  top: 0;
+  left: var(--at);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transform: translateX(-50%);
+}
+
+.ym-tick::before {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 2px;
+  height: 6px;
+  background: var(--line-strong);
+  content: "";
+}
+
+.ym-hint {
+  min-height: 1.4em;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.ym-hint--error {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* ---------- Small and short screens ---------- */
+
+@media (max-width: 560px) {
+  .ym-top {
+    gap: 10px;
+  }
+
+  .ym-pip {
+    width: 34px;
+    height: 34px;
+  }
+
+  .ym-entry {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .ym-go {
+    flex: 1 1 100%;
+    min-height: 52px;
+    margin-left: 0;
+  }
+
+  .ym-reveal__top {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .ym-points {
+    width: 64px;
+    height: 64px;
+  }
+
+  .ym-points strong {
+    font-size: 24px;
+  }
+
+  .ym-yours {
+    font-size: var(--fs-sm);
+  }
+
+  .ym-answer {
+    font-size: var(--fs-md);
+  }
+
+  .ym-summary__score strong {
+    font-size: 44px;
+  }
+}
+
+@media (max-height: 600px) {
+  .ym-year {
+    height: 50px;
+    font-size: 28px;
+  }
+
+  .ym-go {
+    min-height: 50px;
+  }
+}
+
+/* Phones held upright: the numbered tiles already show which one this
+   is, so the count line goes, and the card tightens up. */
+@media (max-width: 560px) {
+  .ym-card__count {
+    display: none;
+  }
+
+  .ym-card {
+    gap: 10px;
+    padding: 16px 18px;
+  }
+
+  .ym-card__event {
+    font-size: 19px;
+  }
+}
+
+/* Phones held sideways: the timeline sits beside the answer instead of
+   below it. */
+@media (max-height: 420px) {
+  .ym-card__count {
+    display: none;
+  }
+
+  .ym-card {
+    gap: 8px;
+    padding: 12px 20px;
+  }
+
+  .ym-reveal {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 6px 24px;
+  }
+
+  .ym-reveal[hidden] {
+    display: none;
+  }
+
+  .ym-explain {
+    grid-column: 1 / -1;
+    font-size: var(--fs-sm);
+    line-height: 1.4;
+  }
+
+  .ym-points {
+    width: 56px;
+    height: 56px;
+  }
+
+  .ym-points strong {
+    font-size: 20px;
+  }
+
+  .ym-answer {
+    font-size: var(--fs-md);
+  }
+
+  .ym-yours {
+    font-size: var(--fs-sm);
+  }
+
+  .ym-card__event {
+    font-size: 18px;
+  }
+
+  .ym-pip {
+    height: 32px;
+  }
+
+  .ym-form {
+    gap: 4px;
+  }
+
+  .ym-year {
+    height: 42px;
+    font-size: 24px;
+  }
+
+  .ym-nudge {
+    min-height: 40px;
+  }
+
+  .ym-go {
+    min-height: 42px;
+  }
+
+  .ym-range {
+    height: 30px;
+  }
+
+  .ym-hint {
+    display: none;
+  }
+
+  .ym-strip {
+    margin: 0 18px;
+  }
+}
+
+/* The smallest phones, such as a 320 by 568 screen. */
+@media (max-width: 400px) and (max-height: 600px) {
+  .ym-card {
+    gap: 8px;
+    padding: 14px 16px;
+  }
+
+  .ym-reveal {
+    gap: 10px;
+  }
+
+  .ym-points {
+    width: 52px;
+    height: 52px;
+  }
+
+  .ym-points strong {
+    font-size: 19px;
+  }
+
+  .ym-points span {
+    font-size: 11px;
+  }
+
+  .ym-explain {
+    font-size: var(--fs-sm);
+    line-height: 1.4;
+  }
+}

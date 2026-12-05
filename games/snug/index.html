@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <title>Snug | cebear</title>
+  <meta name="description" content="Fit the pieces on a 9 by 9 board. Fill a row, a column, or a box to clear it, and keep going until nothing fits. Everyone gets the same pieces each day. A daily game from cebear.">
+  <meta name="theme-color" content="#14102A">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../css/fonts.css">
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/cebear.css">
+  <link rel="stylesheet" href="../../css/game.css">
+  <link rel="stylesheet" href="snug.css">
+  <script src="../../js/theme-boot.js"></script>
+</head>
+<body class="page-game">
+  <a class="skip-link" href="#stage">Skip to the game</a>
+  <div class="app">
+    <nav class="nav" data-nav aria-label="Main"></nav>
+    <div class="main">
+      <main class="game" id="main">
+        <header class="game-head" data-game-head></header>
+        <div class="stage sn-stage" id="stage" data-stage>
+          <div class="sn-layout" data-layout>
+            <div class="sn-status">
+              <p class="sn-score"><span class="sn-score__label">Score</span> <strong data-score>0</strong></p>
+              <p class="sn-count" data-count></p>
+            </div>
+            <div class="sn-board-wrap">
+              <div class="sn-board" data-board tabindex="0" role="group" aria-label="Board" aria-describedby="sn-board-help">
+                <div class="sn-cells" data-cells aria-hidden="true"></div>
+              </div>
+              <div class="sn-over" data-over hidden>
+                <p class="sn-over__title">No room left</p>
+                <p class="sn-over__text">None of your pieces fits.</p>
+              </div>
+              <p class="visually-hidden" id="sn-board-help">Press 1, 2, or 3 to pick a piece, the arrow keys to move it, and Enter to put it down. Escape puts it back.</p>
+            </div>
+            <div class="sn-side">
+              <h2 class="sn-side__title" id="sn-tray-title">Your pieces</h2>
+              <div class="sn-tray" data-tray role="group" aria-labelledby="sn-tray-title"></div>
+              <p class="sn-tray__note" data-tray-note></p>
+            </div>
+          </div>
+          <section class="sn-results" data-results hidden aria-labelledby="sn-results-title">
+            <div class="sn-results__head">
+              <p class="sn-results__score" data-results-score></p>
+              <div>
+                <h2 class="sn-results__title" id="sn-results-title" data-results-title tabindex="-1"></h2>
+                <p class="sn-results__sub" data-results-sub></p>
+              </div>
+            </div>
+            <dl class="sn-facts" data-results-facts></dl>
+            <div class="sn-actions">
+              <button type="button" class="btn btn--accent" data-again></button>
+              <button type="button" class="btn btn--ghost" data-show-stats>See stats</button>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="../../js/games.js"></script>
+  <script src="../../js/core.js"></script>
+  <script src="../../js/cebear.js"></script>
+  <script src="snug-core.js"></script>
+  <script src="snug.js"></script>
+</body>
+</html>

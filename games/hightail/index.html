@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <title>Hightail | cebear</title>
+  <meta name="description" content="An endless runner. Jump the logs, duck the birds, and see how far the bear gets. Play Endless, or the Daily Run: the same course for everyone each day. A game from cebear.">
+  <meta name="theme-color" content="#14102A">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../css/fonts.css">
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/cebear.css">
+  <link rel="stylesheet" href="../../css/game.css">
+  <link rel="stylesheet" href="hightail.css">
+  <script src="../../js/theme-boot.js"></script>
+</head>
+<body class="page-game">
+  <a class="skip-link" href="#stage">Skip to the game</a>
+  <div class="app">
+    <nav class="nav" data-nav aria-label="Main"></nav>
+    <div class="main">
+      <main class="game" id="main">
+        <header class="game-head" data-game-head></header>
+        <div class="stage ht-stage" id="stage" data-stage tabindex="-1">
+          <div class="ht-field" data-field tabindex="0" role="group" aria-roledescription="game" aria-label="Hightail course" aria-describedby="ht-help">
+            <canvas class="ht-canvas" data-canvas aria-hidden="true"></canvas>
+            <p class="visually-hidden" id="ht-help">Space, Up, or W jumps; hold it to jump higher. Down or S ducks, and drops you faster in the air. P pauses.</p>
+
+            <div class="ht-hud" data-hud>
+              <span class="ht-tag" data-practice-tag hidden>Practice</span>
+              <p class="ht-score ht-score--best"><span class="ht-score__label" data-best-label>Best</span> <span class="ht-score__num" data-best>00000</span></p>
+              <p class="ht-score"><span class="ht-score__label">Score</span> <span class="ht-score__num" data-score>00000</span></p>
+            </div>
+
+            <section class="ht-card" data-ready aria-labelledby="ht-ready-title">
+              <h2 class="ht-card__title" id="ht-ready-title" data-ready-title>Ready to run</h2>
+              <p class="ht-card__text" data-ready-text></p>
+              <ul class="ht-keys" aria-label="Controls">
+                <li><span class="ht-key">Space</span> <span class="ht-key">↑</span> jump, hold to go higher</li>
+                <li><span class="ht-key">↓</span> duck, or drop faster</li>
+                <li>Tap to jump, swipe down to duck</li>
+              </ul>
+              <fieldset class="ht-coats" data-coats>
+                <legend class="ht-coats__legend">Coat</legend>
+                <div class="ht-coats__row" data-coat-row></div>
+              </fieldset>
+              <button type="button" class="btn btn--accent ht-card__go" data-start>Start run</button>
+            </section>
+
+            <section class="ht-card" data-over hidden aria-labelledby="ht-over-title">
+              <p class="ht-over__score" data-over-score>00000</p>
+              <h2 class="ht-card__title" id="ht-over-title" data-over-title tabindex="-1"></h2>
+              <p class="ht-card__text" data-over-text></p>
+              <div class="ht-card__actions">
+                <button type="button" class="btn btn--accent" data-again>Run again</button>
+                <button type="button" class="btn btn--ghost" data-share>Copy result</button>
+                <button type="button" class="btn btn--ghost" data-over-stats>See stats</button>
+              </div>
+              <p class="ht-card__hint">Space, Enter, or R runs again.</p>
+            </section>
+
+            <section class="ht-card ht-card--pause" data-pause hidden aria-labelledby="ht-pause-title">
+              <h2 class="ht-card__title" id="ht-pause-title">Paused</h2>
+              <p class="ht-card__text">The bear waits where it stopped. A three-second count starts it again.</p>
+              <button type="button" class="btn btn--accent" data-resume>Resume</button>
+            </section>
+
+            <p class="ht-count" data-count aria-hidden="true" hidden></p>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="../../js/games.js"></script>
+  <script src="../../js/core.js"></script>
+  <script src="../../js/cebear.js"></script>
+  <script src="hightail-config.js"></script>
+  <script src="hightail-core.js"></script>
+  <script src="hightail-art.js"></script>
+  <script src="hightail-audio.js"></script>
+  <script src="hightail.js"></script>
+</body>
+</html>

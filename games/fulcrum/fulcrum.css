@@ -1,0 +1,755 @@
+/* ==========================================================================
+   Fulcrum: a side view of an object above a table, with a support wedge
+   the player slides along underneath. After letting go the object tips
+   (or stays level), and a faint copy sits on the true balance point.
+   ========================================================================== */
+
+.fc-stage {
+  justify-content: center;
+  gap: clamp(12px, 2.4vh, 22px);
+}
+
+/* ---------- Points tiles and running total ---------- */
+
+.fc-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 18px;
+}
+
+.fc-pips {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fc-pip {
+  --fill: 0%;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 40px;
+  overflow: hidden;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  color: var(--muted);
+  font-family: var(--font-head);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+/* A small gauge under the number fills with the object's points. */
+.fc-pip::before {
+  position: absolute;
+  bottom: 5px;
+  left: 15%;
+  width: calc(var(--fill) * 0.7);
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  content: "";
+  transition: width var(--dur-slow) var(--ease);
+}
+
+.fc-pip__num {
+  position: relative;
+  margin-bottom: 4px;
+}
+
+.fc-pip--done {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.fc-pip--current {
+  border-color: var(--text);
+  color: var(--text);
+}
+
+.fc-total {
+  margin: 0;
+  font-family: var(--font-head);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fc-total strong {
+  font-size: var(--fs-lg);
+  font-weight: 800;
+}
+
+.fc-total span {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* ---------- The card ---------- */
+
+.fc-play {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 780px);
+  min-height: 0;
+}
+
+.fc-card {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.6vh, 14px);
+  min-height: 0;
+  padding: clamp(14px, 2.6vh, 24px) clamp(16px, 3vw, 30px);
+  border: 1px solid var(--line);
+  border-top: 6px solid var(--accent);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.fc-card__head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.fc-name {
+  margin: 0;
+  font-size: var(--fs-xl);
+  line-height: 1.15;
+}
+
+.fc-name:focus {
+  outline: none;
+}
+
+/* Materials in the object, lightest first, each with five weight dots. */
+.fc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px 4px 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.fc-chip__swatch {
+  width: 24px;
+  height: 16px;
+  border: 1.5px solid var(--text);
+  border-radius: var(--r-pill);
+}
+
+.fc-chip__dots {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.fc-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+
+.fc-dot--on {
+  background: var(--text);
+}
+
+/* ---------- The scene ---------- */
+
+.fc-scene {
+  position: relative;
+  flex: 1 1 auto;
+  height: clamp(150px, 40vh, 400px);
+  min-height: 110px;
+  border-radius: var(--r);
+  background: var(--surface-2);
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.fc-scene--dragging {
+  cursor: grabbing;
+}
+
+.fc-scene--still {
+  cursor: default;
+}
+
+.fc-scene:focus {
+  outline: none;
+}
+
+.fc-scene:focus-visible {
+  box-shadow: 0 0 0 3px var(--focus);
+}
+
+.fc-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.fc-part {
+  stroke: var(--text);
+  stroke-width: 1.5px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.fc-table {
+  fill: var(--surface-3);
+}
+
+.fc-table-edge {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.fc-wedge {
+  fill: var(--accent);
+  stroke: var(--text);
+  stroke-width: 1.5px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The faint level copy on the true balance point. */
+.fc-ghost__object {
+  opacity: 0.3;
+}
+
+.fc-ghost__wedge {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2px;
+  stroke-dasharray: 5 4;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.fc-ghost__line {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.5px;
+  stroke-dasharray: 2 5;
+  vector-effect: non-scaling-stroke;
+}
+
+/* ---------- Controls ---------- */
+
+/* The controls and the reveal share one spot of the same height, so the
+   card doesn't jump when one replaces the other. */
+.fc-dock {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(8px, 1.6vh, 14px);
+  min-height: 96px;
+}
+
+.fc-controls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.fc-controls[hidden] {
+  display: none;
+}
+
+.fc-nudge {
+  min-width: 52px;
+  min-height: 52px;
+  padding: 0;
+}
+
+.fc-nudge svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fc-go {
+  min-width: 200px;
+  min-height: 56px;
+  font-size: var(--fs-md);
+}
+
+.fc-hint {
+  flex: none;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+.fc-hint[hidden] {
+  display: none;
+}
+
+/* ---------- Reveal ---------- */
+
+.fc-reveal {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+}
+
+.fc-reveal[hidden] {
+  display: none;
+}
+
+.fc-points {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-head);
+  line-height: 1;
+  text-align: center;
+}
+
+.fc-points strong {
+  align-self: end;
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.fc-points span {
+  align-self: start;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.fc-reveal__facts {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.fc-verdict {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.fc-detail {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.fc-next {
+  min-width: 180px;
+  min-height: 52px;
+  margin-left: auto;
+  font-size: var(--fs-md);
+}
+
+/* ---------- Summary ---------- */
+
+.fc-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(100%, 700px);
+  min-height: 0;
+}
+
+.fc-summary[hidden] {
+  display: none;
+}
+
+.fc-summary__head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: 14px;
+}
+
+.fc-summary__score {
+  margin: 0;
+  font-family: var(--font-head);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.fc-summary__score strong {
+  font-size: 56px;
+}
+
+.fc-summary__score span {
+  color: var(--muted);
+  font-size: 24px;
+}
+
+.fc-summary__title {
+  margin: 0;
+  font-size: var(--fs-xl);
+}
+
+.fc-summary__title:focus {
+  outline: none;
+}
+
+/* position: relative keeps screen-reader text inside the list's scroll area. */
+.fc-review {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.fc-review__item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+}
+
+.fc-review__points {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: var(--r-sm);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-head);
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.fc-thumb {
+  flex: none;
+  width: 120px;
+  height: 46px;
+}
+
+.fc-thumb__line {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.5px;
+  stroke-dasharray: 2 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.fc-review__body {
+  min-width: 0;
+}
+
+.fc-review__name {
+  margin: 0 0 2px;
+  font-weight: 700;
+}
+
+.fc-review__a {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.fc-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+
+.fc-help-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+/* ---------- Small and short screens ---------- */
+
+@media (max-width: 560px) {
+  .fc-top {
+    gap: 10px;
+  }
+
+  .fc-pip {
+    width: 38px;
+    height: 34px;
+  }
+
+  .fc-card {
+    padding: 14px 14px 16px;
+  }
+
+  .fc-name {
+    font-size: var(--fs-lg);
+  }
+
+  .fc-chip {
+    gap: 5px;
+    padding: 3px 8px 3px 4px;
+    font-size: var(--fs-xs);
+  }
+
+  .fc-chip__swatch {
+    width: 18px;
+    height: 13px;
+  }
+
+  .fc-go {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .fc-hint {
+    display: none;
+  }
+
+  .fc-dock {
+    min-height: 0;
+  }
+
+  .fc-points {
+    width: 60px;
+    height: 60px;
+  }
+
+  .fc-points strong {
+    font-size: 21px;
+  }
+
+  .fc-verdict {
+    font-size: var(--fs-md);
+  }
+
+  .fc-detail {
+    font-size: var(--fs-sm);
+  }
+
+  .fc-reveal__facts {
+    flex-basis: 160px;
+  }
+
+  .fc-next {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+
+  .fc-thumb {
+    width: 80px;
+  }
+
+  .fc-summary__score strong {
+    font-size: 44px;
+  }
+}
+
+@media (max-width: 400px) {
+  .fc-review__item {
+    gap: 10px;
+    padding: 8px 10px;
+  }
+
+  .fc-thumb {
+    display: none;
+  }
+}
+
+/* Phones held sideways and short windows: the scene keeps most of the
+   height, the controls and the reveal sit in one row. */
+@media (max-height: 520px) {
+  .fc-card {
+    gap: 8px;
+    padding: 10px 18px;
+  }
+
+  .fc-name {
+    font-size: var(--fs-lg);
+  }
+
+  .fc-hint {
+    display: none;
+  }
+
+  .fc-dock {
+    min-height: 52px;
+  }
+
+  .fc-nudge {
+    min-width: 46px;
+    min-height: 44px;
+  }
+
+  .fc-go {
+    min-height: 44px;
+  }
+
+  .fc-points {
+    width: 52px;
+    height: 52px;
+  }
+
+  .fc-points strong {
+    font-size: 19px;
+  }
+
+  .fc-points span {
+    font-size: 11px;
+  }
+
+  .fc-verdict {
+    font-size: var(--fs-md);
+  }
+
+  .fc-detail {
+    font-size: var(--fs-sm);
+  }
+
+  .fc-next {
+    min-height: 44px;
+  }
+
+  .fc-pip {
+    height: 32px;
+  }
+
+  .fc-summary__score strong {
+    font-size: 40px;
+  }
+}
+
+/* Phones held sideways: a smaller name and legend leave the scene room. */
+@media (max-height: 420px) {
+  .fc-stage {
+    gap: 8px;
+  }
+
+  .fc-card {
+    gap: 6px;
+    padding: 8px 16px 10px;
+  }
+
+  .fc-name {
+    font-size: var(--fs-md);
+  }
+
+  .fc-chip {
+    padding: 2px 8px 2px 4px;
+    font-size: var(--fs-xs);
+  }
+
+  .fc-chip__swatch {
+    width: 18px;
+    height: 12px;
+  }
+
+  .fc-scene {
+    min-height: 80px;
+  }
+
+  .fc-dock {
+    min-height: 44px;
+  }
+
+  .fc-reveal {
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+
+  .fc-points {
+    width: 46px;
+    height: 46px;
+  }
+
+  .fc-points strong {
+    font-size: 17px;
+  }
+
+  .fc-points span {
+    font-size: 10px;
+  }
+
+  .fc-reveal__facts {
+    flex: 1 1 auto;
+  }
+
+  .fc-verdict {
+    font-size: var(--fs-base);
+  }
+
+  .fc-detail {
+    margin-top: 0;
+    font-size: var(--fs-xs);
+  }
+
+  .fc-next {
+    flex: none;
+    min-width: 140px;
+  }
+}
+
+/* The narrowest phones: the score drops its "/ 1,000" to fit the row. */
+@media (max-width: 400px) {
+  .fc-pips {
+    gap: 6px;
+  }
+
+  .fc-pip {
+    width: 34px;
+  }
+
+  .fc-total span {
+    display: none;
+  }
+}

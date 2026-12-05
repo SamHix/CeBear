@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <title>Stature | cebear</title>
+  <meta name="description" content="Stretch it or shrink it until it stands true beside a person. Size up animals, towers, germs and planets against a 1.7 m figure. A daily size game from cebear.">
+  <meta name="theme-color" content="#14102A">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../css/fonts.css">
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/cebear.css">
+  <link rel="stylesheet" href="../../css/game.css">
+  <link rel="stylesheet" href="../../css/modes.css">
+  <link rel="stylesheet" href="stature.css">
+  <script src="../../js/theme-boot.js"></script>
+</head>
+<body class="page-game">
+  <a class="skip-link" href="#stage">Skip to the game</a>
+  <div class="app">
+    <nav class="nav" data-nav aria-label="Main"></nav>
+    <div class="main">
+      <main class="game" id="main">
+        <header class="game-head" data-game-head></header>
+        <div class="stage md-stage st-stage" id="stage" data-stage>
+          <div class="st-scene-host" data-scene></div>
+          <p class="visually-hidden" id="st-keys">Drag the handle, or anywhere on the scene, up or right to make it bigger and down or left to make it smaller. Arrow keys nudge it, Shift and an arrow move it further, Page Up and Page Down by ten times. Press Enter to confirm.</p>
+
+          <div class="md-top" data-top>
+            <div class="md-top__left">
+              <div class="md-top__mode">
+                <button type="button" class="md-mode-chip" data-mode-chip></button>
+              </div>
+              <ol class="md-pips" data-pips aria-label="Rounds"></ol>
+            </div>
+            <section class="md-prompt st-prompt" data-prompt aria-labelledby="st-name">
+              <p class="st-ask" data-ask></p>
+              <h2 class="md-name" id="st-name" data-name tabindex="-1"></h2>
+              <p class="st-measure" data-measure></p>
+            </section>
+            <div class="md-tally">
+              <p class="st-timer" data-timer role="timer" aria-live="off" hidden></p>
+              <p class="md-total" data-total></p>
+              <ol class="md-strikes" data-strikes aria-label="Strikes" hidden></ol>
+            </div>
+          </div>
+
+          <div class="md-dock" data-dock>
+            <div class="md-panel" data-panel>
+              <button type="button" class="btn btn--accent md-confirm" data-confirm>Confirm</button>
+            </div>
+            <p class="md-tip" data-tip aria-hidden="true"></p>
+          </div>
+
+          <section class="md-result st-result" data-result hidden aria-labelledby="st-result-name">
+            <div class="md-result__head">
+              <span class="md-tier" data-tier></span>
+              <p class="md-result__points" data-points></p>
+            </div>
+            <h3 class="md-result__name" id="st-result-name" data-result-name tabindex="-1"></h3>
+            <dl class="st-sizes">
+              <div class="st-sizes__row">
+                <dt>True size</dt>
+                <dd data-truth></dd>
+              </div>
+              <div class="st-sizes__row">
+                <dt>Your guess</dt>
+                <dd data-guess></dd>
+              </div>
+            </dl>
+            <p class="md-result__dist" data-howfar></p>
+            <p class="md-result__fact" data-fact></p>
+            <button type="button" class="btn btn--accent md-next" data-next></button>
+          </section>
+
+          <section class="md-summary" data-summary hidden aria-labelledby="st-summary-title">
+            <div class="md-summary__head">
+              <p class="md-summary__mode" data-summary-mode></p>
+              <p class="md-summary__score" data-score></p>
+              <h2 class="md-summary__title" id="st-summary-title" data-summary-title tabindex="-1"></h2>
+            </div>
+            <ol class="md-review" data-review></ol>
+            <div class="md-actions">
+              <button type="button" class="btn btn--accent" data-again></button>
+              <button type="button" class="btn btn--ghost" data-show-stats>See stats</button>
+            </div>
+          </section>
+
+          <section class="md-modes" data-modes hidden aria-labelledby="st-modes-title">
+            <div class="md-modes__head">
+              <div class="md-modes__titles">
+                <h2 class="md-modes__title" id="st-modes-title" tabindex="-1">Choose a mode</h2>
+                <p class="md-modes__lead" data-modes-lead></p>
+              </div>
+              <div class="md-modes__opts" data-unlimited-opts hidden>
+                <div class="segmented" role="group" aria-label="Run length" data-lengths></div>
+                <div class="md-modes__filter">
+                  <label class="md-modes__filter-label" for="st-filter">Category</label>
+                  <select class="field md-modes__select" id="st-filter" data-filter></select>
+                </div>
+              </div>
+            </div>
+            <ul class="md-modes__grid" data-mode-grid aria-label="Modes"></ul>
+          </section>
+
+          <div class="md-error" data-error hidden></div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="../../js/games.js"></script>
+  <script src="../../js/core.js"></script>
+  <script src="../../js/cebear.js"></script>
+  <script src="../../js/modes-core.js"></script>
+  <script src="stature-config.js"></script>
+  <script src="stature-core.js"></script>
+  <script src="stature-draw.js"></script>
+  <script src="stature-shapes.js"></script>
+  <script src="stature-objects.js"></script>
+  <script src="stature-modes.js"></script>
+  <script src="stature-scene.js"></script>
+  <script src="stature.js"></script>
+</body>
+</html>

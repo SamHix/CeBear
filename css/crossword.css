@@ -1,0 +1,554 @@
+/* ==========================================================================
+   Crossword page, shared by Nibble and Feast: a clue bar over the grid,
+   the clue lists beside it, and an on-screen keyboard on touch screens
+   and small windows. The grid sizes itself to the space it's given.
+   ========================================================================== */
+
+.xw-stage {
+  --xw-main: 600px;
+  --xw-side: 420px;
+  --xw-side-min: 280px;
+  --cell-max: 72px;
+  --grid-max: 600px;
+  display: grid;
+  grid-template-columns: minmax(0, var(--xw-main)) minmax(var(--xw-side-min), var(--xw-side));
+  grid-template-rows: auto minmax(0, var(--grid-max)) auto;
+  align-content: center;
+  grid-template-areas:
+    "bar lists"
+    "grid lists"
+    "kbd lists";
+  justify-content: center;
+  align-items: stretch;
+  gap: 14px clamp(20px, 3vw, 44px);
+  width: 100%;
+}
+
+.xw-stage--mini {
+  --xw-main: 560px;
+  --xw-side: 340px;
+  --xw-side-min: 260px;
+  --cell-max: 104px;
+  --grid-max: 540px;
+}
+
+.xw-stage--full {
+  --xw-main: 680px;
+  --xw-side: 460px;
+  --xw-side-min: 300px;
+  --cell-max: 64px;
+  --grid-max: 730px;
+}
+
+@media (min-width: 1700px) and (min-height: 1000px) {
+  .xw-stage--full {
+    --xw-main: 860px;
+    --cell-max: 80px;
+    --grid-max: 900px;
+  }
+}
+
+/* ---------- Clue bar ---------- */
+
+.xw-bar {
+  grid-area: bar;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 64px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.xw-bar__step {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.xw-bar__step .icon {
+  width: 22px;
+  height: 22px;
+  transform: rotate(-90deg);
+}
+
+.xw-bar__step--prev .icon {
+  transform: rotate(90deg);
+}
+
+.xw-bar__step:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.xw-bar__step:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.xw-bar__clue {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.xw-bar__clue:hover {
+  background: var(--surface-2);
+}
+
+.xw-bar__num {
+  flex: none;
+  min-width: 46px;
+  padding: 5px 9px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-head);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.xw-bar__num:empty {
+  display: none;
+}
+
+.xw-bar__text {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.xw-bar--done .xw-bar__clue {
+  cursor: default;
+}
+
+.xw-bar--done .xw-bar__clue:hover {
+  background: transparent;
+}
+
+.xw-timer {
+  flex: none;
+  padding: 0 10px 0 6px;
+  color: var(--muted);
+  font-size: 17px;
+}
+
+/* ---------- Grid ---------- */
+
+.xw-grid-wrap {
+  grid-area: grid;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+}
+
+.xw-grid {
+  --n: 5;
+  --gap: 2px;
+  --cell: min(var(--cell-max), (min(100cqw, 100cqh) - 6px - (var(--n) - 1) * var(--gap)) / var(--n));
+  display: grid;
+  grid-template-columns: repeat(var(--n), var(--cell));
+  gap: var(--gap);
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--xw-block);
+  box-shadow: var(--shadow);
+}
+
+.xw-grid:focus {
+  outline: none;
+}
+
+.xw-row {
+  display: contents;
+}
+
+.xw-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--cell);
+  height: var(--cell);
+  border-radius: 3px;
+  background: var(--xw-cell);
+  color: var(--xw-ink);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.xw-cell:focus {
+  outline: none;
+}
+
+.xw-cell:focus-visible {
+  box-shadow: inset 0 0 0 3px var(--xw-ink);
+}
+
+.xw-cell--block {
+  background: var(--xw-block);
+  cursor: default;
+}
+
+.xw-cell__num {
+  position: absolute;
+  top: 4%;
+  left: 7%;
+  color: var(--xw-num);
+  font-size: max(9px, calc(var(--cell) * 0.22));
+  font-weight: 700;
+  line-height: 1;
+}
+
+.xw-cell__letter {
+  margin-top: 12%;
+  font-family: var(--font-head);
+  font-size: calc(var(--cell) * 0.62);
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* The answer being typed, then the square the cursor is on. */
+.xw-cell--word {
+  background: color-mix(in srgb, var(--accent) 32%, var(--xw-cell));
+}
+
+.xw-cell--sel {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.xw-cell--sel .xw-cell__num {
+  color: var(--on-accent);
+}
+
+/* Both marks are small corner triangles, so they never cover the letter:
+   a wrong letter (after Check) is red, with a mark in the lower right;
+   a square filled by Hint has a mark in the upper right. */
+.xw-cell--wrong .xw-cell__letter {
+  color: var(--xw-wrong);
+}
+
+.xw-cell--sel.xw-cell--wrong .xw-cell__letter {
+  color: var(--on-accent);
+}
+
+.xw-cell--wrong::before,
+.xw-cell--revealed::after {
+  content: "";
+  position: absolute;
+  width: calc(var(--cell) * 0.3);
+  height: calc(var(--cell) * 0.3);
+}
+
+.xw-cell--wrong::before {
+  right: 0;
+  bottom: 0;
+  border-bottom-right-radius: 3px;
+  background: var(--xw-wrong);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+.xw-cell--revealed::after {
+  top: 0;
+  right: 0;
+  border-top-right-radius: 3px;
+  background: var(--xw-hint);
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+
+/* After giving up: squares the player didn't get show in another color,
+   underlined. */
+.xw-cell--given .xw-cell__letter {
+  color: var(--xw-given);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.xw-cell--done {
+  background: color-mix(in srgb, var(--hit) 34%, var(--xw-cell));
+}
+
+/* ---------- Clue lists ---------- */
+
+.xw-lists {
+  grid-area: lists;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.xw-stage--mini .xw-lists {
+  align-self: center;
+}
+
+/* The long lists take their height from the grid beside them (contain:
+   size keeps their length from stretching the rows) and scroll inside. */
+.xw-stage--full .xw-lists {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  contain: size;
+}
+
+/* Each list is its own panel, so it's clear where it ends. */
+.xw-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+}
+
+.xw-list__title {
+  flex: none;
+  padding: 8px 14px 6px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.xw-list__items {
+  position: relative;
+  min-height: 0;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: thin;
+}
+
+/* A soft fade at the bottom while there are more clues below. */
+.xw-list::after {
+  content: "";
+  position: absolute;
+  right: 10px;
+  bottom: 0;
+  left: 0;
+  height: 28px;
+  background: linear-gradient(to bottom, transparent, var(--surface-solid));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur) var(--ease);
+}
+
+.xw-list--more::after {
+  opacity: 0.9;
+}
+
+.xw-clue {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  padding: 3px 8px 3px 6px;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.xw-clue:hover {
+  background: var(--surface-2);
+}
+
+.xw-clue__num {
+  flex: none;
+  min-width: 1.7em;
+  color: var(--muted);
+  font-family: var(--font-head);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.xw-clue--filled .xw-clue__text {
+  color: var(--muted);
+}
+
+.xw-clue--cross {
+  border-left-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.xw-clue--active,
+.xw-clue--active:hover {
+  border-left-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.xw-clue--active .xw-clue__num,
+.xw-clue--active .xw-clue__text {
+  color: var(--text);
+}
+
+.xw-help-list {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  padding-left: 20px;
+  list-style: disc;
+}
+
+/* The legend for the marks, in the help popup. */
+.xw-legend {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+}
+
+.xw-legend li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.xw-legend .xw-cell {
+  --cell: 34px;
+  flex: none;
+  border: 2px solid var(--xw-block);
+  border-radius: 6px;
+  cursor: default;
+}
+
+/* ---------- On-screen keyboard ---------- */
+
+.xw-kbd {
+  grid-area: kbd;
+  display: none;
+  justify-self: center;
+}
+
+.xw-kbd--off {
+  opacity: 0.5;
+}
+
+@media (max-width: 899px), (hover: none) and (pointer: coarse) {
+  .xw-kbd {
+    display: grid;
+  }
+}
+
+/* ---------- Narrow screens: one column ---------- */
+
+@media (max-width: 899px) {
+  .xw-stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, var(--grid-max)) auto;
+    grid-template-areas:
+      "bar"
+      "grid"
+      "kbd";
+    gap: 10px;
+    width: min(100%, 620px);
+    margin: 0 auto;
+  }
+
+  .xw-lists {
+    display: none !important;
+  }
+
+  .xw-bar {
+    min-height: 58px;
+    padding: 4px;
+  }
+
+  .xw-bar__text {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .xw-bar__step {
+    width: 34px;
+  }
+
+  .xw-bar__clue {
+    gap: 8px;
+    padding: 4px;
+  }
+
+  .xw-bar__num {
+    min-width: 40px;
+    padding: 4px 7px;
+    font-size: 14px;
+  }
+
+  .xw-bar__text {
+    font-size: 15px;
+  }
+
+  .xw-timer {
+    padding: 0 6px 0 2px;
+    font-size: 15px;
+  }
+
+  .xw-timer .icon {
+    display: none;
+  }
+}
+
+/* Phones held sideways: grid left, clue bar and keyboard right. */
+@media (max-height: 500px) and (min-aspect-ratio: 4/3) {
+  .xw-stage {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-content: stretch;
+    grid-template-areas:
+      "grid bar"
+      "grid kbd";
+    width: 100%;
+  }
+
+  .xw-bar {
+    align-self: end;
+  }
+
+  .xw-kbd {
+    --key-h: 40px;
+    gap: 5px;
+    width: 100%;
+  }
+}

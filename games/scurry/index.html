@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <title>Scurry | cebear</title>
+  <meta name="description" content="Grab every coin in the maze before the chaser catches you. It takes one step for every two of yours. Three mazes a day, easy to hard. A daily game from cebear.">
+  <meta name="theme-color" content="#14102A">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../css/fonts.css">
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/cebear.css">
+  <link rel="stylesheet" href="../../css/game.css">
+  <link rel="stylesheet" href="scurry.css">
+  <script src="../../js/theme-boot.js"></script>
+</head>
+<body class="page-game">
+  <a class="skip-link" href="#stage">Skip to the game</a>
+  <div class="app">
+    <nav class="nav" data-nav aria-label="Main"></nav>
+    <div class="main">
+      <main class="game" id="main">
+        <header class="game-head" data-game-head></header>
+        <div class="stage sc-stage" id="stage" data-stage>
+          <div class="sc-layout" data-layout>
+            <div class="sc-status">
+              <p class="sc-level" data-level></p>
+              <p class="sc-count" data-count></p>
+            </div>
+            <div class="sc-board-wrap">
+              <div class="sc-board" data-board tabindex="0" role="group" aria-label="Maze" aria-describedby="sc-board-help">
+                <div class="sc-cells" data-cells aria-hidden="true"></div>
+                <div class="sc-ghost" data-ghost aria-hidden="true" hidden></div>
+                <div class="sc-chaser" data-chaser aria-hidden="true"><span class="sc-chaser__face"></span></div>
+                <div class="sc-runner" data-runner aria-hidden="true"><span class="sc-runner__face"></span></div>
+              </div>
+              <div class="sc-gate" data-gate hidden>
+                <p class="sc-gate__title" data-gate-title></p>
+                <p class="sc-gate__text" data-gate-text></p>
+                <button type="button" class="btn btn--accent sc-gate__go" data-gate-go></button>
+              </div>
+              <p class="visually-hidden" id="sc-board-help">Press an arrow key to take one step. Pick up every coin. The chaser takes one step toward you after every second step of yours.</p>
+            </div>
+            <div class="sc-controls">
+              <div class="sc-pad" role="group" aria-label="Step">
+                <button type="button" class="btn btn--ghost sc-pad__btn" data-dir="L" aria-label="Step left"><span class="sc-arrow sc-arrow--L" aria-hidden="true"></span></button>
+                <button type="button" class="btn btn--ghost sc-pad__btn" data-dir="U" aria-label="Step up"><span class="sc-arrow sc-arrow--U" aria-hidden="true"></span></button>
+                <button type="button" class="btn btn--ghost sc-pad__btn" data-dir="D" aria-label="Step down"><span class="sc-arrow sc-arrow--D" aria-hidden="true"></span></button>
+                <button type="button" class="btn btn--ghost sc-pad__btn" data-dir="R" aria-label="Step right"><span class="sc-arrow sc-arrow--R" aria-hidden="true"></span></button>
+              </div>
+              <div class="sc-tools">
+                <button type="button" class="btn btn--ghost sc-tool" data-undo data-sc-icon="undo"><span class="sc-tool__text">Undo</span></button>
+                <button type="button" class="btn btn--ghost sc-tool" data-reset data-sc-icon="refresh"><span class="sc-tool__text">Reset</span></button>
+                <button type="button" class="btn btn--ghost sc-tool" data-hint data-sc-icon="hint"><span class="sc-tool__text">Hint</span><span class="sc-hint__cost"><span class="visually-hidden">, costs </span>+1</span></button>
+              </div>
+            </div>
+            <div class="sc-side">
+              <h2 class="sc-side__title" data-side-title></h2>
+              <ol class="sc-mazes" data-mazes></ol>
+            </div>
+          </div>
+          <section class="sc-results" data-results hidden aria-labelledby="sc-results-title">
+            <div class="sc-results__head">
+              <p class="sc-results__score" data-results-score></p>
+              <div>
+                <h2 class="sc-results__title" id="sc-results-title" data-results-title tabindex="-1"></h2>
+                <p class="sc-results__sub" data-results-sub></p>
+              </div>
+            </div>
+            <ol class="sc-mazes sc-mazes--results" data-results-mazes></ol>
+            <div class="sc-actions">
+              <button type="button" class="btn btn--accent" data-again></button>
+              <button type="button" class="btn btn--ghost" data-show-stats>See stats</button>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="../../js/games.js"></script>
+  <script src="../../js/core.js"></script>
+  <script src="../../js/cebear.js"></script>
+  <script src="levels.js"></script>
+  <script src="scurry-core.js"></script>
+  <script src="scurry.js"></script>
+</body>
+</html>

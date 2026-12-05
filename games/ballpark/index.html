@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <title>Ballpark | cebear</title>
+  <meta name="description" content="Five questions with number answers nobody knows offhand. Estimate, and score by how close you get. A daily estimation game from cebear.">
+  <meta name="theme-color" content="#14102A">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../css/fonts.css">
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/cebear.css">
+  <link rel="stylesheet" href="../../css/game.css">
+  <link rel="stylesheet" href="ballpark.css">
+  <script src="../../js/theme-boot.js"></script>
+</head>
+<body class="page-game">
+  <a class="skip-link" href="#stage">Skip to the game</a>
+  <div class="app">
+    <nav class="nav" data-nav aria-label="Main"></nav>
+    <div class="main">
+      <main class="game" id="main">
+        <header class="game-head" data-game-head></header>
+        <div class="stage bp-stage" id="stage" data-stage>
+          <div class="bp-top">
+            <ol class="bp-pips" data-pips aria-label="Points for each question"></ol>
+            <p class="bp-total" data-total></p>
+          </div>
+          <section class="bp-play" data-play aria-labelledby="bp-question">
+            <article class="bp-card">
+              <p class="bp-card__count" data-count></p>
+              <p class="bp-card__question" id="bp-question" data-question tabindex="-1"></p>
+              <form class="bp-form" data-form autocomplete="off" novalidate>
+                <label class="visually-hidden" for="bp-guess" data-guess-label>Your estimate</label>
+                <div class="bp-field">
+                  <input class="bp-input" id="bp-guess" name="guess" type="text" inputmode="decimal" maxlength="40" placeholder="Your estimate" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="bp-reads" data-input>
+                  <span class="bp-unit" data-unit aria-hidden="true"></span>
+                </div>
+                <button type="submit" class="btn btn--accent bp-go" data-submit>Lock it in</button>
+              </form>
+              <p class="bp-reads" id="bp-reads" data-reads></p>
+              <div class="bp-reveal" data-reveal hidden>
+                <div class="bp-reveal__top">
+                  <p class="bp-points" data-points></p>
+                  <div class="bp-reveal__facts">
+                    <p class="bp-answer" data-answer></p>
+                    <p class="bp-yours" data-yours></p>
+                  </div>
+                </div>
+                <div class="bp-ruler" data-ruler aria-hidden="true">
+                  <div class="bp-ruler__track"></div>
+                  <span class="bp-ruler__tick" data-at="0">÷100</span>
+                  <span class="bp-ruler__tick" data-at="25">÷10</span>
+                  <span class="bp-ruler__tick bp-ruler__tick--mid" data-at="50"></span>
+                  <span class="bp-ruler__tick" data-at="75">×10</span>
+                  <span class="bp-ruler__tick" data-at="100">×100</span>
+                  <span class="bp-ruler__mark bp-ruler__mark--answer" data-mark-answer><span>Answer</span></span>
+                  <span class="bp-ruler__mark bp-ruler__mark--you" data-mark-you><span>You</span></span>
+                </div>
+                <p class="bp-explain" data-explain></p>
+              </div>
+            </article>
+            <div class="bp-actions" data-next-row hidden>
+              <button type="button" class="btn btn--accent bp-next" data-next></button>
+            </div>
+          </section>
+          <section class="bp-summary" data-summary hidden aria-labelledby="bp-summary-title">
+            <div class="bp-summary__head">
+              <p class="bp-summary__score" data-score></p>
+              <h2 class="bp-summary__title" id="bp-summary-title" data-summary-title tabindex="-1"></h2>
+            </div>
+            <ol class="bp-review" data-review></ol>
+            <div class="bp-actions">
+              <button type="button" class="btn btn--accent" data-again></button>
+              <button type="button" class="btn btn--ghost" data-show-stats>See stats</button>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="../../js/games.js"></script>
+  <script src="../../js/core.js"></script>
+  <script src="../../js/cebear.js"></script>
+  <script src="questions.js"></script>
+  <script src="ballpark-core.js"></script>
+  <script src="ballpark.js"></script>
+</body>
+</html>

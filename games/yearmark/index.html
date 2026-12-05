@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <title>Yearmark | cebear</title>
+  <meta name="description" content="Read the event, name the year. Five moments from history each day, scored by how close you get. A daily game from cebear.">
+  <meta name="theme-color" content="#14102A">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../css/fonts.css">
+  <link rel="stylesheet" href="../../css/tokens.css">
+  <link rel="stylesheet" href="../../css/cebear.css">
+  <link rel="stylesheet" href="../../css/game.css">
+  <link rel="stylesheet" href="yearmark.css">
+  <script src="../../js/theme-boot.js"></script>
+</head>
+<body class="page-game">
+  <a class="skip-link" href="#stage">Skip to the game</a>
+  <div class="app">
+    <nav class="nav" data-nav aria-label="Main"></nav>
+    <div class="main">
+      <main class="game" id="main">
+        <header class="game-head" data-game-head></header>
+        <div class="stage ym-stage" id="stage" data-stage>
+          <div class="ym-top">
+            <ol class="ym-pips" data-pips aria-label="Points for each event"></ol>
+            <p class="ym-total" data-total></p>
+          </div>
+          <section class="ym-play" data-play aria-labelledby="ym-event">
+            <article class="ym-card">
+              <p class="ym-card__count" data-count></p>
+              <p class="ym-card__event" id="ym-event" data-event tabindex="-1"></p>
+              <form class="ym-form" data-form autocomplete="off" novalidate>
+                <div class="ym-entry">
+                  <button type="button" class="btn btn--ghost ym-nudge" data-nudge="-1" aria-label="One year earlier">−</button>
+                  <label class="visually-hidden" for="ym-year">Year</label>
+                  <input class="ym-year" id="ym-year" name="year" type="text" inputmode="numeric" maxlength="4" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-describedby="ym-hint" data-year>
+                  <button type="button" class="btn btn--ghost ym-nudge" data-nudge="1" aria-label="One year later">+</button>
+                  <button type="submit" class="btn btn--accent ym-go" data-submit>Lock it in</button>
+                </div>
+                <div class="ym-slider">
+                  <label class="visually-hidden" for="ym-range">Year slider</label>
+                  <input class="ym-range" id="ym-range" type="range" step="1" data-range>
+                  <div class="ym-ticks" data-ticks aria-hidden="true"></div>
+                </div>
+                <p class="ym-hint" id="ym-hint" data-hint></p>
+              </form>
+              <div class="ym-reveal" data-reveal hidden>
+                <div class="ym-reveal__top">
+                  <p class="ym-points" data-points></p>
+                  <div class="ym-reveal__facts">
+                    <p class="ym-answer" data-answer></p>
+                    <p class="ym-yours" data-yours></p>
+                  </div>
+                </div>
+                <div class="ym-strip" data-strip aria-hidden="true">
+                  <div class="ym-strip__track"></div>
+                  <span class="ym-strip__gap" data-strip-gap></span>
+                  <div data-strip-ticks></div>
+                  <span class="ym-strip__mark ym-strip__mark--answer" data-mark-answer><span data-mark-answer-year></span></span>
+                  <span class="ym-strip__mark ym-strip__mark--you" data-mark-you><span>You</span></span>
+                </div>
+                <p class="ym-explain" data-explain></p>
+              </div>
+            </article>
+            <div class="ym-actions" data-next-row hidden>
+              <button type="button" class="btn btn--accent ym-next" data-next></button>
+            </div>
+          </section>
+          <section class="ym-summary" data-summary hidden aria-labelledby="ym-summary-title">
+            <div class="ym-summary__head">
+              <p class="ym-summary__score" data-score></p>
+              <h2 class="ym-summary__title" id="ym-summary-title" data-summary-title tabindex="-1"></h2>
+            </div>
+            <ol class="ym-review" data-review></ol>
+            <div class="ym-actions">
+              <button type="button" class="btn btn--accent" data-again></button>
+              <button type="button" class="btn btn--ghost" data-show-stats>See stats</button>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="../../js/games.js"></script>
+  <script src="../../js/core.js"></script>
+  <script src="../../js/cebear.js"></script>
+  <script src="events.js"></script>
+  <script src="yearmark-core.js"></script>
+  <script src="yearmark.js"></script>
+</body>
+</html>

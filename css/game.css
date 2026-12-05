@@ -1,0 +1,475 @@
+/* ==========================================================================
+   cebear: shared game page frame
+   Every game page uses this: a header with the game's name, Daily/Practice
+   switch, and tools, then a stage that fills the rest of the screen. The
+   page itself never scrolls; each game sizes its board to fit the stage.
+   ========================================================================== */
+
+.page-game {
+  overflow: hidden;
+}
+
+.page-game .app,
+.page-game .main {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+}
+
+.page-game .site-foot {
+  display: none;
+}
+
+/* A page left where a game used to be (its game was replaced): just a
+   note and a link, centered. */
+.page-moved {
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  place-items: center;
+  padding: var(--sp-4);
+}
+
+.game {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* ---------- Header ---------- */
+
+.game-head {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: var(--head-h);
+  padding: 10px clamp(12px, 2vw, 24px);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.game-head__id {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.game-head__glyph {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: var(--r);
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 6px 22px -6px var(--accent);
+}
+
+.game-head__glyph .icon {
+  width: 24px;
+  height: 24px;
+}
+
+.game-head__titles {
+  min-width: 0;
+}
+
+.game-head__name {
+  overflow: hidden;
+  font-size: var(--fs-lg);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.game-head__label {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-head__modes {
+  flex: none;
+}
+
+.game-head__tools {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.tool-btn__text {
+  white-space: nowrap;
+}
+
+/* Game actions | Give up | Help and stats, split by thin rules. */
+.tool-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tool-group + .tool-group {
+  padding-left: var(--sp-2);
+  border-left: 1px solid var(--line);
+}
+
+/* Progress through today's puzzle, along the bottom edge of the header. */
+.game-progress {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 3px;
+  overflow: hidden;
+  background: transparent;
+  pointer-events: none;
+}
+
+.game-progress__fill {
+  display: block;
+  width: var(--pct, 0%);
+  height: 100%;
+  border-radius: 0 var(--r-pill) var(--r-pill) 0;
+  background: var(--accent, var(--primary));
+  transition: width var(--dur-slow) var(--ease);
+}
+
+/* Shown in place of the board while a timed game is paused. */
+.pause-cover {
+  flex: none;
+}
+
+.pause-cover__title {
+  font-family: var(--font-head);
+  font-size: var(--fs-xl);
+  font-weight: 800;
+}
+
+/* Focus mode: the sidebar steps aside on game pages (not on phones,
+   where the bottom bar is the only way around). */
+@media (min-width: 720px) {
+  :root[data-focus="on"] .page-game .app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :root[data-focus="on"] .page-game .nav {
+    display: none;
+  }
+}
+
+@media (max-width: 719px) {
+  .game-head__focus {
+    display: none;
+  }
+}
+
+.icon-btn[aria-pressed="true"] {
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+/* Settings > Hide timer: the clock keeps running, it just isn't shown. */
+:root[data-hide-timer="on"] .timer {
+  display: none;
+}
+
+/* ---------- Stage ---------- */
+
+.stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 0;
+  padding: 14px clamp(12px, 2vw, 28px) var(--sp-4);
+}
+
+/* A loading or error message in place of a game */
+.stage-message {
+  display: grid;
+  place-items: center;
+  gap: var(--sp-4);
+  margin: auto;
+  max-width: 420px;
+  padding: var(--sp-6);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  text-align: center;
+}
+
+.stage-message p {
+  color: var(--muted);
+}
+
+/* A row of game controls under or beside the board */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-2);
+}
+
+/* Small status line (mistakes left, hint, timer) */
+.status-line {
+  min-height: 22px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.status-line strong {
+  color: var(--text);
+}
+
+.timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-head);
+  font-size: var(--fs-md);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer .icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- On-screen keyboard ---------- */
+
+.kbd {
+  --key-h: 56px;
+  display: grid;
+  flex: none;
+  gap: 7px;
+  width: min(100%, 520px);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.kbd__row {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.kbd__spacer {
+  flex: 0.5 1 0;
+}
+
+.kbd__key {
+  display: grid;
+  flex: 1 1 0;
+  place-items: center;
+  min-width: 0;
+  height: var(--key-h);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--key);
+  color: var(--key-text);
+  font-family: var(--font-head);
+  font-size: 19px;
+  font-weight: 700;
+  text-transform: uppercase;
+  transition: background-color var(--dur) var(--ease), transform var(--dur-fast) var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.kbd__key:hover {
+  background: var(--key-hover);
+}
+
+.kbd__key:active {
+  transform: scale(0.95);
+}
+
+.kbd__key--wide {
+  flex: 1.55 1 0;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
+.kbd__key .icon {
+  width: 24px;
+  height: 24px;
+}
+
+.kbd__key[data-state="hit"] {
+  background: var(--hit);
+  color: var(--on-accent);
+}
+
+.kbd__key[data-state="near"] {
+  background: var(--near);
+  color: var(--on-accent);
+}
+
+.kbd__key[data-state="miss"] {
+  background: var(--miss);
+  color: var(--on-miss);
+  opacity: 0.55;
+}
+
+:root[data-theme="light"] .kbd__key[data-state="miss"] {
+  opacity: 1;
+}
+
+/* ---------- Responsive header ---------- */
+
+@media (max-width: 1023px) {
+  .tool-btn .tool-btn__text {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .tool-btn {
+    width: 42px;
+    justify-content: center;
+    padding: 0;
+  }
+}
+
+@media (max-width: 719px) {
+  :root {
+    --head-h: 56px;
+  }
+
+  .game-head {
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .game-head__glyph {
+    display: none;
+  }
+
+  .game-head__name {
+    font-size: 19px;
+  }
+
+  .game-head__label {
+    font-size: 12px;
+  }
+
+  .game-head__modes button {
+    min-height: 32px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
+  .game-head__tools,
+  .tool-group {
+    gap: 2px;
+  }
+
+  .tool-group + .tool-group {
+    padding-left: 2px;
+  }
+
+  .game-head__tools .icon-btn,
+  .game-head__tools .tool-btn {
+    width: 38px;
+    height: 38px;
+    min-height: 38px;
+    border-color: transparent;
+    background: transparent;
+  }
+
+  .stage {
+    gap: 8px;
+    padding: 8px 8px 10px;
+  }
+
+  .kbd {
+    --key-h: 52px;
+    gap: 6px;
+  }
+
+  .kbd__row {
+    gap: 5px;
+  }
+
+  .kbd__key {
+    border-radius: 8px;
+    font-size: 17px;
+  }
+
+  .kbd__key--wide {
+    font-size: 11px;
+  }
+}
+
+/* Narrow phones: the Daily/Practice switch gets its own row. */
+@media (max-width: 560px) {
+  .game-head {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .game-head__modes {
+    display: flex;
+    order: 3;
+    width: 100%;
+    padding: 3px;
+  }
+
+  .game-head__modes button {
+    flex: 1;
+    min-height: 30px;
+  }
+
+  .game-head__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* Short screens (laptops with browser bars, phones sideways) */
+@media (max-height: 700px) {
+  .kbd {
+    --key-h: 48px;
+    gap: 6px;
+  }
+}
+
+@media (max-height: 600px) {
+  .kbd {
+    --key-h: 42px;
+    gap: 5px;
+  }
+
+  .stage {
+    gap: 8px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+}

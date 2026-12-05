@@ -78,3 +78,25 @@ test("icons: sizes, opacity, square apple icon, maskable safe zone", () => {
     assert.deepEqual(icons.checkIcon(spec), [], spec.file);
   }
 });
+
+test("layout: safe-area insets and dynamic viewport height", () => {
+  const css = read("css/cebear.css");
+  for (const side of ["top", "right", "bottom", "left"]) {
+    assert.ok(css.includes(`--safe-${side}: env(safe-area-inset-${side}, 0px);`), "inset variable for " + side);
+  }
+  // Every full-height 100vh is followed by its 100dvh replacement.
+  const files = ["css/cebear.css", "css/game.css", "css/modes.css", "css/crossword.css", "404.html"];
+  for (const dir of fs.readdirSync(path.join(ROOT, "games"))) {
+    for (const f of fs.readdirSync(path.join(ROOT, "games", dir))) if (f.endsWith(".css")) files.push("games/" + dir + "/" + f);
+  }
+  for (const f of files) {
+    if (!fs.existsSync(path.join(ROOT, f))) continue;
+    const lines = read(f).split("\n");
+    lines.forEach((line, i) => {
+      const m = /^\s*((?:min-|max-)?height):\s*100vh;/.exec(line);
+      if (m) assert.match(lines[i + 1] || "", new RegExp("^\\s*" + m[1] + ":\\s*100dvh;"), f + ":" + (i + 1) + " has a 100dvh line after 100vh");
+    });
+  }
+  // Pinch zoom stays available.
+  for (const f of ["index.html", "games/hunch/index.html"]) assert.doesNotMatch(read(f), /maximum-scale|user-scalable/);
+});

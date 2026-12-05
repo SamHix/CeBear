@@ -426,7 +426,7 @@ button:disabled {
   .main {
     min-height: 100vh;
     min-height: 100dvh;
-    padding-bottom: calc(var(--bar-h) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(var(--bar-h) + var(--safe-bottom));
   }
 
   .nav {
@@ -438,8 +438,8 @@ button:disabled {
     z-index: 30;
     flex-direction: row;
     align-items: stretch;
-    height: calc(var(--bar-h) + env(safe-area-inset-bottom, 0px));
-    padding: 6px var(--sp-2) calc(6px + env(safe-area-inset-bottom, 0px));
+    height: calc(var(--bar-h) + var(--safe-bottom));
+    padding: 6px var(--sp-2) calc(6px + var(--safe-bottom));
     border-top: 1px solid var(--line);
     border-right: 0;
   }
@@ -1356,4 +1356,121 @@ button:disabled {
   animation-iteration-count: 1 !important;
   transition-duration: 1ms !important;
   scroll-behavior: auto !important;
+}
+
+/* ---------- Installed app: notch, status bar and home indicator ----------
+   Added to a Home Screen, the site runs full screen. The status bar is
+   see-through (black-translucent), so the page draws under it; these
+   insets keep every fixed and sticky piece clear of the status bar, the
+   notch (landscape) and the home indicator. In a normal browser tab the
+   insets are 0 and nothing moves. */
+
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
+/* Sidebar and icon rail: the column grows by the left inset, so the
+   links keep their width. */
+@media (min-width: 720px) {
+  .app {
+    grid-template-columns: calc(var(--nav-w) + var(--safe-left)) minmax(0, 1fr);
+  }
+
+  :root[data-sidebar="rail"] .app {
+    grid-template-columns: calc(var(--nav-rail) + var(--safe-left)) minmax(0, 1fr);
+  }
+
+  .nav {
+    padding-top: calc(var(--sp-4) + var(--safe-top));
+    padding-bottom: calc(var(--sp-3) + var(--safe-bottom));
+    padding-left: calc(var(--sp-3) + var(--safe-left));
+  }
+
+  :root[data-sidebar="rail"] .nav {
+    padding-top: calc(var(--sp-3) + var(--safe-top));
+    padding-bottom: calc(10px + var(--safe-bottom));
+    padding-left: calc(10px + var(--safe-left));
+  }
+
+  .main {
+    padding-top: var(--safe-top);
+    padding-right: var(--safe-right);
+    padding-bottom: var(--safe-bottom);
+  }
+
+  /* Focus mode hides the sidebar, so the page takes the left inset. */
+  :root[data-focus="on"] .page-game .main {
+    padding-left: var(--safe-left);
+  }
+}
+
+/* Phones: the bottom bar already clears the home indicator. */
+@media (max-width: 719px) {
+  .main {
+    padding-top: var(--safe-top);
+    padding-right: var(--safe-right);
+    padding-left: var(--safe-left);
+  }
+
+  .nav {
+    padding-right: calc(var(--sp-2) + var(--safe-right));
+    padding-left: calc(var(--sp-2) + var(--safe-left));
+  }
+}
+
+.toasts {
+  top: calc(18px + var(--safe-top));
+}
+
+.skip-link:focus {
+  top: calc(var(--sp-3) + var(--safe-top));
+  left: calc(var(--sp-4) + var(--safe-left));
+}
+
+/* Dialogs center inside the safe area. */
+.modal {
+  inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  width: min(480px, calc(100% - var(--sp-5) - var(--safe-left) - var(--safe-right)));
+  max-height: calc(100% - var(--sp-5) - var(--safe-top) - var(--safe-bottom));
+}
+
+.modal--wide {
+  width: min(620px, calc(100% - var(--sp-5) - var(--safe-left) - var(--safe-right)));
+}
+
+/* ---------- Installed app: touch ----------
+   No rubber-band scrolling of the whole app, no grey flash on tap, and no
+   double-tap zoom on buttons (pinch zoom still works everywhere). On touch
+   screens, a long press on the game doesn't select text or open the
+   copy menu; text fields stay selectable. Zero specificity (:where), so
+   any game's own touch rules still win. */
+
+html,
+body {
+  overscroll-behavior: none;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(button, [role="button"], .btn, .icon-btn, .nav__link, summary, label) {
+  touch-action: manipulation;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  :where(.page-game) :where(.stage, .game-head) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  :where(.page-game) :where(.stage, .game-head) :where(input, textarea, select, [contenteditable="true"]) {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
 }

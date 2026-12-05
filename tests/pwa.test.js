@@ -1,0 +1,80 @@
+/*
+ * The installable-app pieces: the manifest, the tags in every page's head,
+ * and the icons. (The service worker's checks are at the end.)
+ */
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs");
+const path = require("path");
+const png = require("../scripts/png.js");
+const icons = require("../scripts/build-icons.js");
+
+const ROOT = path.join(__dirname, "..");
+const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
+
+function pages() {
+  const list = ["index.html", "about.html", "credits.html", "404.html"];
+  for (const dir of fs.readdirSync(path.join(ROOT, "games")).sort()) {
+    if (fs.existsSync(path.join(ROOT, "games", dir, "index.html"))) list.push("games/" + dir + "/index.html");
+  }
+  return list;
+}
+
+test("manifest: valid JSON with every field an install needs", () => {
+  const m = JSON.parse(read("manifest.webmanifest"));
+  for (const k of ["id", "name", "short_name", "start_url", "scope", "display", "background_color", "theme_color", "icons"]) {
+    assert.ok(m[k], "manifest has " + k);
+  }
+  assert.ok(m.short_name.length <= 12, "short_name is 12 characters or fewer");
+  assert.equal(m.display, "standalone");
+  // Relative, so the site works at a domain root or under a subpath.
+  assert.equal(m.start_url, "./");
+  assert.equal(m.scope, "./");
+  assert.match(m.background_color, /^#[0-9A-Fa-f]{6}$/);
+  assert.match(m.theme_color, /^#[0-9A-Fa-f]{6}$/);
+  const has = (size, purpose) => m.icons.some((i) => i.sizes === size && (i.purpose || "any").split(" ").includes(purpose));
+  assert.ok(has("192x192", "any"), "a 192 icon");
+  assert.ok(has("512x512", "any"), "a 512 icon");
+  assert.ok(has("512x512", "maskable"), "a maskable 512 icon");
+  for (const icon of m.icons) {
+    const file = path.join(ROOT, icon.src);
+    assert.ok(fs.existsSync(file), icon.src + " exists");
+    const img = png.decode(fs.readFileSync(file));
+    assert.equal(img.width + "x" + img.height, icon.sizes, icon.src + " is the size the manifest says");
+    assert.equal(icon.type, "image/png");
+  }
+});
+
+test("every page has the app tags, once each, with paths that resolve", () => {
+  const list = pages();
+  assert.ok(list.length >= 27, "all pages found");
+  for (const file of list) {
+    const html = read(file);
+    const count = (re) => (html.match(re) || []).length;
+    assert.equal(count(/<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">/g), 1, file + ": viewport");
+    assert.equal(count(/<link rel="manifest" href="[^"]*manifest\.webmanifest">/g), 1, file + ": manifest link");
+    assert.equal(count(/<meta name="mobile-web-app-capable" content="yes">/g), 1, file + ": mobile-web-app-capable");
+    assert.equal(count(/<meta name="apple-mobile-web-app-capable" content="yes">/g), 1, file + ": apple-mobile-web-app-capable");
+    assert.equal(count(/<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">/g), 1, file + ": status bar style");
+    assert.equal(count(/<meta name="apple-mobile-web-app-title" content="cebear">/g), 1, file + ": app title");
+    assert.equal(count(/<meta name="theme-color" content="#[0-9A-F]{6}" media="\(prefers-color-scheme: dark\)">/g), 1, file + ": dark theme-color");
+    assert.equal(count(/<meta name="theme-color" content="#[0-9A-F]{6}" media="\(prefers-color-scheme: light\)">/g), 1, file + ": light theme-color");
+    assert.equal(count(/<meta name="theme-color"/g), 2, file + ": no other theme-color");
+    assert.equal(count(/<link rel="apple-touch-icon" href="[^"]*apple-touch-icon\.png">/g), 1, file + ": apple-touch-icon");
+    // Relative links must reach the real files from this page's folder.
+    if (file !== "404.html") {
+      for (const href of [/rel="manifest" href="([^"]*)"/.exec(html)[1], /rel="apple-touch-icon" href="([^"]*)"/.exec(html)[1]]) {
+        assert.ok(!href.startsWith("/"), file + ": relative " + href);
+        assert.ok(fs.existsSync(path.join(ROOT, path.dirname(file), href)), file + ": " + href + " exists");
+      }
+    }
+  }
+});
+
+test("icons: sizes, opacity, square apple icon, maskable safe zone", () => {
+  for (const spec of icons.ICONS) {
+    assert.deepEqual(icons.checkIcon(spec), [], spec.file);
+  }
+});

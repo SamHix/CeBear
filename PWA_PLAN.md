@@ -64,7 +64,7 @@ There is no safe-area padding at the top, left or right yet. The status bar and 
 
 1. **Manifest:** `manifest.webmanifest` at the root.
 2. **Head tags:** `scripts/pwa-head.js` adds the tags to every HTML file. Running it again changes nothing.
-3. **Icons:** `assets/icons/icon.svg` is the single source. `scripts/build-icons.js` renders the PNGs with the machine's Playwright Chromium, the same way the repo's browser checks run, so no package is added. It then reads each PNG back with Node's `zlib` and checks its size and opacity.
+3. **Icons:** `assets/favicon.svg`, the bear logo, is the single source; the script takes off its tile and places the bear on each icon's background. `scripts/build-icons.js` renders the PNGs with the machine's Playwright Chromium, the same way the repo's browser checks run, so no package is added. It then reads each PNG back with Node's `zlib` and checks its size and opacity.
 4. **Safe areas and layout:** inset padding on the elements in (d), touch and selection CSS on the game stage only, and `404.html` gets `100dvh`.
 5. **Service worker:**
    - `sw.js` is hand-written. Its precache list and version are filled in by `scripts/build-sw.js`, with the version taken from a hash of every file's contents, so any change to a file changes the cache name.
@@ -81,8 +81,8 @@ There is no safe-area padding at the top, left or right yet. The status bar and 
 
 - **New:**
   - `manifest.webmanifest`, `sw.js`;
-  - `assets/icons/icon.svg`, `assets/icons/icon-maskable.svg`, `assets/icons/apple-touch-icon.png`, `assets/icons/icon-192.png`, `assets/icons/icon-512.png`, `assets/icons/icon-maskable-512.png`;
-  - `scripts/build-icons.js`, `scripts/pwa-head.js`, `scripts/build-sw.js`;
+  - `assets/icons/apple-touch-icon.png`, `assets/icons/icon-192.png`, `assets/icons/icon-512.png`, `assets/icons/icon-maskable-512.png`;
+  - `scripts/build-icons.js`, `scripts/png.js` (PNG reader and writer for the icon checks), `scripts/pwa-head.js`, `scripts/build-sw.js`;
   - `tests/pwa.test.js`;
   - `PWA_PLAN.md`.
 - **Changed:**

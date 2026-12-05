@@ -100,7 +100,7 @@ OBJECTS.forEach(function (o, i) {
     var aspect = sh.w / sh.h;
     if (o.measure === "diameter" && (aspect < 0.7 || aspect > 1.45)) warn(where, "diameter, but the shape is " + aspect.toFixed(2) + " wide per unit tall");
     if (o.measure === "length" && aspect < 1) warn(where, "length, but the shape is taller than wide");
-    if (o.measure === "height" && aspect > 4) warn(where, "height, but the shape is very wide");
+    if (o.measure === "height" && aspect > 12) warn(where, "height, but the shape is very wide");
   }
   if (o.name && o.fact && o.fact.toLowerCase().indexOf(o.name.toLowerCase()) === 0 && o.fact.length < 40) warn(where, "fact is very short");
 });

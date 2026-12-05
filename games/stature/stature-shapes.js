@@ -1611,5 +1611,162 @@
   def("usb-c", 8.25, 2.4, [fill(rect(0, 0, 8.25, 2.4, 1.2)), detail(rect(1.4, 0.85, 5.45, 0.7, 0.3))]);
   def("audio-plug", 3.5, 16, [fill(path("M0 0 L3.5 0 L3.5 12.8 C3.5 14.2 2.8 15.2 2.2 15.6 C1.95 15.85 1.75 16 1.75 16 C1.75 16 1.55 15.85 1.3 15.6 C0.7 15.2 0 14.2 0 12.8 Z")), detail(rect(0, 6.4, 3.5, 0.5), rect(0, 9.8, 3.5, 0.5), rect(0, 12.2, 3.5, 0.4))]);
 
+  // ==========================================================================
+  // More around the house, meters unless noted.
+  // ==========================================================================
+
+  // A flat TV on its stand, face on: the screen's width is measured.
+  def("tv", 1.2176, 0.78, [fill(rect(0, 0.08, 1.2176, 0.7, 0.01), rect(0.5, 0, 0.2176, 0.03, 0.01), rect(0.58, 0.02, 0.06, 0.08)), detail(rect(0.012, 0.092, 1.1936, 0.676)), dline(0.008, open(0.1, 0.62, 0.35, 0.72))]);
+
+  // A bed from the foot end: headboard, mattress, pillows.
+  def("bed", 1.93, 1.2, [fill(rect(0, 0, 1.93, 0.62, 0.04), rect(0.05, 0.62, 1.83, 0.58, 0.04)), detail(rect(0, 0.46, 1.93, 0.04), rect(0.2, 0.66, 0.66, 0.2, 0.08), rect(1.07, 0.66, 0.66, 0.2, 0.08))]);
+
+  // A kitchen counter with cupboards: floor to worktop.
+  def("counter", 1.2, 0.914, [fill(rect(0, 0, 1.2, 0.876), rect(0, 0.876, 1.2, 0.038, 0.005)), detail(rect(0.04, 0.1, 0.54, 0.6, 0.01), rect(0.62, 0.1, 0.54, 0.6, 0.01), rect(0.04, 0.73, 1.12, 0.12, 0.01), rect(0.5, 0.4, 0.04, 0.12, 0.01), rect(0.66, 0.4, 0.04, 0.12, 0.01))]);
+
+  // A puzzle cube face on, millimeters.
+  (function () {
+    var tiles = [];
+    for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) if ((i + j) % 2 === 0) tiles.push(rect(2.5 + i * 17.7, 2.5 + j * 17.7, 16.3, 16.3, 2));
+    def("puzzle-cube", 57, 57, [fill(rect(0, 0, 57, 57, 3.5)), detail.apply(null, tiles)]);
+  })();
+
+  // A wine bottle standing up, millimeters.
+  def("wine-bottle", 76, 300, [fill(path("M6 0 L70 0 C74 0 76 3 76 8 L76 190 C76 215 52 225 46 240 L46 300 L30 300 L30 240 C24 225 0 215 0 190 L0 8 C0 3 2 0 6 0 Z")), detail(rect(0, 70, 76, 80), rect(29.5, 280, 17, 20))]);
+
+  // A violin lying down: scroll, neck, body. Meters.
+  def("violin", 0.59, 0.21, [
+    fill(path("M0.17 0.105 C0.17 0.04 0.2 0.0 0.25 0.0 C0.29 0.0 0.31 0.03 0.33 0.05 C0.35 0.06 0.37 0.06 0.39 0.05 C0.41 0.03 0.44 0.01 0.48 0.01 C0.53 0.01 0.555 0.05 0.555 0.105 C0.555 0.16 0.53 0.2 0.48 0.2 C0.44 0.2 0.41 0.18 0.39 0.16 C0.37 0.15 0.35 0.15 0.33 0.16 C0.31 0.18 0.29 0.21 0.25 0.21 C0.2 0.21 0.17 0.17 0.17 0.105 Z"),
+      rect(0.03, 0.093, 0.16, 0.024, 0.01), circle(0.018, 0.105, 0.018), rect(0.555, 0.098, 0.035, 0.014, 0.005)),
+    detail(path("M0.33 0.07 C0.335 0.085 0.335 0.09 0.33 0.1 Z"), rect(0.34, 0.06, 0.004, 0.03), rect(0.34, 0.12, 0.004, 0.03)),
+    dline(0.002, open(0.04, 0.1, 0.56, 0.1), open(0.04, 0.11, 0.56, 0.11))
+  ]);
+
+  // A banknote, millimeters.
+  def("banknote", 156, 66.3, [fill(rect(0, 0, 156, 66.3, 1)), detail(ring(78, 33.15, 20, 24, 2), rect(10, 8, 30, 6, 1), rect(116, 52, 30, 6, 1), circle(135, 20, 7), circle(21, 46, 7))]);
+
+  // A square sticky note with its curl, millimeters.
+  def("sticky-note", 76.2, 76.2, [fill(path("M0 0 L76.2 0 L76.2 66 C70 72 66 76.2 60 76.2 L0 76.2 Z")), detail(rect(0, 64, 76.2, 1.2)), dline(1.4, open(10, 50, 60, 50), open(10, 38, 66, 38), open(10, 26, 46, 26))]);
+
+  // A dining table from the side.
+  def("table", 1.6, 0.76, [fill(rect(0, 0.72, 1.6, 0.04, 0.01), rect(0.06, 0, 0.06, 0.72), rect(1.48, 0, 0.06, 0.72), rect(0.06, 0.64, 1.48, 0.08))]);
+
+  // A stop sign on its post: the octagon's width is measured.
+  (function () {
+    var w = 0.762, a = w / (1 + Math.SQRT2), cx = w / 2, cy = 2.1 - w / 2;
+    var o = [];
+    for (var i = 0; i < 8; i++) { var q = onCircle(cx, cy, w / 2 / Math.cos(Math.PI / 8), 22.5 + i * 45); o.push(q[0], q[1]); }
+    def("stop-sign", w, 2.1, [fill(poly.apply(null, o), rect(cx - 0.03, 0, 0.06, cy)), detail(ring(cx, cy, 0.34, 0.34, 0.018)), dline(0.03, open(0.14, cy, 0.62, cy))]);
+  })();
+
+  // A red telephone box.
+  def("phone-box", 0.91, 2.51, [
+    fill(rect(0, 0, 0.91, 2.25, 0.02), path("M0 2.25 L0.91 2.25 L0.91 2.32 C0.91 2.45 0.7 2.51 0.455 2.51 C0.21 2.51 0 2.45 0 2.32 Z")),
+    detail(rect(0.1, 2.1, 0.71, 0.1, 0.02)),
+    dline(0.02, open(0.12, 0.4, 0.79, 0.4), open(0.12, 0.75, 0.79, 0.75), open(0.12, 1.1, 0.79, 1.1), open(0.12, 1.45, 0.79, 1.45), open(0.12, 1.8, 0.79, 1.8), open(0.335, 0.2, 0.335, 2.0), open(0.575, 0.2, 0.575, 2.0))
+  ]);
+
+  // A traffic cone with its base.
+  def("cone", 0.38, 0.71, [fill(rect(0, 0, 0.38, 0.03, 0.01), poly(0.04, 0.03, 0.34, 0.03, 0.21, 0.71, 0.17, 0.71)), detail(poly(0.106, 0.32, 0.274, 0.32, 0.256, 0.42, 0.124, 0.42), poly(0.148, 0.53, 0.232, 0.53, 0.22, 0.6, 0.16, 0.6))]);
+
+  // A playing card standing up, millimeters.
+  def("playing-card", 63.5, 88.9, [fill(rect(0, 0, 63.5, 88.9, 3.5)), detail(path("M31.75 30 C24 40 20 45 20 50 C20 55 25 58 31.75 53 C38.5 58 43.5 55 43.5 50 C43.5 45 39.5 40 31.75 30 Z"), rect(6, 76, 5, 7, 1), rect(52.5, 6, 5, 7, 1))]);
+
+  // A glass marble, millimeters.
+  def("marble", 16, 16, [fill(circle(8, 8, 8)), detail(path("M3 9 C5 12 7 6 10 9 C12 11 13 8 13 7 C11 9 9 5 6 7 C5 8 4 8 3 9 Z"), circle(5, 11.5, 1.2))]);
+
+  // ==========================================================================
+  // More tools, meters unless noted.
+  // ==========================================================================
+
+  // A precut wall stud standing on end.
+  def("stud", 0.0889, 2.353, [fill(rect(0, 0, 0.0889, 2.353)), dline(0.004, curve(0.03, 0.05, 0.034, 0.9, 0.028, 1.6, 0.032, 2.3), curve(0.06, 0.05, 0.056, 0.8, 0.062, 1.5, 0.058, 2.3))]);
+
+  // A steel oil drum standing up.
+  def("drum", 0.572, 0.876, [fill(rect(0.01, 0, 0.552, 0.876, 0.02), rect(0, 0.28, 0.572, 0.03, 0.01), rect(0, 0.57, 0.572, 0.03, 0.01), rect(0, 0, 0.572, 0.025, 0.01), rect(0, 0.851, 0.572, 0.025, 0.01)), detail(rect(0.03, 0.04, 0.512, 0.02))]);
+
+  // A paint roller: the cover's width is measured. mm.
+  def("roller", 228.6, 260, [fill(rect(0, 200, 228.6, 60, 20)), line(9, open(224, 225, 224, 150, 120, 110, 120, 70)), fill(rect(108, 0, 24, 75, 10)), detail(rect(20, 214, 188, 3), rect(20, 243, 188, 3))]);
+
+  // A short length of scaffold tube, end on: its outer diameter is
+  // measured. mm.
+  def("scaffold-tube", 48.3, 48.3, [fill(ring(24.15, 24.15, 24.15, 24.15, 4)), detail(ring(24.15, 24.15, 18, 18, 1.2))]);
+
+  // ==========================================================================
+  // More sport, meters unless noted.
+  // ==========================================================================
+
+  // A table tennis table from the side, its net standing up.
+  def("tt-table", 2.74, 0.9125, [fill(rect(0, 0.735, 2.74, 0.025), rect(1.365, 0.76, 0.01, 0.1525), rect(0.2, 0, 0.05, 0.735), rect(2.49, 0, 0.05, 0.735), rect(0.2, 0.3, 2.34, 0.03)), detail(rect(0, 0.742, 2.74, 0.006))]);
+
+  // An American football lying down, millimeters.
+  def("gridiron-ball", 280, 172, [fill(path("M0 86 C40 30 90 0 140 0 C190 0 240 30 280 86 C240 142 190 172 140 172 C90 172 40 142 0 86 Z")), dline(4, open(90, 120, 190, 120), open(105, 112, 105, 128), open(125, 112, 125, 128), open(145, 112, 145, 128), open(165, 112, 165, 128)), detail(rect(30, 74, 14, 24, 4), rect(236, 74, 14, 24, 4))]);
+
+  // A hurdle from the side.
+  def("hurdle", 0.7, 1.067, [fill(rect(0.32, 0.997, 0.06, 0.07, 0.01), rect(0.33, 0, 0.04, 1.0), rect(0, 0, 0.7, 0.04, 0.02)), detail(rect(0.32, 1.02, 0.06, 0.02))]);
+
+  // A sumo ring from above: the straw bales' circle and the start lines.
+  def("dohyo", 4.55, 4.55, [fill(ring(2.275, 2.275, 2.275, 2.275, 0.12)), dline(0.05, open(1.6, 1.95, 1.6, 2.6), open(2.95, 1.95, 2.95, 2.6))]);
+
+  // A chess king, millimeters.
+  def("chess-king", 50, 95, [fill(rect(0, 0, 50, 8, 3), path("M5 8 L45 8 C42 14 36 18 34 30 L32 62 L39 66 L39 70 L11 70 L11 66 L18 62 L16 30 C14 18 8 14 5 8 Z"), path("M12 70 L38 70 C38 78 32 82 25 82 C18 82 12 78 12 70 Z"), rect(23, 82, 4, 13), rect(19, 88, 12, 3.5)), detail(rect(11, 66, 28, 2))]);
+
+  // A bowling lane from above, foul line to head pin.
+  field("lane", 18.29, 1.06, [open(4.6, 0.25, 4.9, 0.53, 4.6, 0.81), open(0, 0.53, 0.3, 0.53)]);
+
+  // An ice hockey rink from above.
+  def("rink", 60.96, 25.9, [
+    fill(path("M8.5 0 L52.46 0 C57.2 0 60.96 3.8 60.96 8.5 L60.96 17.4 C60.96 22.1 57.2 25.9 52.46 25.9 L8.5 25.9 C3.8 25.9 0 22.1 0 17.4 L0 8.5 C0 3.8 3.8 0 8.5 0 Z")),
+    dline(0.3, open(30.48, 0, 30.48, 25.9), open(22.86, 0, 22.86, 25.9), open(38.1, 0, 38.1, 25.9), open(3.35, 0.8, 3.35, 25.1), open(57.61, 0.8, 57.61, 25.1)),
+    detail(ring(30.48, 12.95, 4.57, 4.57, 0.3), ring(9.45, 6.4, 4.57, 4.57, 0.3), ring(9.45, 19.5, 4.57, 4.57, 0.3), ring(51.51, 6.4, 4.57, 4.57, 0.3), ring(51.51, 19.5, 4.57, 4.57, 0.3))
+  ]);
+
+  // A skateboard from the side.
+  def("skateboard", 0.8, 0.096, [fill(path("M0 0.095 C0.03 0.1 0.08 0.085 0.12 0.06 L0.68 0.06 C0.72 0.085 0.77 0.1 0.8 0.095 L0.8 0.085 C0.77 0.088 0.72 0.073 0.68 0.05 L0.12 0.05 C0.08 0.073 0.03 0.088 0 0.085 Z"), rect(0.16, 0.035, 0.07, 0.017, 0.005), rect(0.57, 0.035, 0.07, 0.017, 0.005), circle(0.175, 0.027, 0.027), circle(0.215, 0.027, 0.027), circle(0.585, 0.027, 0.027), circle(0.625, 0.027, 0.027))]);
+
+  // A golf tee, millimeters.
+  def("tee", 12, 54, [fill(path("M0 54 L12 54 C12 51 9 48 7.5 46 L7 6 L6 0 L5 6 L4.5 46 C3 48 0 51 0 54 Z"))]);
+
+  // Balls with holes or numbers, millimeters.
+  def("pool-ball", 57.15, 57.15, [fill(circle(28.575, 28.575, 28.575)), detail(circle(28.575, 30, 11)), dline(2.2, open(26.5, 25, 26.5, 35, 30.5, 35))]);
+  def("bowling-ball", 218, 218, [fill(circle(109, 109, 109)), detail(circle(90, 150, 11), circle(128, 150, 11), circle(109, 100, 13))]);
+
+  // Cricket stumps with their bails.
+  def("stumps", 0.2286, 0.724, [fill(rect(0, 0, 0.038, 0.711, 0.019), rect(0.0953, 0, 0.038, 0.711, 0.019), rect(0.1906, 0, 0.038, 0.711, 0.019), rect(0.01, 0.711, 0.104, 0.013, 0.006), rect(0.115, 0.711, 0.104, 0.013, 0.006))]);
+
+  // A tennis net from the side of the court.
+  def("tennis-net", 12.8, 1.07, [fill(rect(0, 0, 0.1, 1.07), rect(12.7, 0, 0.1, 1.07), path("M0.1 1.03 C3 0.96 5 0.92 6.4 0.914 C7.8 0.92 9.8 0.96 12.7 1.03 L12.7 1.0 C9.8 0.93 7.8 0.89 6.4 0.884 C5 0.89 3 0.93 0.1 1.0 Z")), dline(0.02, open(0.6, 0.05, 0.6, 1.0), open(1.6, 0.05, 1.6, 0.97), open(2.6, 0.05, 2.6, 0.95), open(3.6, 0.05, 3.6, 0.94), open(4.6, 0.05, 4.6, 0.92), open(5.6, 0.05, 5.6, 0.91), open(7.2, 0.05, 7.2, 0.91), open(8.2, 0.05, 8.2, 0.92), open(9.2, 0.05, 9.2, 0.94), open(10.2, 0.05, 10.2, 0.95), open(11.2, 0.05, 11.2, 0.97), open(12.2, 0.05, 12.2, 1.0), open(0.1, 0.3, 12.7, 0.3), open(0.1, 0.6, 12.7, 0.6))]);
+
+  // A flying disc from the side, millimeters.
+  def("disc", 273, 32, [fill(path("M0 6 C0 22 30 32 136.5 32 C243 32 273 22 273 6 L266 0 C250 10 200 14 136.5 14 C73 14 23 10 7 0 Z"))]);
+
+  // A discus from the side, millimeters.
+  def("discus", 220, 46, [fill(path("M0 21 C30 8 70 0 110 0 C150 0 190 8 220 21 L220 25 C190 38 150 46 110 46 C70 46 30 38 0 25 Z")), detail(rect(80, 20, 60, 6, 3))]);
+
+  // A curling stone with its handle, millimeters.
+  def("curling-stone", 291, 160, [fill(path("M20 0 L271 0 C285 0 291 12 291 40 L291 80 C291 105 270 115 245 115 L46 115 C21 115 0 105 0 80 L0 40 C0 12 6 0 20 0 Z"), rect(120, 115, 30, 20, 4), rect(110, 135, 140, 25, 12)), detail(rect(0, 55, 291, 10))]);
+
+  // Smaller courts, seen from above.
+  field("badminton-court", 13.4, 6.1, [poly(0, 0, 13.4, 0, 13.4, 6.1, 0, 6.1), open(6.7, -0.1, 6.7, 6.2), open(4.72, 0, 4.72, 6.1), open(8.68, 0, 8.68, 6.1), open(0, 0.46, 13.4, 0.46), open(0, 5.64, 13.4, 5.64), open(0, 3.05, 4.72, 3.05), open(8.68, 3.05, 13.4, 3.05), open(0.76, 0, 0.76, 6.1), open(12.64, 0, 12.64, 6.1)]);
+  field("volleyball-court", 18, 9, [open(9, 0, 9, 9), open(6, 0, 6, 9), open(12, 0, 12, 9)]);
+
+  // Goals of other sports, from the front.
+  def("hockey-goal", 1.95, 1.28, [fill(rect(0, 0, 0.06, 1.28), rect(1.89, 0, 0.06, 1.28), rect(0, 1.22, 1.95, 0.06)), dline(0.012, open(0.06, 0.3, 1.89, 0.3), open(0.06, 0.6, 1.89, 0.6), open(0.06, 0.9, 1.89, 0.9), open(0.4, 0, 0.4, 1.22), open(0.8, 0, 0.8, 1.22), open(1.2, 0, 1.2, 1.22), open(1.6, 0, 1.6, 1.22))]);
+  // An Olympic medal on its ribbon, millimeters.
+  def("medal", 85, 150, [fill(circle(42.5, 42.5, 42.5), poly(30, 80, 55, 80, 70, 150, 15, 150)), detail(ring(42.5, 42.5, 34, 34, 2), path("M42.5 26 L47 38 L60 38 L49.5 46 L53.5 59 L42.5 51 L31.5 59 L35.5 46 L25 38 L38 38 Z"))]);
+
+  // A tortilla seen from above, millimeters.
+  def("tortilla", 152.4, 152.4, [fill(circle(76.2, 76.2, 76.2)), detail(circle(40, 90, 6), circle(95, 110, 5), circle(110, 60, 7), circle(60, 45, 5), circle(80, 80, 4))]);
+
+  // An ostrich eye from the side, millimeters.
+  def("ostrich-eye", 50, 50, [fill(circle(25, 25, 25)), detail(circle(30, 27, 11)), fill(circle(31, 27, 6)), detail(circle(28, 31, 2))]);
+
+  // A monster truck tire on its edge, meters.
+  (function () {
+    var lugs = [];
+    for (var i = 0; i < 24; i++) { var a = onCircle(0.84, 0.84, 0.76, i * 15), b = onCircle(0.84, 0.84, 0.84, i * 15 + 4); lugs.push(open(a[0], a[1], b[0], b[1])); }
+    def("big-tire", 1.68, 1.68, [fill(ring(0.84, 0.84, 0.84, 0.84, 0.44)), fill(circle(0.84, 0.84, 0.34)), detail(circle(0.84, 0.84, 0.28), circle(0.84, 0.84, 0.06)), dline.apply(null, [0.025].concat(lugs))]);
+  })();
+
   return lib;
 });

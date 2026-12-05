@@ -5,6 +5,8 @@ Run `npm test` first, then the validators (`npm run validate:budge`,
 `bearings:check`, `stature:check`, and `ballpark:check`); each should end
 with a line saying everything checks out. `npm run stature:play` plays
 Stature in a browser; start `python3 -m http.server 8123` first.
+`npm run pwa:check` runs the installable-app checks in a browser (it starts
+its own server).
 Then go through this list by hand on a Chromebook at
 its normal size (1366x768) and, if you can, on a 1920x1080 screen and a
 phone. Open Chrome's console (Ctrl+Shift+J) and keep it open: it should stay
@@ -267,3 +269,49 @@ games end with a score instead of a win or loss, and Snug has no hints.
 - [ ] **Resize:** turn a tablet, or drag a desktop window narrow and back,
       mid-game. The board resizes and nothing is lost. A Snug drag in
       progress is cancelled cleanly if the window loses focus.
+
+## Installed app
+
+These need the site hosted over HTTPS and a real device. The emulated
+versions are in `npm run pwa:check`.
+
+**iPhone and iPad:**
+
+- [ ] In Safari, the home page shows "Play cebear like an app" with the
+      Share steps. Closing it keeps it closed after a reload. Game pages
+      don't show it.
+- [ ] Share > Add to Home Screen offers the name "cebear" and the bear
+      icon, square with no white edge (iOS rounds the corners). Open as
+      Web App is on if iOS asks.
+- [ ] Opened from the Home Screen: no Safari bars. The clock and battery
+      are readable in the dark theme and in the light theme (a dark strip
+      sits behind them). Nothing is hidden by the notch, the Dynamic
+      Island or the home indicator, upright or sideways.
+- [ ] The bottom bar sits above the home indicator, and every tab works.
+      Every page has a way back to Home.
+- [ ] A long press on a game board shows no copy or look-up menu. Text
+      boxes (your name, Ballpark's answer) still select and paste.
+      Pinch zoom still works.
+- [ ] Turn on Airplane Mode and open the app from the Home Screen: every
+      game opens and plays, and progress is kept.
+- [ ] The app's progress starts fresh (iOS keeps it apart from Safari's).
+
+**Chromebook:**
+
+- [ ] Chrome's address bar shows the install icon, and **Settings** in
+      cebear shows **Install app**. Either one installs it. Install app
+      goes away once it's installed.
+- [ ] The app opens in its own window. Its title bar is dark in the dark
+      theme and light in the light theme. The launcher and shelf icon is
+      the bear, not cut off.
+- [ ] With Wi-Fi off, the app opens from the launcher and every game plays.
+- [ ] Using the site in a normal Chrome tab is unchanged.
+
+**Updates (any device):**
+
+- [ ] After a new version is published (and `npm run sw` was run before
+      publishing), opening a page shows **Update available** at the top.
+      **Not now** hides it until the next page. **Reload** switches to the
+      new version once and keeps your progress, and the bar doesn't come
+      back.
+

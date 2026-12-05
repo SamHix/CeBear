@@ -75,22 +75,22 @@ There is no safe-area padding at the top, left or right yet. The status bar and 
    - the iPhone/iPad Safari hint on the home page;
    - Install app in Settings (Chrome);
    - checks that every page has a way home.
-7. **Verify, two audits, final report:** results go in `AUDIT.md` and this file.
+7. **Verify, two audits, final report:** results go in `AUDIT.md` ("Installable app (PWA)"), with install steps in `README.md` and device checks in `TESTING.md`.
 
 ## Files to touch
 
 - **New:**
   - `manifest.webmanifest`, `sw.js`;
   - `assets/icons/apple-touch-icon.png`, `assets/icons/icon-192.png`, `assets/icons/icon-512.png`, `assets/icons/icon-maskable-512.png`;
-  - `scripts/build-icons.js`, `scripts/png.js` (PNG reader and writer for the icon checks), `scripts/pwa-head.js`, `scripts/build-sw.js`;
+  - `scripts/build-icons.js`, `scripts/png.js` (PNG reader and writer for the icon checks), `scripts/pwa-head.js`, `scripts/build-sw.js`, `scripts/check-pwa.js` (the browser checks, `npm run pwa:check`);
   - `tests/pwa.test.js`;
   - `PWA_PLAN.md`.
 - **Changed:**
   - all 27 HTML files (`<head>` tags only);
   - `js/theme-boot.js` (theme-color);
   - `js/cebear.js` (service worker registration, update toast, install button, iOS hint, theme-color sync);
-  - `css/cebear.css` and `css/game.css` (safe areas, touch CSS, update toast and hint styles);
-  - `404.html` (100dvh and its computed links);
+  - `css/cebear.css` (safe areas, the light-theme status bar strip, touch CSS, update bar and hint styles);
+  - `404.html` (100dvh, a favicon link, and its computed links);
   - `package.json` (script entries only);
   - `README.md`, `TESTING.md`, `AUDIT.md`.
 - **Not changed:** game logic, game data, saved-data keys, and the visual design apart from the safe-area padding.

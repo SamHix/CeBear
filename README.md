@@ -110,6 +110,56 @@ same generators, and a solver checks every one.
   live announcements, aiming for WCAG 2.1 AA.
 - Each game fits on one screen while playing, from phones up to 1920x1080
   desktops.
+- Installable as an app on iPhone, iPad, Chromebook and other Chrome
+  devices. It opens full screen, works offline, and asks before updating
+  (see "Install it as an app").
+
+## Install it as an app
+
+Hosted over HTTPS (see Option 2 below), the site can be added to a Home
+Screen or installed like an app. It opens in its own window with no
+browser bars, and every game works offline after the first visit.
+
+**iPhone or iPad:**
+
+1. Open the HTTPS site in Safari.
+2. Tap **Share** (the square with an arrow).
+3. Scroll down and tap **Add to Home Screen**.
+4. If iOS shows **Open as Web App**, leave it on.
+5. Tap **Add**.
+
+Open cebear from its Home Screen icon. The first time you open the site
+in Safari, the home page shows these steps in a note you can close.
+
+iOS keeps the app's saved data separate from Safari's. Progress made in
+Safari doesn't carry over to the app, so play in the app once it's
+added.
+
+**Chromebook (or Chrome on Windows, Mac or Linux):**
+
+1. Open the HTTPS site in Chrome.
+2. Install it either way:
+   - click the install icon at the right end of the address bar, then
+     **Install**;
+   - or open **Settings** in cebear (bottom of the sidebar) and choose
+     **Install app**.
+   If neither shows, cebear is already installed, or Chrome isn't
+   offering it yet (it needs one visit to finish saving the site first).
+3. cebear opens in its own window and appears in the launcher and on
+   the shelf (right-click it there and choose **Pin**).
+
+To remove it on a Chromebook, right-click the icon in the launcher and
+choose **Uninstall**. On an iPhone or iPad, press and hold the icon and
+choose **Remove App**.
+
+**Updates:** when a new version is published, the app downloads it in the
+background. A bar at the top says **Update available**; **Reload** switches
+to it. **Not now** keeps the current version until next time. Your progress
+is kept either way.
+
+Opened from the files on disk (Option 1), the site works as before, but
+can't be installed or used offline this way. Browsers only allow both for
+HTTPS sites and `localhost`.
 
 ## Run it on a Chromebook
 
@@ -163,6 +213,10 @@ index.html            Home: greeting, continue card, week tracker, a card per ga
 about.html            About the site and how the games work
 credits.html          Fonts, word lists, data, and their licenses
 404.html              Self-contained "page not found" page
+manifest.webmanifest  App name, colors, and icons for installing
+sw.js                 Service worker: offline play and updates (its file
+                      list and version are generated: npm run sw)
+assets/icons/         App icons, made from assets/favicon.svg (npm run icons)
 games/<id>/           One folder per game: index.html, its scripts and data
 css/tokens.css        Design tokens: colors for each theme, spacing, radii,
                       shadows, type sizes, and animation timing
@@ -181,8 +235,9 @@ js/theme-boot.js      Applies the saved theme, sidebar width, and focus mode
 js/vendor/            d3-geo and d3-array, bundled for Bearings' globe
 data/                 Shared dictionary and crossword clues
 scripts/              Word list, puzzle, level, font, and Kindred vector
-                      builders, the level validators, and the accent
-                      color check
+                      builders, the level validators, the accent color
+                      check, and the app builders and checks (pwa-head,
+                      build-icons, build-sw, check-pwa)
 tests/                Unit tests (node --test)
 ```
 
@@ -451,6 +506,26 @@ npm run validate:twine
 npm run validate:snug
 ```
 
+The installable-app checks run in the browser (Playwright's Chromium).
+They cover the manifest, the dark and light themes on every page, notch
+and home-indicator insets, page scroll during play, the install offers,
+and the service worker (offline play, updates, slow connections, and the
+site in a folder, as on GitHub Pages):
+
+```bash
+npm run pwa:check
+```
+
+**After changing any file the site serves**, rebuild the service worker's
+file list and version, or players keep the old saved files:
+
+```bash
+npm run sw
+```
+
+`npm test` fails until it's done. Changing the app tags in the pages or the
+bear logo has its own builders, `npm run pwa:head` and `npm run icons`.
+
 `TESTING.md` has the checklist for testing by hand.
 
 ## Saved data
@@ -462,6 +537,10 @@ bad value never stops a game from loading. New fields added over time
 sidebar, `focus` for focus mode, and the newer settings) all have defaults,
 so saved stats and puzzles from older versions keep working. **Settings** > **Reset all data**
 clears everything after a confirmation.
+
+Installed or not, the service worker never touches saved data: it only
+keeps copies of the site's files (in caches named `cebear-<version>`) and
+deletes old versions after an update.
 
 ## Licenses
 

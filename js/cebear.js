@@ -1281,9 +1281,15 @@
     var sw = navigator.serviceWorker;
     // The new version took over after the player tapped Reload: load the
     // page again from it. (The first install also takes over, quietly.)
+    // If Reload was tapped in another tab, this tab's bar goes: the update
+    // is done, and its next page comes from the new version.
     var reloading = false;
     sw.addEventListener("controllerchange", function () {
-      if (!updateApproved || reloading) return;
+      if (!updateApproved) {
+        if (updateBar) updateBar.remove();
+        return;
+      }
+      if (reloading) return;
       reloading = true;
       window.location.reload();
     });

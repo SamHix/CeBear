@@ -821,3 +821,149 @@ At 1366×768, then at 1920×1080:
 - [ ] Stature: play an Against the clock round, open Modes and come back. The round is paused with the same time left.
 - [ ] Stature's mode screen and a round both fit with no page scrollbar.
 - [ ] No page on the site shows a console error.
+
+# Installable app (PWA)
+
+The plan is in `PWA_PLAN.md`. Steps 0 to 6 were each checked as they were
+built; this records the two full audit passes after step 6. Everything
+below marked as passing was run, and each new check was also run against
+a broken copy of the code to make sure it fails.
+
+`npm run pwa:check` (`scripts/check-pwa.js`) runs the browser checks.
+`npm test` runs the file checks in `tests/pwa.test.js`.
+
+## Audit 1: the step 7 checks
+
+**Found and fixed:**
+
+- **New page, old scripts after a deploy.** Pages come from the network
+  first and scripts from the saved copy, so between a deploy and the
+  player tapping Reload, a changed page could run with the previous
+  version's scripts. The worker also saved that new page into the old
+  version's cache, so offline it could mix versions too. Now:
+  - a page whose HTML differs from the saved copy gets its scripts and
+    styles from the network;
+  - nothing from the new deploy is written into the old cache;
+  - a page that didn't change keeps the saved files until Reload.
+
+  The worker check covers each case, and it fails on the old `sw.js`.
+- **The update bar in a second tab.** Tapping Reload in one tab updated
+  every tab, but the bar stayed up in the others, and their Reload button
+  then did nothing. The bar now goes away in the other tabs, and their
+  next page comes from the new version. The worker check opens two tabs;
+  without the fix it fails.
+- **404 page: Lighthouse best practices 96.** The page had no
+  `<link rel="icon">`, so Chrome asked for `/favicon.ico` and logged the
+  404. It now links the favicon, and on GitHub Pages the link is moved
+  into the site's folder with the others. Best practices is now 100.
+- **The installability check proved nothing.** In this headless Chrome,
+  DevTools `Page.getInstallabilityErrors` returned no errors even for a
+  manifest with no 512 icon and `display: browser`. The check now relies
+  on `Page.getAppManifest`, Chrome's own manifest parser. Fed a broken
+  manifest, it reported:
+  - a start_url on another site;
+  - an unknown display value;
+  - an icon src that isn't text;
+  - an invalid color;
+  - and a syntax error.
+- **Problems in the check script itself, fixed before counting any
+  result:**
+  - the focus-mode runs used the wrong storage key, so focus mode was
+    never on;
+  - the theme runs expected the 404 page to switch themes, but it is
+    always dark;
+  - a failing assertion on a page element crashed the checker (out of
+    memory) instead of reporting.
+
+**Checks run:**
+
+| # | Check | Result | How |
+|---|---|---|---|
+| 1 | Manifest valid; icons load | Pass | `npm test`: fields, short_name of 6 characters, sizes read from each PNG. Browser: Chrome's manifest parser reports no errors or warnings, and each icon and the apple-touch-icon is served as a PNG. |
+| 2 | Head tags on every entry point | Pass | `npm test` and `npm run pwa:head -- --check`: all 27 pages have each tag exactly once, with relative paths that resolve (404.html uses "/" paths and moves them on github.io; checked). |
+| 3 | Service worker | Pass | Registers and saves all 152 files. Every page opens offline, and Ballpark plays offline with progress kept. A deploy waits for Reload, then the old cache is deleted. "Not now" works. A slow server falls back to the saved page after 4 s (4058 ms). A folder address the host redirects works. All of this was run at the site root and again in a folder (`/cebear-site/`). |
+| 4 | Nothing fixed under the insets | Pass | Real `env()` insets through DevTools `Emulation.setSafeAreaInsetsOverride`, on iPhone portrait (47/34), iPhone landscape (47 left and right, 21 bottom) and iPad (24/20). 78 runs, each with a toast and Settings open. Before this work's CSS, all of them failed. |
+| 5 | Lighthouse | Pass, with a limit | Lighthouse 12.8.2, run from a scratch folder (not added to the project): best practices and accessibility are 100 on all 27 pages. Lighthouse 12 no longer has a PWA category, so installability is covered by check 1 instead. Performance was not a goal here; it is 52 to 89 on a throttled phone profile served by Python's dev server, without compression. |
+| 6 | No console errors or warnings, dark and light | Pass | Every page in both themes at 390×844 and 1366×768 (108 loads). The title-bar color follows the theme. Also checked: opened as files (`file://`), and every page offline. The one allowed message is Chrome logging the 503 of the "You're offline" page, which is shown only for an address that was never saved. |
+| 7 | Games, stats and settings still work | Pass | `npm test` (277), all eight validators, `stature:play` (9), `bearings:labels`, and the accent check. In the browser: a theme chosen in Settings stays after a reload, and Statistics opens on all 22 games. No game page scrolls at 390×844, 820×1180, 1366×768 or 1920×1080 (88 runs). Screenshots at desktop sizes before and after the layout step match, except Honeypot, whose letters shuffle on every load. |
+
+Also checked:
+
+- Every page has a way back to Home, and nothing links off-site (108 loads,
+  with and without focus mode).
+- The iPhone and iPad "Add to Home Screen" note, and Install app in
+  Settings, behave as planned.
+
+## Audit 2: how it looks and works on a device
+
+**Found and fixed:**
+
+- **The status bar in the light theme.** With `black-translucent`, iOS
+  draws the clock and battery in white over the page. The setting is read
+  once when the app is added, so it can't follow the theme. In the light
+  theme that put white text on a near-white page. A dark strip now sits
+  behind the status bar in the light theme. It is exactly as tall as the
+  top inset, so it has no height in a browser tab, on a Chromebook or on
+  Android. The insets check measures it on all 78 runs, and the theme
+  check confirms it has no height without an inset. Screenshot read by
+  eye.
+
+**Accepted, with the reason:**
+
+- **Focus mode:** with the sidebar hidden, the way home is the focus button
+  in the game header, which brings the sidebar back (two taps). Focus mode
+  is something the player turns on.
+- **404.html on a host other than GitHub Pages, with the site in a
+  folder:** its Home link goes to "/". That was already the case before
+  this work, and inside the app the offline page and every saved page
+  link correctly.
+- **The "You're offline" page answers 503,** so a crawler or a cache never
+  stores it as a real page; Chrome logs that status.
+- **Older Safari and the new-page fix:** the mixed-version fix uses
+  `FetchEvent.resultingClientId`. Where a browser doesn't provide it, the
+  worker falls back to the step 5 behavior.
+- **iPhone and iPad keep the Home Screen app's saved data separate from
+  Safari's.** Progress made in Safari doesn't carry into the app. The
+  README says so; there is no export, and adding one is outside this
+  work.
+- **No CI:** `sw.js` must be rebuilt (`npm run sw`) after any change to a
+  served file, or players keep the old saved files. `npm test` fails
+  until it is. The README says so.
+
+**Checks run:** everything in audit 1 again after the fixes. That was
+`npm run pwa:check` (9 of 9), `npm test` (277), the validators,
+`stature:play`, `bearings:labels`, Lighthouse on the 404 page (100), and
+`file://`.
+
+Each new or changed check was confirmed to fail on purpose:
+
+| Broken on purpose | Check that failed |
+|---|---|
+| `skipWaiting()` on install | worker |
+| The title bar no longer following the theme | themes |
+| iPhone Chrome no longer excluded from the note | app |
+| An off-site link on the About page | home |
+| The previous `sw.js` | worker: "a changed page gets the new files" |
+| The previous update bar | worker: "the other tab's bar goes" |
+
+## Can only be confirmed on a real device
+
+- **iPhone and iPad:**
+  - Share > Add to Home Screen, and whether iOS shows Open as Web App;
+  - the app opening with no Safari bars;
+  - the icon and the "cebear" name on the Home Screen;
+  - the white status bar text, and the dark strip in the light theme;
+  - the real notch and home indicator insets, including after rotating;
+  - a long press on the board showing no callout menu;
+  - opening in Airplane Mode;
+  - iOS checking for an update when the app opens, and the Reload bar;
+  - the app's saved data being separate from Safari's.
+- **Chromebook:**
+  - Chrome's install icon in the address bar, and Install app in Settings;
+  - the app window and its title bar color in each theme;
+  - the shelf and launcher icon (the maskable icon, cut to the system's
+    shape);
+  - opening from the launcher offline;
+  - the Reload bar after a real deploy.
+- **Both:** behavior on a real slow or flaky connection, and storage
+  limits over months of use.

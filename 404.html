@@ -14,6 +14,7 @@
   <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
   <!-- app:end -->
   <title>Page not found | cebear</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <meta name="robots" content="noindex">
   <!--
     This page is self-contained on purpose. Hosts show it for any missing
@@ -91,8 +92,8 @@
       if (/\.github\.io$/.test(window.location.hostname) && parts.length) {
         var base = "/" + parts[0] + "/";
         link.href = base;
-        // The app links in the head start at "/" too.
-        var tags = document.querySelectorAll('link[rel="manifest"], link[rel="apple-touch-icon"]');
+        // The icon and app links in the head start at "/" too.
+        var tags = document.querySelectorAll('link[rel="icon"], link[rel="manifest"], link[rel="apple-touch-icon"]');
         for (var i = 0; i < tags.length; i++) tags[i].href = base + tags[i].getAttribute("href").replace(/^\//, "");
       }
     })();

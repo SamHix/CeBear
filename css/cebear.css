@@ -1441,6 +1441,22 @@ button:disabled {
   width: min(620px, calc(100% - var(--sp-5) - var(--safe-left) - var(--safe-right)));
 }
 
+/* The iPhone and iPad app draws the status bar's clock and battery in
+   white (black-translucent can't change with the theme), so in the light
+   theme a dark strip sits behind them. It is as tall as the top inset:
+   nothing in a browser tab, on a Chromebook or on Android. */
+:root[data-theme="light"] body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 70;
+  height: var(--safe-top);
+  background: #14102A;
+  pointer-events: none;
+}
+
 /* ---------- Installed app: touch ----------
    No rubber-band scrolling of the whole app, no grey flash on tap, and no
    double-tap zoom on buttons (pinch zoom still works everywhere). On touch

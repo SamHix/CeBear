@@ -6,7 +6,9 @@
  *   PRECACHE is saved under a cache named for this VERSION.
  * - Pages (HTML): network first, so a new deploy shows up at once; the
  *   saved copy is used when offline or when the network takes more than
- *   NETWORK_WAIT ms.
+ *   NETWORK_WAIT ms. A page whose HTML is newer than the saved copy also
+ *   gets its scripts and styles from the network, so it never runs new
+ *   HTML with old scripts.
  * - Everything else: cache first, then the network (and saved for next
  *   time).
  * - A new version installs in the background and waits. The page shows
@@ -22,7 +24,7 @@
 "use strict";
 
 // <generated>
-var VERSION = "1e98e38ab400";
+var VERSION = "b04763afa34f";
 var PRECACHE = [
   "404.html",
   "about.html",
@@ -255,18 +257,47 @@ function fromNetwork(request) {
   });
 }
 
-function networkFirst(request) {
+// Pages showing HTML from a deploy newer than this version (until the
+// player taps Reload). Their scripts and styles come from the network too,
+// so new HTML never runs with this version's saved scripts. Keyed by the
+// page's client id.
+var newer = {};
+
+function networkFirst(event) {
+  var request = event.request;
+  // The network's page, and whether it differs from this version's copy.
+  // A copy that's saved stays as it is, so offline pages keep matching
+  // their saved scripts.
   var network = fromNetwork(request).then(function (response) {
-    keep(request, response);
-    return response;
+    return saved(request).then(function (hit) {
+      if (!hit) {
+        keep(request, response);
+        return { response: response };
+      }
+      if (!response.ok) return { response: response };
+      return Promise.all([hit.text(), response.clone().text()]).then(function (text) {
+        return { response: response, newer: text[0] !== text[1] };
+      });
+    });
   });
   // A slow connection doesn't hold the page: after NETWORK_WAIT the saved
   // copy is used if there is one.
   var slow = new Promise(function (resolve) {
     setTimeout(function () { saved(request).then(resolve); }, NETWORK_WAIT);
   });
-  return Promise.race([network, slow.then(function (hit) { return hit || network; })]).catch(function () {
+  return Promise.race([network, slow.then(function (hit) { return hit ? { response: hit } : network; })]).then(function (used) {
+    if (used.newer && event.resultingClientId) newer[event.resultingClientId] = true;
+    return used.response;
+  }).catch(function () {
     return saved(request).then(function (hit) { return hit || offlinePage(); });
+  });
+}
+
+// For a page with newer HTML: the network's file, not saved (it belongs to
+// the next version), or the saved one if the network fails.
+function forNewerPage(request) {
+  return fromNetwork(request).catch(function () {
+    return saved(request).then(function (hit) { return hit || Response.error(); });
   });
 }
 
@@ -285,5 +316,7 @@ self.addEventListener("fetch", function (event) {
   if (request.method !== "GET") return;
   // Only this site's own files, inside this app's folder.
   if (request.url.indexOf(self.registration.scope) !== 0) return;
-  event.respondWith(isPage(request) ? networkFirst(request) : cacheFirst(request));
+  if (isPage(request)) event.respondWith(networkFirst(event));
+  else if (newer[event.clientId]) event.respondWith(forNewerPage(request));
+  else event.respondWith(cacheFirst(request));
 });

@@ -1,301 +1,259 @@
-# Plan: Bearings modes and a new endless runner
+# Plan: Stature (replaces Sizewise) and Ballpark modes
 
 This plan covers two pieces of work on cebear:
 
-- **Part A** upgrades Bearings, the globe game, with a mode select screen and per-mode data, scoring and stats.
-- **Part B** adds a new endless runner called Hightail.
+- **Part A** replaces Sizewise, the slider game, with **Stature**. In Stature you drag an object bigger or smaller until it's the right size next to a human silhouette.
+- **Part B** adds a mode select screen and difficulty modes to Ballpark.
 
-Progress and mistakes found along the way go in `AUDIT.md`. Facts I couldn't confirm go in `NEEDS_REVIEW.md`.
+Progress and mistakes found along the way go in `AUDIT.md`. Facts I couldn't confirm go in `NEEDS_REVIEW.md`. Earlier plans (Bearings modes, Hightail) are in the git history of this file.
 
 ## 1. The codebase today
 
-- **Stack.** Plain HTML, CSS and JavaScript with no build step and no framework. There's a strict CSP on every page (no inline scripts or styles).
-- **Module pattern.** Modules are UMD, so pure logic loads in the browser and in Node tests (`node --test tests/*.test.js`).
-- **Shared shell** (`js/cebear.js`), exposed as `window.CB`:
-  - **Storage.** `CB.store` saves JSON in localStorage under `cebear:v1:` and survives blocked or corrupted storage.
-  - **Settings.** `CB.settings` keeps a whitelisted settings object. Its `cb:settings` event drives the theme, colorblind colors, reduce motion, sound, hard mode and units.
-  - **Game frame.** `CB.game.setup` builds every game's header (Daily / Practice toggle, tools, help, stats), the stats and result dialog, daily status for the home page, midnight rollover and first-visit help.
-  - **Stats.** These live in `<game>:stats` in the shape set by `core.cleanStats`. Streaks key on `recorded` entries written as `"day:slot"`.
-  - Also: `CB.ui` (elements, dialogs, toasts, live region), `CB.sound` (small Web Audio tones) and `CB.fx` (animations that respect reduce motion).
-- **Pure helpers** (`js/core.js`): dates, the seeded random generator (mulberry32 with FNV-1a seeds), and stats math.
-- **Registry** (`js/games.js`): the list of games. The sidebar, home cards and routing are all built from it (`games/<id>/index.html`).
-- **Home page** (`js/home.js`): cards with SVG art, daily status ("New today", "In progress", "Solved today"), streaks, the "Continue" card and the week tracker.
-- **Bearings** today, in `games/bearings/`:
-  - `bearings-config.js` holds the constants.
-  - `bearings-core.js` has distances, point-in-polygon, nearest edge, scoring, the daily pick, Unlimited dealing and save cleaning.
-  - `bearings-globe.js` is the d3-geo orthographic canvas renderer with pointer, pinch, wheel and keys.
-  - `bearings.js` is the controller.
-  - `borders.js` holds Natural Earth 1:50m shapes, built by `scripts/build-bearings.js`.
-  - `places.js` has 223 countries, 339 cities and 184 landmarks.
-  - Validators and tests: `scripts/validate-bearings.js`, `scripts/bearings-days.js` and `tests/bearings.test.js`.
-- **The label problem.** Country names are drawn on the globe from zoom 1.9 during rounds. Only the target country's own label is hidden, and an "Expert: no labels" setting turns them all off. In City, Landmark and every new mode, those labels give answers away.
-
-## 2. Part A: Bearings modes
-
-### 2.1 Mode list
-
-Every mode has its own data pool, accent color, icon and scoring config in `bearings-modes.js`. Each has Daily (5 rounds, the same for everyone) and Unlimited (5, 10 or Endless), plus its own best scores and stats.
-
-| # | Mode | Rating | Pool and data source | Scoring (max / K / full-marks radius) |
-|---|------|--------|----------------------|---------------------------------------|
-| 1 | Country | Easy | 223 countries, Natural Earth admin-0 1:50m | 200 / 1500 km / inside the border; small-country fair zone of 100 km of open sea |
-| 2 | Capital | Easy | National capitals from Natural Earth populated places (`adm0cap`). Countries with split or disputed capitals are left out (listed in NEEDS_REVIEW) | 200 / 1200 / 15 km |
-| 3 | City | Medium | Existing 339 cities, minus those that are capitals (they move to Capital) | 200 / 1000 / 10 km |
-| 4 | Landmark | Hard | Existing 184 landmarks | 200 / 1000 / 5 km |
-| 5 | Flag | Medium | Flags drawn as original SVG from a small flag description format I write, for countries whose flags are simple geometry (stripes, crosses, triangles, discs, stars). Flags with coats of arms or detailed seals are left out, as are near-identical pairs (Chad and Romania, Indonesia and Monaco). Each flag id must match a country id | as Country |
-| 6 | Variety | Medium | Countries, capitals, cities and landmarks, a different type each round | each type's own config |
-| 7 | Water | Hard | Seas, gulfs, bays, straits and channels from Natural Earth marine polygons, and large lakes from Natural Earth lakes. Names in active naming disputes are left out | 200 / 1200 / inside the polygon; otherwise distance to its nearest edge |
-| 8 | Island | Hard | Islands and island groups from Natural Earth geographic regions polygons. Disputed islands and names that are also country names are left out | 200 / 1200 / inside; small-island fair zone of 50 km |
-| 9 | Peaks and rivers | Hard | Peaks from Natural Earth elevation points, mountain ranges from Natural Earth region polygons, rivers from Natural Earth river centerlines | peaks 200 / 800 / 10 km; ranges inside the polygon; rivers within 25 km of the course |
-| 10 | Blind | Expert | Country and City pools, with borders hidden at every zoom (coastlines only) | 300 / 1200; countries inside the border; cities 10 km |
-| 11 | Clue | Expert | Countries with three progressive clues I write myself | starts at 300 max; each extra clue revealed lowers it (300, 225, 150) |
-| 12 | Halfway | Hard | Pairs of well-known cities. Find the great-circle midpoint | 200 / 900 / 50 km |
-| 13 | Antipode (new) | Expert | Well-known cities. Find the point on the exact opposite side of Earth | 250 / 1200 / 50 km |
-| 14 | Coordinates (new) | Hard | A latitude and longitude to find, with the grid always shown | 200 / 600 / 25 km |
-
-**Neighbors, choice made: Halfway.** "Find a country that borders X" depends on adjacency taken from simplified borders. That data:
-
-- misses tiny borders, such as Spain and Morocco at Ceuta and Melilla;
-- includes disputed ones, such as India and Afghanistan through Kashmir;
-- changes with politics.
-
-The midpoint of two named places is pure math, so it's always correct and neutral, and it tests the same feel for where places are relative to each other.
-
-**Modes not added, and why:**
-
-- **Time zone.** Natural Earth's time zones are nominal bands, not the legal zones people live by (which also change), so "find a place in UTC+5:45" could be marked wrong when it's right.
-- **River source or mouth.** Natural Earth river lines aren't reliably drawn from source to mouth, and the "source" of many rivers is itself debated. Scoring by distance to the river's course is accurate and fair, so Peaks and rivers does that instead.
-
-**Hints.** One hint per round. Its cost is set per mode in the config.
-
-**Endless strikes.** The strike distance is set per mode.
-
-### 2.2 Screens
-
-**Mode select.** This shows first, over a dimmed, still globe:
-
-- The header's Daily / Unlimited toggle picks the variant.
-- In Unlimited, a row offers the run length (5, 10, Endless) and a Study mode switch (off by default).
-- 14 cards in a grid. Each has an icon, name, one-line description, rating chip, best score for the variant, and a Play button ("Continue" for a run in progress).
-- The last-played mode is highlighted. A "Recommended for you" tag goes on the first mode the player hasn't tried yet.
-- At 1366×768 the grid fits without scrolling. On small screens the grid scrolls inside its panel; the page itself never scrolls.
-
-**During a round.**
-- A header strip shows the mode name and icon, the round count and the score.
-- A "Modes" tool returns to the mode select. Runs are kept per mode, so nothing is lost.
-
-**Result card, summary and share text.** These name the mode, for example "cebear Bearings Capital No. 3".
-
-**Stats dialog.**
-- A mode switcher, with "All modes" first.
-- Per mode: played, best, average and streak for Daily; a distance histogram (rounds by distance band); and Unlimited best scores and history.
-- Overall: totals across modes, the any-mode streak, and the overall histogram.
-
-### 2.3 No giveaway labels (A2)
-
-- **Nothing named during a round.** No names are drawn on the canvas, and the globe's `aria-label` is generic.
-  - Pin announcements give latitude and longitude, never the country under the pin.
-  - Old result and summary text is cleared when a round starts.
-  - Round pips carry points only, never names.
-- **After Confirm.** The true place's name is drawn next to its marker for that round only.
-- **Flag, Clue and Coordinates prompts.** These never contain the answer's name. A flag's accessible description is its design ("Three vertical stripes: green, white, red").
-- **Study mode** (Unlimited only, off by default). Country names show from zoom 1.9. Results are marked "Study" and don't count toward best scores, history or streaks. A banner says so.
-- **The old "Expert: no labels" setting** is removed, since no labels is now the rule.
-- **Automated check** (`scripts/check-bearings-labels.js`), run with Playwright. For every mode, in Daily and Unlimited, it:
-  1. starts a round;
-  2. zooms in on the target and elsewhere;
-  3. records every `fillText` and `strokeText` call through an init-script patch;
-  4. scans all DOM text and attributes and the accessibility snapshot for every place name in every pool (word-bounded, ignoring case);
-  5. allows only what the prompt is meant to show;
-  6. fails on any hit.
-
-  It also checks that the name does appear after Confirm, and that Study mode does draw labels.
-
-### 2.4 Data quality (A3)
-
-- `scripts/build-bearings-modes.js` builds `water.js`, `islands.js`, `peaks.js`, `capitals.js` and the other mode pools from Natural Earth, with curated lists. Output is committed, and nothing is fetched at runtime.
-- `scripts/validate-bearings.js` grows a report for each mode. It checks:
-  - required fields and coordinate ranges;
-  - duplicate ids and names;
-  - that every city, landmark and capital point is inside its stated country's polygon (mismatches are listed, never fixed silently);
-  - that every flag id has a country and a flag spec;
-  - that polygons and lines exist and are valid;
-  - pool sizes.
-- `scripts/bearings-days.js` prints the next 30 days for every mode.
-- Tests cover each mode's scoring boundaries, small countries and islands, multi-part countries, the 180° meridian, midpoint and antipode math, the daily pick, and save migration.
-
-### 2.5 Saved data and migration (A4)
-
-**New keys** (all `cebear:v1:` prefixed):
-
-- `bearings:v` holds the data version (2).
-- `bearings:run:<mode>:daily` and `bearings:run:<mode>:unlimited` hold the runs.
-- `bearings:mode-stats` holds per-mode stats: `{ <mode>: { daily: {...}, unlimited: {...} } }`.
-- `bearings:prefs` holds `{ lastMode, length, study, tried: [] }`.
-
-**What stays:**
-
-- `bearings:stats` remains the overall daily record, so the home streak and week tracker keep working. It's migrated from a 1,000-point total to a percentage.
-- `bearings:today` keeps the home status.
-
-**Old to new:**
-
-| Old | New |
-|-----|-----|
-| `bearings:stats` | Variety mode's daily stats, plus the overall record in percent |
-| `bearings:daily` | Variety's daily run for its day |
-| `bearings:unlimited` run, history and best (by kind) | Variety, or Country, City or Landmark for runs filtered to one kind |
-
-Migration runs once, and corrupted values fall back to empty. Tests cover old-format, empty and corrupted data.
-
-## 3. Part B: Hightail, an endless runner
-
-- **Name:** Hightail.
-- **Tagline:** "Jump the logs, duck the birds, and see how far the bear gets."
-- **Group:** Classics.
-- **Accent:** a new color chosen with `scripts/check-accents.js`.
-- **Icon:** a bear mid-leap over a log, as a 24×24 stroke icon.
-
-### 3.1 Art direction
-
-A flat, modern style built from rounded shapes, drawn on canvas with no image files.
-
-- **The bear.** Warm brown with a lighter muzzle. A rounded body with ears. A 4-frame leg cycle, squash on landing and stretch on takeoff, and a startled pose when it crashes.
-- **Biomes.** They change with distance and loop:
-  1. Pine forest
-  2. Snowy peaks
-  3. Aurora tundra
-  4. Autumn hills
-
-  Each has 3 parallax layers (far ridges, mid hills or trees, near ground details) plus moving clouds.
-- **Day and night.** The sky, light and ground colors blend smoothly. Night brings stars and a moon.
-- **Obstacle colors.** Obstacles use a two-tone "ink" (a dark fill with a light rim) chosen to keep at least 3:1 contrast against every sky and ground color in every biome and every phase. A unit test checks this.
-- **Obstacles.**
-  - Logs, rocks and stumps in several widths, in groups of 1 to 3.
-  - Birds at three heights: high (safe while running), medium (duck) and low (jump).
-  - Hanging branches at medium height (duck).
-- **Accessibility options.** High-contrast mode (stronger outlines and plain backgrounds) and a colorblind-safe palette, both set in Settings.
-
-### 3.2 Physics (in `hightail-config.js`, logical pixels and seconds)
-
-**World**
-
-- The logical view is 1000 × 360, and the ground line is at y = 300.
-- The simulation runs on a fixed 1/120 s step with an accumulator, so 30, 60 and 144 fps play the same.
-- Rendering interpolates between steps.
-
-**Speed**
-
-- Speed starts at 380 px/s and accelerates at 9 px/s² up to 920 px/s, about 60 s to top speed.
-- Score is distance ÷ 40, so about 10 points a second at the start.
-
-**Jumping**
-
-- Gravity is 3,000 px/s² and the jump starts at 980 px/s.
-- Holding the jump key uses 0.45× gravity for up to 0.20 s while rising. Releasing early cuts upward speed to 380 px/s, for a short hop.
-- Holding Down in the air uses 2.6× gravity (fast fall).
-- With these numbers, a short hop rises about 100 px and a full jump about 190 px.
-
-**Hitboxes** (in config, inset about 15% from the visuals)
-
-- Running: 46 × 50
-- Ducking: 62 × 30
-- Jumping: 44 × 46
-- The debug overlay is toggled with H, and is always on in Practice.
-
-### 3.3 Spawning (fair by construction)
-
-- **The course is a pure function of seed and distance.** Speed depends only on distance, so the obstacles are fixed world positions. Daily Run seeds from the date, which makes the course identical for everyone and on every replay.
-- **Minimum gap.** It scales with speed: `gap ≥ speed × (full-jump airtime + 0.18 s reaction) + width`, plus a random extra. Bird-to-log gaps also allow time to un-duck and jump.
-- **Introducing obstacle types gradually.**
-  - Under 200 points: only single small logs and rocks.
-  - From 200: pairs.
-  - From 350: high birds (harmless).
-  - From 500: medium birds and branches (duck).
-  - From 700: low birds (jump).
-  - From 900: triples.
-- **Proof.** A planner solves each generated course, searching jump times, hold lengths and ducks. Tests prove a path exists for thousands of seeded courses at every speed. A headless bot (`scripts/hightail-bot.js`) plays thousands of runs with a look-ahead policy and reports any course it couldn't survive, with the reason.
-
-### 3.4 Modes, scoring and storage
-
-- **Endless** is the main mode and the default. It's the header's second tab, named "Endless".
-- **Daily Run:**
-  - The same seeded course for everyone that day. Unlimited attempts; the best of the day is kept.
-  - The home card shows "Best today 01234".
-  - Midnight mid-run finishes that run on its own day's course, then the next run uses the new day's course.
-- **Practice** (a switch in Settings): hitbox overlay on, a start-speed slider, and scores never saved.
-- **Score display:** current and high score at the top, zero-padded to 5 digits. Every 100 points brings a chime and a brief score flash (no flash with reduce motion).
-- **Stats:**
-  - best score, games played, average score, total distance, and the last 20 runs, in the stats dialog;
-  - Daily Run best per day and the streak;
-  - share text with the score, the site name and an emoji row.
-- **Cosmetic unlocks** (if they can be done cleanly): honey (1,000), polar (2,500) and midnight (5,000) bear colors. Cosmetic only.
-
-### 3.5 Controls and edge cases
-
-**Controls**
-
-- Space, Up or W jumps. Down or S ducks (and fast-falls in the air).
-- Click or tap jumps; a swipe down ducks.
-- The first press starts a run. After a crash, Space, Enter or R restarts after a 300 ms guard, so a held key doesn't restart by accident.
-
-**Edge cases**
-
-- Key repeat is ignored, so holding Space doesn't keep re-jumping.
-- A blur or a hidden tab pauses the game. Returning shows a 3-2-1 countdown.
-- Pressing jump and duck together: duck wins on the ground, and jump is buffered.
-- Resizing mid-run rescales without restarting.
-- A throttled tab clamps dt, so the bear never tunnels through obstacles.
-- Storage that's off or corrupted falls back to defaults.
-
-**Performance**
-
-- Objects come from fixed pools, and particles are capped at 48.
-- The render loop allocates nothing per frame.
-
-**Audio**
-
-- Web Audio only, created on the first user gesture.
-- Sounds: jump, duck, land, milestone, crash and new best, with a volume slider.
-
-### 3.6 Code layout
-
-- **Files** in `games/hightail/`:
-  - `hightail-config.js`
-  - `hightail-core.js` (pure logic: physics, spawner, collisions, score, seeded daily; no DOM)
-  - `hightail-solver.js` (the path finder)
-  - `hightail-art.js` (the renderer)
-  - `hightail-audio.js`
-  - `hightail.js` (the controller)
-  - `index.html`
-  - `hightail.css`
-- **Tests and tools:** `tests/hightail.test.js` and `scripts/hightail-bot.js`.
-
-## 4. Order of work
-
-1. **(a)** Bearings mode framework: the modes config, mode select, per-mode runs and stats, migration, and frame hooks (`statsBody`, `defaultMode`).
-2. **(b)** Label hiding, Study mode, and the automated label check.
-3. **(c)** Modes one at a time: Country, Capital, City, Landmark, Variety, Blind, Halfway, Antipode, Coordinates, Water, Island, Peaks and rivers, Flag, Clue. Each gets data, a validator report, tests and a playthrough.
-4. **(d)** Hightail engine, tests, solver and bot.
-5. **(e)** Hightail art, sound, UI and polish.
-6. **(f)** Integration: sidebar, home, Settings, Credits, help, README and TESTING.
-7. Three final audit passes: correctness, then UX and accessibility, then performance and robustness.
-
-Each stage ends with tests, validators, a headless playthrough, an entry in AUDIT.md, a commit and a push.
-
-## 5. Risks
-
-| Risk | Mitigation |
-|------|-----------|
-| Flag artwork wrong in a color, order or ratio | Only geometric flags. Each spec is double-checked, a contact sheet is reviewed by eye, and a script compares each flag offline against an MIT-licensed reference set from npm (never shipped). Doubtful ones go in NEEDS_REVIEW |
-| Clue facts wrong or unfair | Only well-established facts, three tiers from vague to near-giveaway. Anything uncertain goes in NEEDS_REVIEW |
-| Natural Earth names that are dated, local or disputed (Sea of Japan, Persian Gulf, Gulf of Mexico, Falklands, Kurils, Spratlys, Taiwan) | Leave them out of the pools, with a list in NEEDS_REVIEW |
-| Capitals that changed or are split (Burundi, Bolivia, Netherlands, South Africa, and others) | Leave them out, and list them |
-| Range polygons are rough areas | Score by "inside or near", and only use well-known ranges |
-| A name leaking during a round (canvas, DOM, accessibility tree) | The automated scan for every mode, run in CI-style before each commit |
-| Saved data broken by the new structure | A versioned migration with tests for old-format, empty and corrupted input; old keys are left in place |
-| Performance on Chromebooks (globe plus 14 modes of data) | Pools load lazily per mode. Polygons are simplified at build time, and draw time is measured with a throttled CPU |
-| 14 cards not fitting at 1366×768 | A 5×3 grid of compact cards, checked by the layout script at 11 sizes |
-| An impossible runner course | Fair spawning by construction, plus a solver proof and bot runs |
-| Frame-rate dependence | Fixed-step simulation, with tests that step at 30, 60 and 144 Hz and compare positions |
-| Audio starting before a gesture | The AudioContext is created only inside a user event handler |
+- **Stack.**
+  - Plain HTML, CSS and JavaScript, with no build step and no framework.
+  - Each page has a strict CSP: no inline scripts and no inline `style` attributes. Setting `element.style` from JavaScript is allowed.
+  - Logic modules are UMD, so the same file runs in the browser and in Node tests (`npm test`, which runs `node --test`).
+- **Shell** (`js/cebear.js`, exposed as `window.CB`):
+  - `CB.store`: JSON in localStorage under `cebear:v1:`. It survives blocked or corrupted storage.
+  - `CB.settings`: a whitelisted settings object, plus the `cb:settings` event.
+  - `CB.ui`: elements, dialogs, toasts, the live region and the focus fallback.
+  - `CB.sound` and `CB.fx`, which respect reduce motion.
+  - `CB.stats`: daily stats in the shape of `core.cleanStats`.
+  - `CB.game.setup`, the frame around every game: the header with the Daily / Unlimited switch, tools, help, stats and result dialog, the progress bar, pause, midnight rollover and first-visit help.
+- **Registry** (`js/games.js`). It drives the sidebar, the games sheet, the home cards (art in `js/home.js`) and routing (`games/<id>/index.html`). `scripts/check-accents.js` checks accent contrast and distinctness.
+- **Modes, as Bearings does them.**
+  - A mode screen inside the stage, with a card per mode. A card has an icon, name, difficulty meter, one-line blurb, status, and a Play or Continue button.
+  - Each mode has a Daily and an Unlimited run.
+  - Per-mode stats are kept in `<game>:modes`. An overall record in percent is kept in `<game>:stats`, which feeds streaks and the home page.
+  - The stats dialog has a mode picker.
+  - A one-time migration moves the old keys over and leaves the originals untouched.
+- **Sizewise** (`games/sizewise/`). Five items a day are guessed on a log `<input type=range>` from 0.1 µm to 10 million km. There are 160 items with notes. Its keys:
+  - `sizewise:stats`: daily totals out of 1,000.
+  - `sizewise:daily`, `sizewise:practice`, `sizewise:mode`, `sizewise:today` and `sizewise:help-seen`.
+- **Ballpark** (`games/ballpark/`).
+  - Five typed estimates a day. There are 130 questions: `b(id, question, answer, unit, explain, notes)`, with no difficulty or category.
+  - Scoring is `100 × (1 − e/1.3)²` with e = |log10(guess/answer)|, and full marks within about 1 percent.
+  - Keys: `ballpark:stats` (daily totals out of 500), `ballpark:daily`, `ballpark:practice` and `ballpark:mode`.
+
+## 2. Shared pieces (written once, used by both games)
+
+- **`js/modes-core.js`** (UMD, tested in Node). Holds the logic both games share:
+  - per-mode stats (clean, record, Unlimited bests and history);
+  - the overall record in percent;
+  - an Unlimited deck that deals with no repeats until the pool runs out;
+  - a seeded daily pick from a pool;
+  - a deadline timer that runs on timestamps (start, remaining, pause and resume, expired);
+  - helpers to clean run lengths.
+- **`js/modes-ui.js`**. Builds the mode screen: the card grid, Unlimited options (run length, and filters a game passes in), and the stats body with its per-mode picker. It's written once and both games call it with their own config.
+- **`css/modes.css`**. The mode screen and card styles, matching Bearings' cards so the site stays consistent. Bearings keeps its own copy; I won't refactor working code.
+
+## 3. Part A: Stature
+
+**Name:** Stature. **Tagline:** "Stretch it or shrink it until it stands true beside a person."
+
+- **Accent:** `#FF9EC7`, a soft pink. `check-accents.js` passes it: it's at least 12 CIEDE2000 from every accent once Sizewise is retired, and dark text on it is AA.
+- **Icon:** a small person beside a tall box with a corner arrow.
+- **Group:** Intuition, taking Sizewise's place.
+
+### 3.1 Replacing Sizewise safely
+
+- Sizewise leaves the registry and Stature takes its place.
+- `games/sizewise/index.html` becomes a small page that sends players to Stature. It uses a meta refresh plus a link, since inline scripts aren't allowed. Old links and bookmarks keep working.
+- Sizewise's own code and tests are removed.
+- Saved data: the `sizewise:*` keys are never deleted.
+  - On Stature's first load, the old daily record moves into Stature's overall record in percent (scores out of 1,000 become percent; streaks and recorded days carry over).
+  - A note in the stats says how many of the days came from Sizewise.
+  - The registry gets a `retired` list, so the home page's week tracker still counts Sizewise days before Stature has ever been opened.
+
+### 3.2 Art direction
+
+- **Scene.** A soft scene on a gentle vertical gradient backdrop, with theme-aware light and dark versions. There's a ground line and a faint horizon.
+  - A subtle grid steps with the camera: lines at powers of ten of the current view, so it helps judge scale. There are no labels during play.
+- **Human.** An original, neutral, gender-free standing figure in a calm slate ink. It's exactly 1.7 m tall in the code (`HUMAN_HEIGHT = 1.7`).
+  - A thin height marker sits beside it: a bracket with a tick at the head. Its number shows only after Confirm.
+- **Objects.** Flat filled silhouettes in one ink (a deep plum in light mode, a pale pink in dark mode), all in the same simple, clean style.
+  - Details are cut out in the backdrop color: windows, eyes, rings.
+  - The colors are colorblind-safe: the guess ghost is a dashed outline and the truth is solid, so they never rely on color alone.
+- **Drag handle.** A 44 px round grip at the object's top-right corner, with a diagonal double arrow. It has a hover ring, a pressed state and a focus ring. Its touch target is larger than the drawn circle.
+
+### 3.3 Scale control and camera
+
+- **State.** The guess is one number, `logS` = log10 of the guessed size in meters, along the object's measure.
+  - It's clamped to a global range of 10⁻¹⁰ m to 10²⁷ m. The range is the same for every object, so the limits never point at an answer.
+  - Easy mode has its own fixed range, explained below.
+- **Drag** (mouse, touch, pen):
+  - Pointer events with pointer capture, starting from the handle or anywhere on the scene.
+  - Δ`logS` = (Δx − Δy) / `PX_PER_DECADE` (200 px per factor of 10), so moving up or right makes the object bigger.
+  - It's relative, not absolute, so the camera moving can't feed back into the drag.
+  - Holding Shift while dragging is five times finer.
+- **Keyboard.** The handle is a focusable `role="slider"` with `aria-valuetext` that has no numbers during play ("bigger than the person", "about the same height", "much smaller"…):
+  - arrows: ±0.01 decade (2.3%);
+  - Shift + arrows: ±0.1 decade (26%);
+  - Page Up / Page Down: ±1 decade;
+  - Enter confirms.
+- **Wheel.** Δ`logS` = −deltaY × 0.0015 (pixel deltas; line deltas are scaled), smoothed. Ctrl+wheel (browser zoom, or a trackpad pinch) is left alone.
+- **Camera.** It depends only on the current guess and the object's drawn proportions, never on the answer.
+  - The object's bottom-left corner is pinned to an anchor on the ground at a fixed screen point. The human stands just to its left. The only camera variable is zoom, in pixels per meter.
+  - Base zoom puts the human at 40% of the usable height.
+  - When the object outgrows a fit box (80% of the height, or the width to the right edge), the zoom becomes `fit`. The object then fills the view and the human shrinks toward a speck.
+  - Below 1.5 px the human is drawn as a speck marker, so you can still see where it is.
+- **Smoothing.** The displayed zoom eases toward its target in log space, with a time constant of about 110 ms. Reduce motion snaps it.
+- **Tiny objects.** When the object is under about 28 px on screen, a magnified inset (a rounded panel with a leader line to the speck) shows it.
+  - The magnified size moves in proportion to log size (a set number of pixels per decade), so dragging still visibly changes it.
+  - The handle moves into the inset.
+  - The inset never shows a magnification number.
+- **Rendering.** SVG, with every coordinate computed in screen pixels in JavaScript, in double precision. World meters never go into the SVG, so 10⁻¹⁰ to 10²⁷ never hits float limits. Shapes are unit-box paths drawn with `transform`.
+- **Start scale.**
+  - The true size × 10^(±u), with u uniform in [0.6, 2.4] decades and a random sign, both seeded per round (so it's the same after a refresh).
+  - The starting point is never closer than 4× or farther than 250× off, and it's equally likely to start too big or too small.
+  - It does narrow the answer to a 5-decade window. That's a deliberate trade-off (dragging 20 decades would be miserable), documented in the code.
+- **No giveaways.**
+  - During play there are no numbers, units or scale labels anywhere: no scale bar, and no `aria-valuetext` with numbers.
+  - The page title and live region carry nothing that hints at the answer.
+  - Before Confirm, the DOM holds the true size only in the JavaScript data. An automated check reads the DOM text and attributes during play.
+- **Easy.** The human stays a fixed size on screen (the camera never zooms). The pool is only familiar objects that fit the frame, and the guess range is limited to what fits, the same range for every Easy object.
+
+### 3.4 Confirm and reveal
+
+- Confirm is guarded against double presses: a second press while revealing does nothing.
+- The reveal:
+  - The guess becomes a dashed ghost outline.
+  - The solid object animates in log space from the guess to the true size, about 900 ms, eased; reduce motion snaps it.
+  - The camera animates to fit both.
+  - A scale bar appears, with a nice round length in metric and imperial.
+- The result panel shows:
+  - the grade tier;
+  - points and the round's multiplier;
+  - the true size in both systems (unit chosen automatically, nm to light-years);
+  - your guess in both systems;
+  - "You were 3.2 times too big" or "…too small", or a percentage when it's within 2×;
+  - the measure ("shoulder height");
+  - the fun fact.
+
+### 3.5 Scoring (in `stature-config.js`)
+
+- **Error:** e = |log10(guess / true)|.
+- **Points:** P(e) = round(1000 × (1 − min(1, e / Z)^p)^q), with p = 1.5 and q = 2.
+  - Z is where the score reaches 0: log10(30) = 1.477 for Medium.
+  - The curve is flat at 0 (generous when close) and falls smoothly to 0 at Z.
+- **Medium values:** exact 1000; 10% off 991; 15% off 983; 2× 824; 3× 666; 10× 196; 20× 30; 30× and beyond 0.
+- **Per mode:** Easy Z = log10(60); Medium log10(30); Hard log10(15); Expert log10(10). Each mode sets its own Z, p and q.
+- **Daily weights:** later rounds are worth more, ×1, ×1.25, ×1.5, ×1.75, ×2, so a perfect daily run is 7,500. Unlimited rounds are ×1.
+- **Grade tiers** go by the ratio, not points, so they mean the same in every mode and in share text:
+
+  | Tier | Ratio | Share mark |
+  |------|-------|------------|
+  | Spot on | within ×1.15 | 🎯 |
+  | Close | within ×1.5 | 🟢 |
+  | Roughly | within ×3 | 🟡 |
+  | Off | within ×10 | 🟠 |
+  | Way off | beyond ×10 | ⚪ |
+
+- **Expert:** the round has a blind first guess (silhouette only), then the name appears and you make a final guess. Points = 40% of the first guess's score + 60% of the final's.
+- **Tests:** boundaries (exact, 10%, 2×, 10×, 100×, 0, negative, NaN, Infinity, 10⁻³⁰⁰, 10³⁰⁰), symmetry, monotonicity, tiers and weights.
+
+### 3.6 Data schema (`stature-objects.js`, `stature-shapes.js`)
+
+- **Object fields:**
+  `{ id, name, category, measure, meters, difficulty, shape, measureNote, fact, source }`
+  - `measure`: one of height, length, width or diameter.
+  - `meters`: the true size along the measure.
+  - `difficulty`: 1 familiar, 2 broader, 3 surprising or extreme.
+  - `shape`: a key in the shape library.
+  - `measureNote`: worded exactly, for example "shoulder height of an adult male African bush elephant".
+  - `fact`: one original sentence.
+  - `source`: where to check it (not shown).
+- **Shapes:** `{ w, h, parts }` in the shape's own units, with the real proportions of the object as drawn. Height is measured along `h`; length, width and diameter along `w`.
+  - Parts are built from primitives: rect, rounded rect, ellipse, polygon, and a smooth closed curve through points (Catmull-Rom to Bézier).
+  - A part is `fill`, or `cut` (drawn in the backdrop color).
+  - Paths are built once at load, from code. There are no image files and nothing is fetched.
+- **Categories:** microscopic, small creatures, animals, sea life, plants, food, household, tools, sports, vehicles, buildings, landmarks, body, geography, space, giant structures.
+- **Size bands for the daily pick:** tiny < 1 cm; small 1 cm to 1 m; human-scale 1 to 10 m; large 10 m to 10 km; huge > 10 km.
+- **Scripts:**
+  - `scripts/stature-validate.js` checks fields, ranges, categories, duplicate names and ids, that each shape builds into a valid path whose bounding box matches its declared proportions within 3%, that every shape is used, and that facts and notes are present. It prints a report.
+  - `scripts/stature-histogram.js` prints the sizes by power of ten, plus categories, difficulty and size bands.
+  - `scripts/stature-days.js` prints the next 30 days.
+
+### 3.7 Modes
+
+Each mode has its own config: pool filter, scoring Z, hint flags, camera and timer. All modes share one code path.
+
+| Mode | Rating | Pool | Scoring | Extras |
+|------|--------|------|---------|--------|
+| Easy | Easy | difficulty 1, and fits the fixed frame (1 cm to 12 m) | Z = log10(60) | fixed human; category hint shown |
+| Medium | Medium | difficulty 1 to 2 | Z = log10(30) | standard |
+| Hard | Hard | difficulty 2 to 3, plus extremes | Z = log10(15) | no category hint |
+| Expert | Expert | everything | Z = log10(10) | blind first guess, name after |
+| Giants | Medium | true size over 50 m | Z = log10(30) | |
+| Tiny things | Medium | true size under 2 cm | Z = log10(30) | |
+| Against the clock | Hard | difficulty 1 to 2 | Z = log10(30) | 15 s per round on timestamps; auto-confirms when time runs out; pause supported |
+
+- **Daily:** 5 rounds per mode, the same for everyone on a local date.
+  - The pick is seeded by `stature:<mode>:<day>` and takes one object from each size band (tiny, small, human, large, huge) where the mode's pool allows. Otherwise it takes the most even spread it can, with difficulty rising across the run.
+  - No object repeats within 30 days for a mode, where the pool allows.
+  - The order goes from easier to harder, so later rounds, which are worth more, are harder.
+- **Unlimited:** 5, 10 or Endless, plus a category filter. There are no repeats until the filtered pool is used up. Endless ends after three Way off rounds.
+- **Stats:** per mode (Daily record, Unlimited bests per length, recent history), plus the overall record in percent.
+
+### 3.8 Files
+
+- `games/stature/`, with `index.html` and `stature.css`, plus these scripts:
+  - `stature-config.js`: modes, scoring and camera numbers;
+  - `stature-shapes.js`: the shape library;
+  - `stature-objects.js`: the data;
+  - `stature-core.js`: scoring, units, daily pick and save cleaning;
+  - `stature-scene.js`: the SVG scene, camera and handle;
+  - `stature.js`: the controller.
+- `js/modes-core.js`, `js/modes-ui.js` and `css/modes.css`.
+- Scripts and `tests/stature.test.js` and `tests/modes.test.js`.
+
+## 4. Part B: Ballpark modes
+
+- **Question bank.** It grows from 130 to at least 300 questions. The format becomes `b(id, question, answer, unit, explain, notes, { cat, diff })`. Existing ids are kept, and each gets a category and a difficulty.
+- **Categories:** Science, History, Geography, Food, Sport, Space and Money, plus the body, animals and built things, which fold into Science and Geography.
+- **Money rule.** Only fixed facts, such as coin specifications and dates, never prices or anything that changes.
+- **Modes:**
+
+| Mode | Rating | Pool | Scoring | Extras |
+|------|--------|------|---------|--------|
+| Easy | Easy | difficulty 1 | Z = 1.6 (about 40×) | hint: a range bar from low to high, with the answer at a seeded random spot inside it, never centered; your typed number shows on the bar |
+| Medium | Medium | difficulty 1 to 2 | Z = 1.3, the original curve | the original game; old saves move here |
+| Hard | Hard | difficulty 3 | Z = 1.0 (10×) | no hints |
+| Expert | Expert | difficulty 2 to 3 | Z = 0.7 (5×) | 20 s per question on timestamps; when time is up, whatever valid number is typed is locked in, otherwise 0 |
+| Themed packs (7) | by pack | category | Z = 1.3 | Lab Notes (science), Times Past (history), Map Room (geography), Kitchen (food), Scoreboard (sport), Far Out (space), Pocket Change (money) |
+| Sprint | Hard | difficulty 1 to 2 | Z = 1.3 | 10 questions, one 3-minute clock for the run; unanswered questions score 0 |
+
+- **Every mode:** Daily (5 questions, or 10 for Sprint) and Unlimited, each with its own best scores and stats.
+- **Points:** 100 per question, × the mode's curve: P = round(100 × (1 − e/Z)²), full marks within 1%.
+- **Migration** (one time, versioned; old keys left as they were):
+  - `ballpark:stats` becomes Medium's Daily record and the overall record (500 becomes percent).
+  - Today's `ballpark:daily` run carries on as Medium's daily run for today, with its ids kept.
+  - The practice round becomes Medium's Unlimited run.
+- **Validation.** `scripts/ballpark-validate.js` checks fields, categories, difficulty, duplicate ids and questions, number formatting round trips, explain lengths and per-mode pool sizes, and prints a report.
+
+## 5. Order of work (with a self-audit after each stage)
+
+1. **(a)** Shared modes core, the Stature schema, the shape library builder, and the validation, histogram and days scripts.
+2. **(b)** The scene: scale control, camera, inset and handle. Headless checks of drag, wheel and keys, the clamp and the no-leak check.
+3. **(c)** Scoring, units and tiers, with unit tests.
+4. **(d)** The object pool in batches of about 60. Each batch is validated, and a contact sheet of the silhouettes is checked by eye at 1366×768.
+5. **(e)** Daily and Unlimited: the run engine, saves, refresh mid-round and migration from Sizewise.
+6. **(f)** Stature's difficulty modes and per-mode stats.
+7. **(g)** Ballpark modes, new questions, migration, validator and tests.
+8. **(h)** Polish and integration (sidebar, home art, help, share, credits, docs), then three full audits and the final report.
+
+## 6. Risks
+
+| Risk | What I'll do about it |
+|------|------------------------|
+| 300+ silhouettes with correct proportions are slow to draw and easy to get wrong | A primitive-based shape library, a bounding box check in the validator, and contact sheets reviewed in batches |
+| Wrong or disputed sizes | Typical values with precise wording, a source on every entry, and anything uncertain left out or listed in NEEDS_REVIEW |
+| The camera leaks the answer | The camera is a pure function of the guess and shape, the same limits apply to every object, there are no labels during play, and an automated DOM check runs during play |
+| Float precision at 10²⁶ | Screen-space math in JavaScript; no world units in the SVG |
+| Drag feedback loops with a moving camera | Relative log drag, not mapped to absolute position |
+| The starting scale hinting at the answer | A wide random offset (4× to 250× either way) |
+| Breaking Sizewise players' data or links | Redirect page, untouched old keys, and migration into the overall record |
+| Ballpark migration | A versioned one-time migration that keeps old keys, with unit tests on damaged data |
+| Fitting 1366×768 without page scroll | Stage-sized scene, a compact panel, and checks at 1366×768 and 1920×1080 plus tablet and phone sizes |
+| Timers drifting or broken by refresh | Absolute deadlines stored in the save; remaining time worked out from timestamps |
+| The name "Stature" may be used elsewhere | I can't check trademarks from here, so it's listed in NEEDS_REVIEW |

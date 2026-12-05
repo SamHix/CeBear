@@ -48,7 +48,7 @@ var LIMITS = {
   sport: [0.01, 200],
   vehicles: [0.3, 500],
   buildings: [1, 3000],
-  body: [1e-4, 2],
+  body: [1e-5, 3],
   earth: [10, 1e7],
   space: [10, 1e27],
   giant: [10, 1e7]

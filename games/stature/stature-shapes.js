@@ -726,5 +726,633 @@
     dline(0.012, curve(0.2, 0.1, 0.26, 0.9, 0.18, 1.6, 0.25, 2.34), curve(0.55, 0.1, 0.6, 0.7, 0.52, 1.5, 0.6, 2.34), curve(0.92, 0.1, 0.98, 1.0, 0.9, 1.7, 0.98, 2.34))
   ]);
 
+  // ==========================================================================
+  // Sport. Balls in millimeters; fields and courts in meters, seen from
+  // above with their markings.
+  // ==========================================================================
+
+  // A ball resting on the ground, with markings by kind.
+  function ball(id, d, kind) {
+    var r = d / 2, c = r, k = d / 100;
+    var parts = [fill(circle(c, c, r))];
+    if (kind === "golf") {
+      var dots = [];
+      for (var gy = -36; gy <= 36; gy += 12) for (var gx = -36; gx <= 36; gx += 12) {
+        if (gx * gx + gy * gy < 34 * 34) dots.push(circle(c + (gx + (gy % 24 ? 6 : 0)) * k, c + gy * k, 3 * k));
+      }
+      parts.push(detail.apply(null, dots));
+    } else if (kind === "tennis") {
+      parts.push(dline(5 * k, curve(c - 44 * k, c + 18 * k, c - 18 * k, c + 4 * k, c - 16 * k, c - 26 * k, c - 26 * k, c - 44 * k), curve(c + 44 * k, c - 18 * k, c + 18 * k, c - 4 * k, c + 16 * k, c + 26 * k, c + 26 * k, c + 44 * k)));
+    } else if (kind === "ping") {
+      parts.push(detail(ellipse(c - 18 * k, c + 18 * k, 9 * k, 6 * k)));
+    } else if (kind === "soccer") {
+      var pent = function (x, y, rr, rot) {
+        var pts = [];
+        for (var i = 0; i < 5; i++) { var q = onCircle(x, y, rr, rot + i * 72); pts.push(q[0], q[1]); }
+        return poly.apply(null, pts);
+      };
+      var outer = [], seams = [];
+      [18, 90, 162, 234, 306].forEach(function (ang) {
+        var q = onCircle(c, c, 38 * k, ang), v = onCircle(c, c, 15 * k, ang), m = onCircle(c, c, 28 * k, ang);
+        outer.push(pent(q[0], q[1], 8 * k, ang));
+        seams.push(open(v[0], v[1], m[0], m[1]));
+      });
+      parts.push(detail.apply(null, [pent(c, c, 15 * k, 90)].concat(outer)));
+      parts.push(dline.apply(null, [2 * k].concat(seams)));
+    } else if (kind === "basket") {
+      parts.push(dline(2.5 * k, open(c - r, c, c + r, c), open(c, c - r, c, c + r), curve(c - 34 * k, c + 36 * k, c - 18 * k, c, c - 34 * k, c - 36 * k), curve(c + 34 * k, c + 36 * k, c + 18 * k, c, c + 34 * k, c - 36 * k)));
+    } else if (kind === "baseball") {
+      var stitches = [];
+      for (var t = -30; t <= 30; t += 10) {
+        stitches.push(open(c - 26 * k + Math.abs(t) * 0.3 * k - 5 * k, c + t * k, c - 26 * k + Math.abs(t) * 0.3 * k + 5 * k, c + t * k + 3 * k));
+        stitches.push(open(c + 26 * k - Math.abs(t) * 0.3 * k - 5 * k, c + t * k + 3 * k, c + 26 * k - Math.abs(t) * 0.3 * k + 5 * k, c + t * k));
+      }
+      parts.push(dline(2 * k, curve(c - 40 * k, c + 30 * k, c - 24 * k, c, c - 40 * k, c - 30 * k), curve(c + 40 * k, c + 30 * k, c + 24 * k, c, c + 40 * k, c - 30 * k)));
+      parts.push(dline.apply(null, [1.6 * k].concat(stitches)));
+    }
+    def(id, d, d, parts);
+  }
+  ball("golf-ball", 42.67, "golf");
+  ball("tennis-ball", 67, "tennis");
+  ball("ping-pong-ball", 40, "ping");
+  ball("soccer-ball", 22, "soccer");
+  ball("basketball", 24, "basket");
+  ball("baseball", 74, "baseball");
+
+  // A field or court seen from above: an outline and markings.
+  function field(id, w, h, marks) {
+    def(id, w, h, [fill(rect(0, 0, w, h, Math.min(w, h) * 0.01)), dline.apply(null, [Math.min(w, h) * 0.012].concat(marks))]);
+  }
+  field("tennis-court", 23.77, 10.97, [
+    poly(0, 0, 23.77, 0, 23.77, 10.97, 0, 10.97), open(0, 1.37, 23.77, 1.37), open(0, 9.6, 23.77, 9.6),
+    open(5.49, 1.37, 5.49, 9.6), open(18.28, 1.37, 18.28, 9.6), open(5.49, 5.485, 18.28, 5.485), open(11.885, -0.2, 11.885, 11.17)
+  ]);
+  field("soccer-pitch", 105, 68, [
+    open(52.5, 0, 52.5, 68), poly(0, 13.84, 16.5, 13.84, 16.5, 54.16, 0, 54.16),
+    poly(105, 13.84, 88.5, 13.84, 88.5, 54.16, 105, 54.16), poly(0, 24.84, 5.5, 24.84, 5.5, 43.16, 0, 43.16), poly(105, 24.84, 99.5, 24.84, 99.5, 43.16, 105, 43.16),
+    curve(52.5, 43.15, 46.03, 40.47, 43.35, 34, 46.03, 27.53, 52.5, 24.85, 58.97, 27.53, 61.65, 34, 58.97, 40.47, 52.5, 43.15)
+  ]);
+  field("pool", 50, 25, [
+    open(0, 2.5, 50, 2.5), open(0, 5, 50, 5), open(0, 7.5, 50, 7.5), open(0, 10, 50, 10), open(0, 12.5, 50, 12.5), open(0, 15, 50, 15), open(0, 17.5, 50, 17.5), open(0, 20, 50, 20), open(0, 22.5, 50, 22.5),
+    open(5, 0, 5, 25), open(45, 0, 45, 25)
+  ]);
+  field("basketball-court", 28.65, 15.24, [
+    open(14.325, 0, 14.325, 15.24), poly(0, 5.18, 5.79, 5.18, 5.79, 10.06, 0, 10.06), poly(28.65, 5.18, 22.86, 5.18, 22.86, 10.06, 28.65, 10.06),
+    curve(14.325, 9.45, 12.5, 7.62, 14.325, 5.79, 16.15, 7.62, 14.325, 9.45),
+    curve(0, 0.91, 4.3, 1.3, 7.24, 4.0, 8.1, 7.62, 7.24, 11.24, 4.3, 13.94, 0, 14.33),
+    curve(28.65, 0.91, 24.35, 1.3, 21.41, 4.0, 20.55, 7.62, 21.41, 11.24, 24.35, 13.94, 28.65, 14.33)
+  ]);
+  field("football-field", 109.73, 48.77, [
+    open(9.14, 0, 9.14, 48.77), open(100.58, 0, 100.58, 48.77),
+    open(18.29, 0, 18.29, 48.77), open(27.43, 0, 27.43, 48.77), open(36.58, 0, 36.58, 48.77), open(45.72, 0, 45.72, 48.77), open(54.86, 0, 54.86, 48.77),
+    open(64.01, 0, 64.01, 48.77), open(73.15, 0, 73.15, 48.77), open(82.3, 0, 82.3, 48.77), open(91.44, 0, 91.44, 48.77)
+  ]);
+  field("cricket-pitch", 20.12, 3.05, [open(1.22, 0, 1.22, 3.05), open(18.9, 0, 18.9, 3.05)]);
+
+  // A goal from the front: posts, crossbar and net, meters.
+  def("goal", 7.56, 2.56, [
+    fill(rect(0, 0, 0.12, 2.56), rect(7.44, 0, 0.12, 2.56), rect(0, 2.44, 7.56, 0.12)),
+    dline(0.03, open(0.12, 0.6, 7.44, 0.6), open(0.12, 1.2, 7.44, 1.2), open(0.12, 1.8, 7.44, 1.8),
+      open(1.0, 0, 1.0, 2.44), open(2.0, 0, 2.0, 2.44), open(3.0, 0, 3.0, 2.44), open(4.0, 0, 4.0, 2.44), open(5.0, 0, 5.0, 2.44), open(6.0, 0, 6.0, 2.44), open(7.0, 0, 7.0, 2.44)),
+    detail(rect(0.12, 0, 7.32, 0.03))
+  ]);
+
+  // A tenpin bowling pin standing up, millimeters.
+  def("bowling-pin", 121, 381, [
+    fill(path("M60.5 381 C80 381 93 362 93 335 C93 305 82 290 83 268 C84 240 121 190 121 120 C121 70 102 30 86 0 L35 0 C19 30 0 70 0 120 C0 190 37 240 38 268 C39 290 28 305 28 335 C28 362 41 381 60.5 381 Z")),
+    detail(rect(38, 286, 45, 7, 2), rect(33, 300, 55, 7, 2))
+  ]);
+
+  // An ice hockey puck from the side, millimeters.
+  def("puck", 76.2, 25.4, [fill(rect(0, 0, 76.2, 25.4, 2.5)), dline(1.2, open(3, 8, 73.2, 8), open(3, 17.4, 73.2, 17.4))]);
+
+  // An archery target face, meters.
+  def("target", 1.22, 1.22, [
+    fill(circle(0.61, 0.61, 0.61)),
+    detail(ring(0.61, 0.61, 0.488, 0.488, 0.122), ring(0.61, 0.61, 0.244, 0.244, 0.122))
+  ]);
+
+  // A dartboard, millimeters.
+  (function () {
+    var wedges = [];
+    for (var i = 0; i < 20; i++) {
+      var a = onCircle(225.5, 225.5, 170, 9 + i * 18), b = onCircle(225.5, 225.5, 16, 9 + i * 18);
+      wedges.push(open(b[0], b[1], a[0], a[1]));
+    }
+    def("dartboard", 451, 451, [
+      fill(circle(225.5, 225.5, 225.5)),
+      detail(ring(225.5, 225.5, 170, 170, 8), ring(225.5, 225.5, 107, 107, 8), circle(225.5, 225.5, 16)),
+      dline.apply(null, [2.5].concat(wedges))
+    ]);
+  })();
+
+  // A tennis racket lying down, millimeters.
+  def("racket", 686, 290, [
+    fill(ring(510, 145, 176, 145, 14), rect(0, 128, 230, 34, 12), poly(220, 128, 345, 90, 345, 104, 240, 145, 345, 186, 345, 200, 220, 162)),
+    dline(3, open(400, 30, 400, 260), open(460, 8, 460, 282), open(520, 2, 520, 288), open(580, 14, 580, 276), open(640, 50, 640, 240),
+      open(350, 90, 670, 90), open(340, 145, 680, 145), open(350, 200, 670, 200), open(390, 40, 630, 40), open(390, 250, 630, 250))
+  ]);
+
+  // ==========================================================================
+  // The body. Millimeters unless noted.
+  // ==========================================================================
+
+  // A short piece of one hair standing up: its width is what's measured.
+  def("hair", 0.075, 0.6, [fill(path("M0 0 L0.075 0 L0.075 0.55 C0.075 0.58 0.05 0.6 0.037 0.6 C0.02 0.6 0 0.58 0 0.55 Z")), dline(0.006, open(0.02, 0.05, 0.03, 0.12), open(0.05, 0.2, 0.04, 0.27), open(0.02, 0.36, 0.032, 0.43))]);
+
+  // A human heart, upright: base to tip.
+  def("heart", 90, 120, [
+    fill(blob(42, 0, 68, 22, 88, 52, 86, 78, 70, 92, 50, 88, 30, 92, 10, 80, 2, 56, 18, 24),
+      rect(36, 84, 16, 36, 7), poly(52, 96, 76, 112, 82, 106, 56, 88), rect(20, 82, 12, 26, 5)),
+    dline(2.4, curve(46, 80, 40, 50, 46, 10))
+  ]);
+
+  // A thigh bone lying down, meters.
+  def("femur", 0.48, 0.07, [
+    fill(circle(0.022, 0.05, 0.02), poly(0.02, 0.035, 0.07, 0.025, 0.07, 0.05, 0.035, 0.065), rect(0.06, 0.02, 0.36, 0.025, 0.012),
+      blob(0.41, 0.012, 0.44, 0.0, 0.47, 0.004, 0.48, 0.03, 0.47, 0.058, 0.44, 0.06, 0.41, 0.05)),
+    fill(ellipse(0.075, 0.03, 0.018, 0.02))
+  ]);
+
+  // An eyeball from the side: the clear cornea bulges at the front.
+  def("eyeball", 24, 24, [
+    fill(circle(11.5, 12, 11.5), ellipse(21.5, 12, 2.5, 5.6)),
+    detail(ellipse(20.2, 12, 1.2, 5.4)),
+    line(2.2, open(0.0 + 1.1, 12, 2.6, 12))
+  ]);
+
+  // A human brain from the left side, millimeters.
+  def("brain", 167, 120, [
+    fill(blob(4, 60, 14, 96, 50, 118, 100, 120, 142, 104, 165, 72, 162, 44, 140, 26, 112, 30, 80, 22, 40, 28, 12, 40),
+      blob(30, 30, 40, 12, 62, 4, 80, 12, 74, 28, 52, 32), rect(60, 0, 18, 22, 8)),
+    dline(2.4, curve(40, 70, 70, 88, 100, 72, 130, 90), curve(30, 52, 60, 50, 92, 56), curve(105, 50, 125, 66, 150, 60), curve(80, 104, 86, 82, 76, 62), curve(110, 110, 120, 96, 112, 82))
+  ]);
+
+  // The stapes, the stirrup-shaped ear bone, standing up.
+  def("stapes", 2.6, 3.2, [
+    fill(rect(0, 0, 2.6, 0.35, 0.15), rect(1.05, 2.7, 0.5, 0.5, 0.25)),
+    line(0.24, curve(0.2, 0.3, 0.35, 1.6, 1.1, 2.75), curve(2.4, 0.3, 2.25, 1.6, 1.5, 2.75))
+  ]);
+
+  // A bare foot from the inside, heel to big toe.
+  def("foot", 263, 85, [
+    fill(blob(8, 10, 0, 40, 18, 72, 50, 85, 96, 72, 150, 50, 200, 40, 238, 34, 260, 24, 263, 10, 250, 0, 200, 2, 150, 10, 100, 2, 40, 0)),
+    detail(ellipse(244, 18, 10, 5))
+  ]);
+
+  // A newborn lying on its back, legs drawn up, meters.
+  def("baby", 0.5, 0.2, [
+    fill(circle(0.41, 0.09, 0.09), blob(0.1, 0.03, 0.12, 0.13, 0.22, 0.15, 0.33, 0.13, 0.35, 0.04, 0.26, 0.0, 0.16, 0.0),
+      blob(0.02, 0.06, 0.0, 0.16, 0.06, 0.2, 0.13, 0.17, 0.16, 0.1, 0.1, 0.05), blob(0.28, 0.12, 0.31, 0.18, 0.35, 0.19, 0.35, 0.14)),
+    detail(circle(0.44, 0.12, 0.008))
+  ]);
+
+  // A kidney: the bean shape, lying down.
+  def("kidney", 110, 60, [
+    fill(blob(0, 30, 8, 50, 36, 60, 70, 58, 96, 54, 110, 36, 106, 14, 84, 2, 52, 0, 20, 4, 3, 13)),
+    detail(blob(48, 22, 58, 32, 50, 44, 66, 40, 70, 30, 66, 18))
+  ]);
+
+  // ==========================================================================
+  // Vehicles, side view, facing right. Meters.
+  // ==========================================================================
+
+  // A wheel: tire ring, hub.
+  function wheel(cx, r) {
+    return [ring(cx, r, r, r, r * 0.3)];
+  }
+
+  // An adult road bicycle: wheel edge to wheel edge.
+  def("bicycle", 1.72, 1.0, [
+    fill(ring(0.34, 0.34, 0.34, 0.34, 0.03), ring(1.38, 0.34, 0.34, 0.34, 0.03), rect(0.5, 0.92, 0.26, 0.05, 0.025)),
+    line(0.035, open(0.34, 0.34, 0.75, 0.34, 0.62, 0.9), open(0.75, 0.34, 1.28, 0.86, 0.62, 0.86, 0.34, 0.34), open(1.38, 0.34, 1.25, 0.96, 1.18, 1.0 - 0.0175, 1.08, 0.96)),
+    line(0.02, open(0.75, 0.34, 0.8, 0.22))
+  ]);
+
+  // A family car (a mid-size hatchback): bumper to bumper.
+  def("car", 4.3, 1.48, [
+    fill(path("M0.05 0.32 L0.05 0.72 C0.06 0.84 0.2 0.9 0.35 0.92 L1.0 0.96 L1.55 1.42 C1.62 1.46 1.72 1.48 1.85 1.48 L3.1 1.48 C3.3 1.48 3.45 1.44 3.55 1.36 L4.2 0.98 C4.28 0.92 4.3 0.84 4.3 0.72 L4.3 0.32 C4.3 0.26 4.25 0.22 4.18 0.22 L0.15 0.22 C0.09 0.22 0.05 0.26 0.05 0.32 Z"),
+      wheel(0.95, 0.32)[0], wheel(3.4, 0.32)[0]),
+    detail(path("M1.25 0.98 L1.65 1.36 L2.3 1.36 L2.3 0.98 Z"), path("M2.42 0.98 L2.42 1.36 L3.12 1.36 C3.25 1.36 3.35 1.33 3.42 1.28 L3.75 0.98 Z")),
+    fill(rect(0, 0.36, 0.08, 0.2, 0.03))
+  ]);
+
+  // A box on wheels: buses, trailers and the like.
+  function busLike(id, len, h, wheelX, opts) {
+    var parts = [fill(rect(0, 0.3, len, h - 0.3, 0.12))];
+    wheelX.forEach(function (x) { parts.push(fill(wheel(x, 0.5)[0])); });
+    if (opts.windows) {
+      var wins = [];
+      opts.windows.forEach(function (row) {
+        for (var x = row[0]; x + row[2] <= row[1] + 1e-9; x += row[2] + 0.15) wins.push(rect(x, row[3], row[2], row[4], 0.06));
+      });
+      parts.push(detail.apply(null, wins));
+    }
+    if (opts.stripe) parts.push(detail(rect(0, opts.stripe, len, 0.12)));
+    def(id, len, h, parts);
+  }
+  busLike("school-bus", 12.2, 3.2, [2.4, 9.3], { windows: [[1.5, 11.0, 1.0, 1.9, 0.75]], stripe: 1.55 });
+  busLike("double-decker", 11.2, 4.4, [2.6, 8.4], { windows: [[0.8, 10.8, 1.2, 1.55, 0.8], [0.6, 10.8, 1.2, 3.2, 0.8]] });
+
+  // A 20-foot shipping container, side on.
+  (function () {
+    var ribs = [];
+    for (var x = 0.25; x < 5.9; x += 0.28) ribs.push(open(x, 0.12, x, 2.47));
+    def("container", 6.058, 2.591, [fill(rect(0, 0, 6.058, 2.591, 0.02)), dline.apply(null, [0.05].concat(ribs)), detail(rect(0.0, 2.47, 6.058, 0.06), rect(0, 0.06, 6.058, 0.06))]);
+  })();
+
+  // A 53-foot semi trailer on its wheels and legs.
+  def("trailer", 16.15, 4.11, [
+    fill(rect(0, 1.25, 16.15, 2.86, 0.06), wheel(1.6, 0.5)[0], wheel(2.75, 0.5)[0], rect(12.8, 0, 0.12, 1.3), rect(12.6, 0, 0.5, 0.06)),
+    detail(rect(0.15, 1.45, 15.85, 0.06), rect(0.15, 3.9, 15.85, 0.06))
+  ]);
+
+  // A jumbo jet, side view: nose to tail, with its upper deck hump.
+  def("jumbo", 70.66, 19.4, [
+    fill(
+      path("M1.2 6.6 C1.2 5.2 2.4 4.3 5 4.3 L56 4.3 C62 4.3 66.5 5.3 68.8 6.4 C70.3 7.1 70.66 7.9 70.66 8.4 C70.66 9.6 69.6 10.4 67.5 10.8 C66 11.4 64 12.1 61.5 12.2 L52 12.2 C51.4 12.2 50 11.4 48 10.9 L12 10.9 C8 10.9 5 10.3 3.6 9.6 Z"),
+      poly(0, 10.4, 3.2, 9.4, 9.8, 10.9, 6.4, 19.4, 2.8, 19.4),
+      poly(1.4, 7.6, 8.6, 7.0, 2.4, 8.2),
+      poly(28, 5.5, 41, 5.6, 35, 4.6),
+      rect(34.5, 2.2, 7.5, 2.4, 1.2), rect(19, 2.4, 7.4, 2.4, 1.2),
+      rect(43, 0, 0.6, 4.4, 0.2), rect(33, 0, 0.6, 4.4, 0.2), rect(59.4, 0, 0.5, 4.4, 0.2),
+      circle(43.3, 0.6, 0.6), circle(33.3, 0.6, 0.6), circle(59.65, 0.6, 0.6)
+    ),
+    detail(rect(13, 8.7, 47, 0.45, 0.2), rect(52.5, 11.0, 7.5, 0.35, 0.15), path("M66.6 10.0 L69.2 9.3 L68.9 9.9 Z"))
+  ]);
+
+  // A wide airliner from above: wingtip to wingtip.
+  function planform(id, span, len, sweep, chord, engines) {
+    var c = span / 2;
+    var wy = len * 0.52;
+    def(id, span, len, [
+      fill(
+        rect(c - len * 0.035, 0.02 * len, len * 0.07, len * 0.94, len * 0.035),
+        poly(c, wy + chord * 0.7, 0, wy - sweep, 0, wy - sweep - chord * 0.18, c - len * 0.035, wy - chord * 0.6),
+        poly(c, wy + chord * 0.7, span, wy - sweep, span, wy - sweep - chord * 0.18, c + len * 0.035, wy - chord * 0.6),
+        poly(c, len * 0.16, c - span * 0.14, len * 0.04, c - span * 0.14, 0, c, len * 0.05, c + span * 0.14, 0, c + span * 0.14, len * 0.04),
+        ellipse(c, len * 0.96, len * 0.035, len * 0.04)
+      ),
+      engines ? fill.apply(null, engines.map(function (f) { var x = c + f * c; return rect(x - len * 0.012, wy - sweep * Math.abs(f) - chord * 0.2, len * 0.024, chord * 0.55, len * 0.01); })) : fill()
+    ]);
+  }
+  planform("superjumbo", 79.75, 72.72, 13, 14, [-0.62, -0.32, 0.32, 0.62]);
+  planform("small-plane", 11.0, 8.28, 0, 1.6, null);
+
+  // An ocean liner: hull, decks, funnels.
+  def("liner", 269.1, 53, [
+    fill(
+      path("M0 20 L4 7 L16 0 L258 0 C263 0 266 6 269.1 20 L269.1 24 L0 24 Z"),
+      rect(18, 24, 236, 9, 1.5), rect(40, 33, 172, 6, 1.5),
+      poly(60, 39, 70, 39, 73, 53, 63, 53), poly(103, 39, 113, 39, 116, 53, 106, 53), poly(146, 39, 156, 39, 159, 53, 149, 53), poly(189, 39, 199, 39, 202, 53, 192, 53)
+    ),
+    detail(rect(0, 18, 269.1, 1.2), rect(20, 27, 232, 1.4), rect(42, 35.5, 168, 1.2), rect(63, 49, 9, 1.5), rect(106, 49, 9, 1.5), rect(149, 49, 9, 1.5), rect(192, 49, 9, 1.5))
+  ]);
+
+  // An aircraft carrier: a long flat deck and the island.
+  def("carrier", 332.8, 62, [
+    fill(
+      path("M0 30 L6 8 L26 0 L300 0 L322 10 L332.8 30 L332.8 34 L0 34 Z"),
+      rect(200, 34, 26, 16, 2), rect(207, 50, 12, 8, 1), rect(212, 58, 2, 4)
+    ),
+    detail(rect(0, 32, 332.8, 0.8), rect(203, 44, 20, 2), rect(203, 40, 20, 1.4))
+  ]);
+
+  // A giant container ship stacked with boxes.
+  (function () {
+    var stacks = [];
+    for (var x = 22; x < 340; x += 13.4) stacks.push(rect(x, 28, 12.6, 22 + ((x * 7) % 5), 0.4));
+    def("container-ship", 400, 62, [
+      fill.apply(null, [path("M0 30 L8 6 L28 0 L382 0 C392 2 398 12 400 30 L400 31 L0 31 Z"), rect(350, 31, 24, 31, 1.5)].concat(stacks)),
+      detail(rect(354, 50, 16, 2.5), rect(0, 26, 400, 1))
+    ]);
+  })();
+
+  // A tall rocket standing on its pad.
+  def("saturn", 10.1, 110.6, [
+    fill(
+      rect(0.0, 0, 10.1, 42, 0.3), poly(0, 42, 10.1, 42, 10.1, 43.5, 0, 43.5),
+      rect(0, 43.5, 10.1, 24.9, 0.2), poly(0, 68.4, 10.1, 68.4, 8.2, 73.5, 1.9, 73.5),
+      rect(1.9, 73.5, 6.3, 17.8, 0.2), poly(1.9, 91.3, 8.2, 91.3, 7.2, 96, 2.9, 96),
+      rect(2.9, 96, 4.3, 3.0), poly(2.9, 99, 7.2, 99, 5.05, 103.5), rect(4.85, 103.5, 0.4, 7.1)
+    ),
+    detail(rect(0, 32, 10.1, 4), rect(0, 60, 10.1, 3), rect(1.9, 85, 6.3, 2.5), rect(1.5, 6, 1.6, 10), rect(7.0, 6, 1.6, 10))
+  ]);
+
+  // A space shuttle orbiter, side view: nose to tail tip.
+  def("shuttle", 37.24, 17.25, [
+    fill(
+      path("M0.6 4.2 L30 4.2 C33 4.2 35.6 4.8 36.6 5.9 C37.24 6.6 37.0 7.4 36.2 7.7 L33 9.3 C31 9.9 29 10.0 27 10.0 L2.0 10.0 Z"),
+      poly(0.4, 10.0, 6.2, 10.0, 3.2, 17.25, 0.6, 17.25),
+      poly(0, 3.0, 2.4, 3.0, 2.6, 6.8, 0.4, 6.8),
+      rect(25, 1.4, 0.6, 2.9, 0.2), rect(9, 1.4, 0.6, 2.9, 0.2), circle(25.3, 0.7, 0.7), circle(9.3, 0.7, 0.7)
+    ),
+    detail(path("M33.4 8.1 L35.4 7.4 L35 8.0 Z"), rect(8, 9.2, 18, 0.4))
+  ]);
+
+  // An airship: a long cigar shape, fins at the back, a gondola below.
+  def("airship", 245, 41.2, [
+    fill(
+      blob(0, 21, 10, 33, 50, 41.2, 140, 41.2, 210, 37, 245, 21, 210, 6, 140, 1.6, 50, 1.6, 10, 9),
+      poly(2, 21, 22, 23, 26, 21, 22, 19), rect(160, 0, 16, 5, 2)
+    ),
+    fill(poly(0, 40, 4, 40, 26, 30, 18, 28), poly(0, 2, 4, 2, 26, 12, 18, 14)),
+    detail(rect(60, 20, 120, 1.2))
+  ]);
+
+  // The first powered airplane, from the front: wingtip to wingtip.
+  def("wright-flyer", 12.3, 2.74, [
+    fill(rect(0, 1.3, 12.3, 0.16, 0.05), rect(0, 2.58, 12.3, 0.16, 0.05), rect(5.7, 0, 0.9, 0.18, 0.05)),
+    line(0.04, open(0.1, 1.38, 0.1, 2.66), open(1.6, 1.38, 1.6, 2.66), open(3.1, 1.38, 3.1, 2.66), open(4.6, 1.38, 4.6, 2.66), open(7.7, 1.38, 7.7, 2.66), open(9.2, 1.38, 9.2, 2.66), open(10.7, 1.38, 10.7, 2.66), open(12.2, 1.38, 12.2, 2.66),
+      open(5.9, 0.18, 5.9, 1.3), open(6.4, 0.18, 6.4, 1.3)),
+    dline(0.025, open(0.1, 1.38, 1.6, 2.66), open(1.6, 1.38, 3.1, 2.66), open(9.2, 2.66, 10.7, 1.38), open(10.7, 2.66, 12.2, 1.38)),
+    fill(rect(5.6, 1.46, 1.1, 0.5, 0.1), ellipse(4.2, 1.9, 0.15, 0.6), ellipse(8.1, 1.9, 0.15, 0.6))
+  ]);
+
+  // A missile submarine: a long tube with a sail on top.
+  def("submarine", 170.7, 21.5, [
+    fill(blob(0, 6.5, 10, 12.6, 60, 13.1, 140, 13.1, 165, 11.5, 170.7, 6.5, 165, 1.5, 140, 0, 60, 0, 10, 0.6), rect(118, 12, 13, 8, 1.5), rect(121, 19.6, 5, 1.9),
+      poly(0, 13.2, 3, 13.2, 8, 7.5, 4, 6.5)),
+    detail(rect(60, 11, 52, 1.0))
+  ]);
+
+  // ==========================================================================
+  // Buildings and landmarks, meters, seen from the side.
+  // ==========================================================================
+
+  // A tower of stacked tiers, centered: tiers are [width, height] from the
+  // ground up; a spire of the given width and height goes on top.
+  function tiers(list, cx) {
+    var y = 0, prims = [];
+    list.forEach(function (t) {
+      prims.push(rect(cx - t[0] / 2, y, t[0], t[1] + 0.001));
+      y += t[1];
+    });
+    return { prims: prims, top: y };
+  }
+  function tower(id, w, h, list, spire, windows) {
+    var cx = w / 2, t = tiers(list, cx);
+    var parts = [fill.apply(null, t.prims.concat(spire ? [poly(cx - spire[0] / 2, t.top, cx + spire[0] / 2, t.top, cx, h)] : []))];
+    if (windows) {
+      var lines = [];
+      list.forEach(function (tier, i) {
+        var y0 = list.slice(0, i).reduce(function (a, b) { return a + b[1]; }, 0);
+        for (var x = cx - tier[0] / 2 + tier[0] / 6; x < cx + tier[0] / 2 - 1e-6; x += tier[0] / 3) lines.push(open(x, y0 + tier[1] * 0.05, x, y0 + tier[1] * 0.95));
+      });
+      parts.push(dline.apply(null, [w * windows].concat(lines)));
+    }
+    def(id, w, h, parts);
+  }
+
+  // Burj Khalifa: tiers stepping in, a long spire.
+  tower("burj", 160, 828, [[160, 60], [140, 80], [118, 90], [96, 90], [76, 80], [58, 70], [42, 60], [30, 50], [20, 40]], [20, 208], 0.012);
+
+  // Empire State Building: setbacks, then the mast.
+  tower("empire", 129, 443, [[129, 20], [100, 60], [72, 230], [52, 30], [34, 30], [20, 13]], [6, 60], 0.02);
+
+  // Eiffel Tower: four splayed legs, two platforms, a long top.
+  def("eiffel", 125, 330, [
+    fill(
+      path("M0 0 L26 0 C34 24 44 44 62.5 52 C81 44 91 24 99 0 L125 0 C112 30 100 50 94 58 L31 58 C25 50 13 30 0 0 Z"),
+      rect(28, 56, 69, 6, 1),
+      path("M33 62 L92 62 C86 90 78 110 74 116 L51 116 C47 110 39 90 33 62 Z"),
+      rect(48, 115, 29, 5, 1),
+      path("M52 120 L73 120 C70 190 66 250 65 276 L60 276 C59 250 55 190 52 120 Z"),
+      rect(57, 276, 11, 8, 1), rect(61.5, 284, 2, 46)
+    ),
+    detail(path("M42 62 L83 62 C79 80 72 96 70 104 L55 104 C53 96 46 80 42 62 Z"))
+  ]);
+
+  // Statue of Liberty on her pedestal and base, ground to torch.
+  def("liberty", 50, 93, [
+    fill(
+      poly(0, 0, 50, 0, 46, 8, 4, 8), poly(9, 8, 41, 8, 38, 20, 12, 20),
+      rect(14, 20, 22, 26, 1), rect(12, 43, 26, 4, 0.5),
+      blob(18, 47, 32, 47, 31, 60, 30.5, 72, 28, 79, 22, 79, 19, 72, 18.5, 60),
+      circle(25, 81, 3.2),
+      poly(21.5, 83, 25, 88.5, 28.5, 83),
+      rect(28, 76, 3, 12, 1.2), poly(28.2, 87, 31, 87, 31.8, 90, 27.6, 90), poly(28.6, 90, 31, 90, 29.8, 93)
+    ),
+    detail(rect(17, 30, 16, 1.2), rect(17, 36, 16, 1.2), rect(17.5, 60, 6, 9, 2))
+  ]);
+
+  // The Great Pyramid as it stands today, its tip worn away.
+  def("pyramid", 230.3, 138.5, [fill(poly(0, 0, 230.3, 0, 120.5, 138.5, 109.8, 138.5)), dline(1.2, open(115.15, 0, 115.15, 136))]);
+
+  // Big Ben's tower: shaft, clock faces, belfry, spire.
+  def("big-ben", 15, 96, [
+    fill(rect(0.5, 0, 14, 55, 0.5), rect(0, 55, 15, 15, 0.5), rect(1, 70, 13, 8, 0.5), poly(1, 78, 14, 78, 11, 87, 4, 87), poly(4, 87, 11, 87, 7.5, 96)),
+    detail(circle(7.5, 62.5, 5.2), rect(3, 72, 2, 4.5, 1), rect(6.5, 72, 2, 4.5, 1), rect(10, 72, 2, 4.5, 1)),
+    dline(0.4, open(7.5, 62.5, 7.5, 66), open(7.5, 62.5, 10, 62.5), open(3, 5, 3, 52), open(7.5, 5, 7.5, 52), open(12, 5, 12, 52))
+  ]);
+
+  // The Leaning Tower of Pisa: banded drum, tilted about 4 degrees.
+  (function () {
+    var tilt = 4 * Math.PI / 180, cos = Math.cos(tilt), sin = Math.sin(tilt);
+    function P(x, y) { return [x * cos + y * sin, -x * sin + y * cos]; }
+    function band(x0, y0, w, h) {
+      var a = P(x0, y0), b = P(x0 + w, y0), c = P(x0 + w, y0 + h), d = P(x0, y0 + h);
+      return poly(a[0], a[1], b[0], b[1], c[0], c[1], d[0], d[1]);
+    }
+    var lines = [];
+    for (var k = 1; k < 7; k++) { var a = P(0, k * 6.95), b = P(15.5, k * 6.95); lines.push(open(a[0], a[1], b[0], b[1])); }
+    // Shift right so the low corner sits at x = 0.
+    var dx = 0, dy = -P(15.5, 0)[1];
+    def("pisa", 18.93, 56.67, [
+      fill(band(0 + dx, dy / cos, 15.5, 48.6), band(2.2 + dx, 48.6 + dy / cos, 11.1, 7.5)),
+      dline.apply(null, [0.35].concat(lines.map(function (l) { return l; })))
+    ]);
+  })();
+
+  // The Taj Mahal: a raised platform, the hall, the great dome, minarets.
+  def("taj", 95, 73, [
+    fill(
+      rect(0, 0, 95, 6.5), rect(1, 6.5, 3.2, 38, 1), rect(90.8, 6.5, 3.2, 38, 1), circle(2.6, 46, 2.4), circle(92.4, 46, 2.4),
+      rect(18, 6.5, 59, 30, 0.5), rect(33, 36.5, 29, 6, 0.5),
+      blob(47.5, 66, 57, 63, 61, 54, 59, 44, 47.5, 42, 36, 44, 34, 54, 38, 63),
+      rect(47, 64, 1, 9), circle(25, 41, 4), circle(70, 41, 4)
+    ),
+    detail(path("M41 7 L54 7 L54 26 C54 30 51 33 47.5 34 C44 33 41 30 41 26 Z"), rect(23, 10, 9, 10, 1), rect(63, 10, 9, 10, 1), rect(23, 23, 9, 10, 1), rect(63, 23, 9, 10, 1))
+  ]);
+
+  // The Colosseum along its long axis: four stories of arches.
+  (function () {
+    var arches = [];
+    for (var row = 0; row < 3; row++) for (var x = 6; x < 183; x += 9.2) arches.push(path("M" + x + " " + (2 + row * 10.5) + " L" + (x + 5.2) + " " + (2 + row * 10.5) + " L" + (x + 5.2) + " " + (7 + row * 10.5) + " C" + (x + 5.2) + " " + (9 + row * 10.5) + " " + (x + 4) + " " + (10 + row * 10.5) + " " + (x + 2.6) + " " + (10 + row * 10.5) + " C" + (x + 1.2) + " " + (10 + row * 10.5) + " " + x + " " + (9 + row * 10.5) + " " + x + " " + (7 + row * 10.5) + " Z"));
+    def("colosseum", 189, 48, [fill(path("M0 0 L189 0 L189 34 L170 48 L19 48 L0 34 Z")), detail.apply(null, arches)]);
+  })();
+
+  // Christ the Redeemer: arms out wide, on a pedestal.
+  def("christ", 28, 38, [
+    fill(rect(10, 0, 8, 8, 0.4), poly(10.5, 8, 17.5, 8, 16.5, 30, 11.5, 30), poly(0, 29.6, 28, 29.6, 28, 28.2, 0, 28.2), poly(11, 27, 17, 27, 18, 30, 10, 30), circle(14, 35.8, 2.2)),
+    dline(0.25, open(14, 9, 13.5, 26))
+  ]);
+
+  // A needle tower: three legs or a shaft, a round pod, a mast.
+  def("space-needle", 42, 184, [
+    fill(
+      poly(2, 0, 9, 0, 19, 100, 18, 140, 16, 140, 15, 100), poly(40, 0, 33, 0, 23, 100, 24, 140, 26, 140, 27, 100),
+      rect(17, 100, 8, 54, 1), rect(15.5, 55, 11, 3),
+      path("M0 152 L42 152 L36 164 L6 164 Z"), path("M8 164 L34 164 L30 168 L12 168 Z"), rect(20, 168, 2, 16)
+    ),
+    detail(rect(4, 156, 34, 2.4))
+  ]);
+
+  def("cn-tower", 66, 553.3, [
+    fill(
+      poly(0, 0, 66, 0, 40, 330, 26, 330),
+      blob(33, 365, 48, 362, 50, 348, 46, 335, 33, 330, 20, 335, 16, 348, 18, 362),
+      rect(27, 360, 12, 87, 1), rect(24, 440, 18, 8, 2), rect(30, 447, 6, 50, 1), rect(31.5, 497, 3, 56.3)
+    ),
+    detail(rect(18, 345, 30, 3), rect(30, 20, 6, 300))
+  ]);
+
+  def("skytree", 68, 634, [
+    fill(
+      poly(0, 0, 68, 0, 42, 340, 26, 340),
+      rect(22, 338, 24, 16, 2), rect(27, 354, 14, 90, 1), rect(24, 444, 20, 8, 2), poly(28, 452, 40, 452, 37, 497, 31, 497), rect(32.4, 497, 3.2, 137)
+    ),
+    dline(0.7, open(12, 10, 52, 120), open(56, 10, 16, 120), open(19, 120, 49, 230), open(49, 120, 19, 230), open(24, 230, 44, 330), open(44, 230, 24, 330))
+  ]);
+
+  // Petronas Towers: twin stepped towers joined by a skybridge.
+  (function () {
+    function twin(cx) {
+      return [rect(cx - 23.5, 0, 47, 240), rect(cx - 21, 240, 42, 60), rect(cx - 17, 300, 34, 40), rect(cx - 12, 340, 24, 35), rect(cx - 7, 375, 14, 20), poly(cx - 4, 395, cx + 4, 395, cx, 451.9)];
+    }
+    def("petronas", 155, 451.9, [
+      fill.apply(null, twin(23.5).concat(twin(131.5), [rect(47, 170, 61, 7), poly(47, 150, 52, 150, 66, 170, 61, 170), poly(108, 150, 103, 150, 89, 170, 94, 170)])),
+      dline(1.1, open(15, 10, 15, 235), open(32, 10, 32, 235), open(123, 10, 123, 235), open(140, 10, 140, 235))
+    ]);
+  })();
+
+  // The London Eye: a big wheel on its A-frame leg.
+  (function () {
+    var spokes = [], pods = [];
+    for (var i = 0; i < 32; i++) {
+      var a = onCircle(67.5, 67.5, 60, i * 360 / 32), b = onCircle(67.5, 67.5, 66, i * 360 / 32);
+      spokes.push(open(67.5, 67.5, a[0], a[1]));
+      pods.push(ellipse(b[0], b[1], 1.6, 1.6));
+    }
+    def("big-wheel", 135, 135, [
+      fill(ring(67.5, 67.5, 62.5, 62.5, 3)),
+      fill.apply(null, pods),
+      line.apply(null, [0.5].concat(spokes)),
+      fill(circle(67.5, 67.5, 4), poly(60, 0, 66, 0, 69, 66, 66, 66), poly(80, 0, 86, 0, 70, 66, 67, 66))
+    ]);
+  })();
+
+  // The Washington Monument: a tall obelisk.
+  def("obelisk", 16.8, 169.3, [fill(poly(0, 0, 16.8, 0, 13.4, 152.4, 8.4, 169.3, 3.4, 152.4)), detail(rect(5, 140, 0.6, 3), rect(11.2, 140, 0.6, 3))]);
+
+  // A big arch: a curve as wide as it is tall.
+  def("arch", 192, 192, [
+    fill(path("M0 0 L16.5 0 C20 90 45 165 96 172 C147 165 172 90 175.5 0 L192 0 C189 120 150 192 96 192 C42 192 3 120 0 0 Z"))
+  ]);
+
+  // The Great Sphinx lying with its paws out.
+  def("sphinx", 73, 20, [
+    fill(
+      path("M0 0 L73 0 L73 3 L58 3 L58 8 C58 11 57 13 56 14 L55 16 C54 19 51 20 48 20 C45 20 43 19 42.5 17 L42 13 C30 13 15 12 8 10 C3 8 0 5 0 3 Z")
+    ),
+    detail(rect(46, 10.5, 9, 4, 1), circle(52, 17, 0.6)),
+    dline(0.25, open(43.5, 16, 43.5, 9), open(45, 15.5, 45, 9))
+  ]);
+
+  // The Parthenon from the side: steps, columns, roofline.
+  (function () {
+    var cols = [];
+    for (var i = 0; i < 17; i++) cols.push(rect(1.6 + i * 3.96 + 0.8, 1.6, 1.9, 10.4));
+    def("parthenon", 69.5, 13.7, [
+      fill.apply(null, [rect(0, 0, 69.5, 1.6), rect(0.6, 11.5, 68.3, 2.2)].concat(cols))
+    ]);
+  })();
+
+  // A great dome on its drum, with lantern and cross.
+  def("dome", 60, 136.6, [
+    fill(rect(0, 0, 60, 70), rect(4, 70, 52, 12),
+      path("M5 82 L55 82 C55 100 47 112 30 118 C13 112 5 100 5 82 Z"),
+      rect(26.5, 115, 7, 10, 1), poly(25, 125, 35, 125, 30, 131), rect(29.6, 131, 0.8, 5.6), rect(28.2, 134, 3.6, 0.6)),
+    detail(rect(7, 74, 46, 1.2), rect(10, 10, 6, 40, 3), rect(27, 10, 6, 40, 3), rect(44, 10, 6, 40, 3)),
+    dline(0.4, curve(18, 82, 21, 104, 30, 116), curve(42, 82, 39, 104, 30, 116))
+  ]);
+
+  // An Easter Island statue: a tall head and torso.
+  def("moai", 1.55, 4.05, [
+    fill(path("M0.165 0 L1.365 0 L1.415 1.6 C1.465 2.2 1.615 2.6 1.515 3.2 C1.415 3.8 1.115 4.05 0.765 4.05 C0.365 4.05 0.115 3.85 0.065 3.4 C-0.085 3.0 0.065 2.3 0.115 1.6 Z")),
+    detail(rect(0.265, 3.0, 0.4, 0.12, 0.05), rect(0.865, 3.0, 0.4, 0.12, 0.05), poly(0.765, 2.95, 0.915, 2.4, 0.615, 2.4), rect(0.465, 2.15, 0.6, 0.08, 0.04))
+  ]);
+
+  // ==========================================================================
+  // Giant structures, meters.
+  // ==========================================================================
+
+  // A suspension bridge's main span: two towers, a sagging cable, a deck.
+  def("suspension", 1280, 227, [
+    fill(rect(0, 0, 20, 227, 2), rect(1260, 0, 20, 227, 2), rect(0, 67, 1280, 8)),
+    line(3, curve(10, 220, 320, 120, 640, 82, 960, 120, 1270, 220)),
+    dline(1.6, open(160, 162, 160, 75), open(320, 120, 320, 75), open(480, 94, 480, 75), open(800, 94, 800, 75), open(960, 120, 960, 75), open(1120, 162, 1120, 75))
+  ]);
+
+  // A concrete arch dam seen from downstream, its crest a road.
+  def("dam", 379, 221, [
+    fill(path("M0 221 L379 221 L379 206 C300 150 250 30 230 0 L149 0 C129 30 79 150 0 206 Z")),
+    detail(rect(0, 214, 379, 2.5), rect(150, 6, 79, 22, 2))
+  ]);
+
+  // A long undersea tunnel: two rail tubes beneath the sea.
+  def("tunnel", 50450, 4800, [
+    fill(rect(0, 1200, 50450, 700, 350), rect(0, 2300, 50450, 700, 350)),
+    line(400, curve(0, 4600, 2000, 3600, 8000, 3400, 42000, 3400, 48000, 3600, 50450, 4600)),
+    fill(rect(0, 0, 1500, 4800), rect(48950, 0, 1500, 4800))
+  ]);
+
+  // The space station from above: a long truss carrying solar wings.
+  (function () {
+    var wings = [];
+    [4, 18, 91 - 18 + 0.5, 91 - 4 + 0.5].forEach(function (x) { wings.push(rect(x, 41, 14, 32), rect(x, -0 + 0, 14, 32)); });
+    def("iss", 109, 73, [
+      fill.apply(null, [rect(0, 34, 109, 5)].concat(wings, [rect(48, 20, 13, 33, 2), rect(51, 53, 7, 16, 2), rect(51, 4, 7, 16, 2)])),
+      dline(0.4, open(4, 16, 18, 16), open(18, 57, 32, 57), open(77.5, 16, 91.5, 16), open(91.5, 57, 105.5, 57))
+    ]);
+  })();
+
+  // A particle collider ring from above.
+  def("collider", 8490, 8490, [fill(ring(4245, 4245, 4245, 4245, 160)), detail(circle(4245, 300, 120), circle(300, 4245, 120), circle(8190, 4245, 120), circle(4245, 8190, 120))]);
+
+  // A huge concrete dam with its spillway, along its length.
+  (function () {
+    var gates = [];
+    for (var x = 840; x < 1400; x += 24) gates.push(rect(x, 120, 14, 50, 2));
+    def("long-dam", 2335, 181, [fill(rect(0, 0, 2335, 181)), detail.apply(null, gates.concat([rect(0, 172, 2335, 4)]))]);
+  })();
+
+  // A radio telescope dish in a valley: a wide shallow bowl.
+  function dish(id, d, depth) {
+    def(id, d, depth * 1.6, [
+      fill(path("M0 " + (depth * 1.6) + " C" + (d * 0.2) + " " + (depth * 0.6) + " " + (d * 0.35) + " " + (depth * 0.1) + " " + (d / 2) + " " + (depth * 0.1) + " C" + (d * 0.65) + " " + (depth * 0.1) + " " + (d * 0.8) + " " + (depth * 0.6) + " " + d + " " + (depth * 1.6) + " L" + (d * 0.97) + " " + (depth * 1.6) + " C" + (d * 0.78) + " " + (depth * 0.8) + " " + (d * 0.63) + " " + (depth * 0.4) + " " + (d / 2) + " " + (depth * 0.4) + " C" + (d * 0.37) + " " + (depth * 0.4) + " " + (d * 0.22) + " " + (depth * 0.8) + " " + (d * 0.03) + " " + (depth * 1.6) + " Z"),
+        rect(d * 0.48, 0, d * 0.04, depth * 0.12)),
+      line(d * 0.004, open(d * 0.12, depth * 1.25, d / 2, depth * 1.45, d * 0.88, depth * 1.25)),
+      fill(rect(d * 0.47, depth * 1.4, d * 0.06, depth * 0.1, d * 0.005))
+    ]);
+  }
+  dish("dish-arecibo", 305, 51);
+  dish("dish-fast", 500, 70);
+
+  // A three-blade wind turbine; the measure is the rotor's diameter.
+  def("turbine", 220, 260, [
+    fill(poly(105, 0, 115, 0, 112.5, 150, 107.5, 150), rect(104, 146, 18, 8, 3), circle(110, 150, 4)),
+    fill(poly(108, 152, 112, 152, 111, 260, 109, 260)),
+    fill(poly(108, 148, 111.5, 151.5, 15.4, 95.5, 14.4, 97.3)),
+    fill(poly(112, 148, 108.5, 151.5, 204.6, 95.5, 205.6, 97.3)),
+    line(1.2, curve.apply(null, (function () { var p = []; for (var a = 0; a <= 360; a += 15) { var q = onCircle(110, 150, 109.4, a); p.push(q[0], q[1]); } return p; })()))
+  ]);
+
+  // A giant steel angel: a figure with wide, flat wings.
+  def("angel", 54, 20, [
+    fill(rect(25.5, 0, 3, 16.6, 0.5), circle(27, 18.4, 1.6), path("M0 13.6 L24 11.5 L30 11.5 L54 13.6 L54 16 L30 14.8 L24 14.8 L0 16 Z")),
+    dline(0.12, open(4, 13.4, 4, 15.6), open(9, 13, 9, 15.2), open(14, 12.6, 14, 14.9), open(40, 12.6, 40, 14.9), open(45, 13, 45, 15.2), open(50, 13.4, 50, 15.6))
+  ]);
+
   return lib;
 });

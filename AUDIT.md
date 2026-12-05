@@ -457,3 +457,42 @@ The plan is in `PLAN.md`. Each stage below ends with a self-audit; a stage is do
    - Subpath reversal, which takes the segments in reverse order with swapped control points.
    - The y flip.
    The tests cover winding, holes, the box check, raw paths and the duplicate-shape guard.
+
+## Stage S-b: scale control and camera
+
+**Built:** `games/stature/stature-scene.js` and the scene styles in `stature.css`.
+
+- **The scene:**
+  - an SVG with a gradient sky, a ground line and horizon, and a grid that steps in powers of ten with the camera;
+  - the 1.7 m person with a height marker, which becomes a speck with a caret when it's smaller than 1.5 px;
+  - the object, plus a magnified inset with a leader line for anything under 28 px.
+- **The handle** is an HTML `role="slider"` over the SVG, so it takes focus, shows a focus ring and speaks.
+  - Its `aria-valuetext` compares the guess with the person ("About 3.2 times the person's height"). That is the same thing the picture shows, so it gives sighted and screen reader players the same information and nothing about the answer.
+- **Input:**
+  - relative log drag from the handle or anywhere on the scene (200 px is a factor of 10; Shift is five times finer);
+  - arrows, Shift + arrows, Page Up / Page Down and Enter;
+  - the wheel (pixel, line and page deltas). Ctrl + wheel is left to the browser.
+- **The camera** depends only on the guess and the drawing's proportions. It eases in log space, or snaps when reduce motion is on.
+- **Easy's camera** never moves.
+- **The reveal** animates the object from the guess to the true size, leaves the guess as a hatched ghost on top, fits both in view, and shows a scale bar in metric and imperial plus the person's height label.
+
+**Self-audit (headless Chromium, scratch harness at 1020×490):**
+
+1. **The answer snapped back to the guess.** After the reveal animation finished, the "ease toward the guess" step pulled the drawn size back to the guess. The drawn size now eases toward the true size once revealed, and `snap()` does the same.
+2. **The hatching scaled with each shape.** A pattern lives in the space of the shape using it, so the stripes were 8 *shape units* apart: tens of pixels on a giraffe, invisible on a cell. Each ghost now has its own pattern, scaled by 1/k back to 8 px.
+3. **The ghost hid under the answer** whenever the answer was bigger. The ghost now draws on top, hatched, so the answer shows through it.
+4. **The handle covered flat objects in the inset.** It sat 4 px off the corner; it's now 14 px out along the diagonal.
+5. **The person's speck caret touched the object's edge.** It moved 7 px further left.
+6. **A big ghost covered the inset.** The inset now moves right of the ghost when there's room.
+7. **The limit callback fired on every pointer move** past an edge. It now fires once per edge, or again after 0.9 s.
+8. **Checks, all passing:**
+   - drag up or left 200 px is exactly ±1 decade, and Shift-drag 0.2;
+   - 10 × ArrowUp is +0.1, Shift + arrow ±0.1, Page Up / Page Down ±1;
+   - a 100 px wheel step is +0.15;
+   - the guess clamps at 10⁻¹⁰ and 10²⁷ m (setGuess(−100) included), with one limit event;
+   - Enter confirms once;
+   - 400 rapid alternating moves net to exactly 0;
+   - resizing mid-round keeps the guess;
+   - a frame takes 16.7 ms (median and 95th percentile) during a scripted drag;
+   - no `<text>` is visible during play;
+   - no console errors or warnings.

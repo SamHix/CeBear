@@ -23,7 +23,7 @@
 
 ### (c) Entry points (no shared head template)
 
-There are 25 HTML files, each with its own `<head>`. The shared part of each page is built at run time by `js/cebear.js` (`CB.shell.init`) and `js/theme-boot.js`, but `<head>` tags have to be in the HTML for iOS to read them. A small script adds the tags to each file in one go, and a test checks that every page has each tag exactly once.
+There are 27 HTML files, each with its own `<head>`. The shared part of each page is built at run time by `js/cebear.js` (`CB.shell.init`) and `js/theme-boot.js`, but `<head>` tags have to be in the HTML for iOS to read them. A small script adds the tags to each file in one go, and a test checks that every page has each tag exactly once.
 
 - `index.html`, `about.html`, `credits.html`: `data-root=""`.
 - `404.html`: self-contained, with inline CSS and script.
@@ -86,7 +86,7 @@ There is no safe-area padding at the top, left or right yet. The status bar and 
   - `tests/pwa.test.js`;
   - `PWA_PLAN.md`.
 - **Changed:**
-  - all 25 HTML files (`<head>` tags only);
+  - all 27 HTML files (`<head>` tags only);
   - `js/theme-boot.js` (theme-color);
   - `js/cebear.js` (service worker registration, update toast, install button, iOS hint, theme-color sync);
   - `css/cebear.css` and `css/game.css` (safe areas, touch CSS, update toast and hint styles);

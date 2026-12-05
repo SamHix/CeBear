@@ -69,7 +69,11 @@ async function leakCheck(p) {
     const live = [...document.querySelectorAll('[aria-live],[role=status],[role=alert]')].map(e => e.textContent).join(' ');
     return t + ' ' + a + ' ' + live;
   });
-  return txt.match(/\d[\d.,]*\s?(nm|µm|μm|mm|cm|m|km|in|ft|yd|mi|inches|feet|metres|meters|miles)\b/g);
+  const sizes = txt.match(/\d[\d.,]*\s?(nm|µm|μm|mm|cm|m|km|in|ft|yd|mi|inches|feet|metres|meters|miles)\b/g);
+  // the slider compares the guess with the person in words, never digits
+  const slider = await p.$eval('.st-handle', (h) => h.getAttribute('aria-valuetext') || '');
+  if (/\d/.test(slider)) return (sizes || []).concat(['slider: ' + slider]);
+  return sizes;
 }
 const ls = (p) => p.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter(k => k.includes('stature') || k.includes('sizewise')).map(k => [k, JSON.parse(localStorage.getItem(k))])));
 

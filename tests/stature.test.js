@@ -335,3 +335,26 @@ test("stature modes: Sizewise's record carries over in percent", () => {
   assert.equal(M.migrateSizewise({ played: 2, dist: "x", best: "big" }, core.cleanStats).best, null, "damaged parts are cleaned");
   assert.deepEqual(old.dist, [1, 2, 0, 1, 2], "the old record isn't changed");
 });
+
+test("stature: the slider describes the guess in words, never digits", () => {
+  const t = (r, a = "h") => S.relationText(r, a);
+  assert.equal(t(1), "About as tall as the person");
+  assert.equal(t(1, "w"), "About as long as the person is tall");
+  assert.equal(t(1.3), "A little taller than the person");
+  assert.equal(t(2.5, "w"), "A few times longer than the person is tall");
+  assert.equal(t(7), "Several times taller than the person");
+  assert.equal(t(10), "Dozens of times taller than the person");
+  assert.equal(t(450), "Hundreds of times taller than the person");
+  assert.equal(t(2e6), "Millions of times taller than the person");
+  assert.equal(t(5e10), "Tens of billions of times taller than the person");
+  assert.equal(t(1 / 1.3), "A little under the person's height");
+  assert.equal(t(1 / 2), "Well under the person's height");
+  assert.equal(t(1 / 6), "A small fraction of the person's height");
+  assert.equal(t(1 / 65000), "Tens of thousands of times smaller than the person");
+  // every size the slider can reach, both ways, reads without a digit
+  for (let l = C.LOG_MIN; l <= C.LOG_MAX; l += 0.037) {
+    const r = Math.pow(10, l) / C.HUMAN_HEIGHT;
+    ["h", "w"].forEach((a) => assert.doesNotMatch(t(r, a), /\d|undefined|NaN/, l.toFixed(3)));
+  }
+  assert.doesNotMatch(t(NaN) + t(0) + t(Infinity), /\d|undefined/);
+});

@@ -611,3 +611,24 @@ The full suite passes (258 tests).
 **Known and left as designed:** a Way off round (over 10 times off) can still score a few points in the gentler modes, because the score curve reaches 0 at each mode's own limit. The tiers and the curve are tested separately in stage S-c.
 
 The full suite passes (265 tests).
+
+## Stage S-f: difficulty modes and per-mode stats
+
+**What was checked:** a browser pass played every mode's Daily to the end at 1366×768, 1280×720 and 1920×1080. In every round it checked:
+
+- every object dealt fits its mode: Easy difficulty 1, Medium and Against the clock 1–2, Hard 2–3, Giants 50 m or more, Tiny things 2 cm or less;
+- only Easy shows the category hint;
+- the slider's spoken value has no digits;
+- the page never scrolls, and the result card and summary stay on screen;
+- in Easy, the person stays exactly the same size while the guess moves;
+- each mode's stats view fills in after its run;
+- there are no console errors.
+
+With reduce motion on, the reveal lands in under 100 ms. Expert's blind guess, the timer, pause and reload were already covered in S-e (`npm run stature:play`).
+
+**Problems found and fixed:**
+
+1. **The slider spoke exact figures.** Stage S-b gave the slider an `aria-valuetext` like "About 270 times the person's height" or "About 1/65,000 of the person's height". That is far more exact than the picture once the person is a speck. A screen reader user could multiply by 1.7 m and dial in a size they knew, against "no numbers during play" (PLAN §3.3). It now uses words by order of magnitude: "A little taller than the person", "Several times taller than the person", "Hundreds of times taller than the person", "Tens of thousands of times smaller than the person". That is about as exact as a glance. `StatureCore.relationText` is tested across the whole range for stray digits, and `stature:play` checks the slider during play.
+2. **Each round opened with a slight zoom.** A round was framed before the prompt and Confirm panel were measured, then eased to the right framing over about half a second. In Easy that looked like the person changing size. During play the camera now goes straight to the new framing; the eased move is kept for the reveal.
+
+The full suite passes (266 tests).

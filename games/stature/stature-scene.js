@@ -517,12 +517,9 @@
 
     // Spoken position: how the guess compares with the person, without
     // units (the picture shows the same thing).
+    // The guess against the person, in words only (see StatureCore.relationText).
     function relation() {
-      var r = Math.pow(10, L - LOG_HUMAN);
-      var what = round.axis === "h" ? "tall" : "long";
-      if (r >= 0.95 && r <= 1.05) return "About as " + what + " as the person is tall";
-      if (r > 1) return "About " + S.timesText(r) + " times the person's height";
-      return "About 1/" + S.timesText(1 / r) + " of the person's height";
+      return S.relationText(Math.pow(10, L - LOG_HUMAN), round.axis);
     }
 
     function updateAria() {
@@ -675,7 +672,15 @@
         measure();
         easyCam = easyZoom();
         if (reduce() || !round) snap();
-        else kick();
+        else if (!revealed) {
+          // During play the view jumps straight to the new fit: a round
+          // opens with the page's cards just laid out, and an eased zoom
+          // then would look like the person changing size.
+          camTarget = targetZoom(shownL);
+          camLog = camTarget;
+          draw();
+          kick();
+        } else kick();
       },
       // For tests: the numbers the camera works from.
       debug: function () {

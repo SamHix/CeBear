@@ -145,6 +145,44 @@
     return timesText(r) + " times too " + word;
   }
 
+  /*
+   * The guess compared with the person, in words and with no digits, for
+   * the size slider's aria-valuetext during play: "A little taller than the
+   * person", "Hundreds of times taller than the person". It's about as
+   * precise as a glance at the picture (an order of magnitude once the
+   * person is small), so a screen reader gets no exact figure to convert
+   * into meters. ratio is guess / person height; axis "h" or "w".
+   */
+  var ORDER_WORDS = ["dozens", "hundreds", "thousands", "tens of thousands", "hundreds of thousands"];
+  var BIG_WORDS = ["millions", "billions", "trillions", "quadrillions", "quintillions", "sextillions", "septillions", "octillions", "nonillions"];
+
+  function orderWords(d) {
+    if (d <= ORDER_WORDS.length) return ORDER_WORDS[Math.max(1, d) - 1];
+    var k = Math.floor((d - 6) / 3), m = (d - 6) % 3;
+    var w = BIG_WORDS[Math.min(k, BIG_WORDS.length - 1)];
+    return m === 0 ? w : (m === 1 ? "tens of " : "hundreds of ") + w;
+  }
+
+  function relationText(ratio, axis) {
+    var tall = axis === "h";
+    if (!(ratio > 0) || !isFinite(ratio)) return tall ? "Height not set" : "Length not set";
+    if (ratio >= 1 / 1.07 && ratio <= 1.07) return tall ? "About as tall as the person" : "About as long as the person is tall";
+    var ref = tall ? " than the person" : " than the person is tall";
+    var cap = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
+    if (ratio > 1) {
+      var more = tall ? "taller" : "longer";
+      if (ratio <= 1.5) return "A little " + more + ref;
+      if (ratio <= 3) return "A few times " + more + ref;
+      if (ratio < 10) return "Several times " + more + ref;
+      return cap(orderWords(Math.floor(log10(ratio) + 1e-9))) + " of times " + more + ref;
+    }
+    var q = 1 / ratio;
+    if (q <= 1.5) return "A little under the person's height";
+    if (q <= 3) return "Well under the person's height";
+    if (q < 10) return "A small fraction of the person's height";
+    return cap(orderWords(Math.floor(log10(q) + 1e-9))) + " of times smaller than the person";
+  }
+
   // 3.2, 45, 1,400, 2.4 million; past a quadrillion, a power of ten.
   var SUPER = "⁰¹²³⁴⁵⁶⁷⁸⁹";
   function timesText(r) {
@@ -384,6 +422,7 @@
     tier: tier,
     howFar: howFar,
     timesText: timesText,
+    relationText: relationText,
     roundPoints: roundPoints,
     withCommas: withCommas,
     metric: metric,
